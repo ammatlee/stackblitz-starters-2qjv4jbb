@@ -100,14 +100,14 @@ function DrawingItem({
           {DRAWING_REQ_LABEL[d.req]}
           {d.code ? ` ${d.code}` : ''}
         </span>
+        {eligible && (
+          <button type="button" aria-expanded={true} onClick={() => setExpanded(false)} className="shrink-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            ▲ Ringkas
+          </button>
+        )}
       </div>
       {d.cond && <p className="mt-0.5 text-xs text-slate-500">Syarat: {d.cond}</p>}
       {!counted && <p className="mt-0.5 text-xs text-slate-400">Tidak dihitung ke progress.</p>}
-      {eligible && (
-        <button type="button" onClick={() => setExpanded(false)} className="mt-1 text-[11px] font-semibold text-slate-500">
-          Ringkas
-        </button>
-      )}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {DRAWING_STATUSES.map((s) => (
@@ -118,12 +118,14 @@ function DrawingItem({
             {DRAWING_STATUS_LABEL[s]}
           </Chip>
         ))}
-        <button type="button" className="ml-auto text-xs font-semibold text-teal-700 underline" onClick={() => setMore((v) => !v)}>
-          {more || hasDetail ? (more ? 'Tutup rincian' : 'Rincian') : 'Tambah rincian'}
-        </button>
+        {!eligible && (
+          <button type="button" aria-expanded={more} className="ml-auto text-xs font-semibold text-teal-700 underline" onClick={() => setMore((v) => !v)}>
+            {more ? 'Tutup rincian' : hasDetail ? 'Rincian' : 'Tambah rincian'}
+          </button>
+        )}
       </div>
 
-      {(more || (closed && row?.done_date)) && (
+      {(eligible || more) && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal diajukan</span>

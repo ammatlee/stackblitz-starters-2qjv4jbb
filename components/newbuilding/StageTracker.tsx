@@ -237,8 +237,8 @@ function ItemRow({
       <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{it.label}</p>
       {it.hint && <p className="mt-0.5 text-xs text-slate-500">{it.hint}</p>}
       {eligible && expanded && (
-        <button type="button" onClick={() => setExpanded(false)} className="mt-1 text-[11px] font-semibold text-slate-500">
-          Ringkas
+        <button type="button" onClick={() => setExpanded(false)} className="mt-1.5 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+          ▲ Ringkas
         </button>
       )}
       {it.material || it.drawing ? (

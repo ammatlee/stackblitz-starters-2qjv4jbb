@@ -148,8 +148,8 @@ function DocItemRow({
             {later && <span className="rounded-full bg-amber-200 px-2 py-0.5 font-bold text-amber-900">Menyusul</span>}
             {r.auto && r.detail && !na && <span className="text-slate-600">{r.detail}</span>}
             {eligible && (
-              <button type="button" onClick={() => setExpanded(false)} className="font-semibold text-slate-500 print:hidden">
-                Ringkas
+              <button type="button" onClick={() => setExpanded(false)} className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 print:hidden">
+                ▲ Ringkas
               </button>
             )}
           </div>

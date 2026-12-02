@@ -120,8 +120,8 @@ function SeaItemRow({
               {more ? 'Tutup detail' : 'Detail'}
             </button>
             {(done || na) && (
-              <button type="button" onClick={() => setExpanded(false)} className="font-semibold text-slate-500 print:hidden">
-                Ringkas
+              <button type="button" onClick={() => setExpanded(false)} className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 print:hidden">
+                ▲ Ringkas
               </button>
             )}
           </div>
