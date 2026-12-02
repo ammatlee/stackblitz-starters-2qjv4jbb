@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
+import { Fold } from '../classValidity/ui';
 import DateInput from '../DateInput';
 import { saveKeyedRow, selectKeyed } from '../../lib/rowLock';
 import type { KeyedClient } from '../../lib/rowLock';
 import type { MatStatus } from '../../lib/materialTracker';
 import type { MatTipe } from '../../lib/materialRules';
-import { FORM_GROUP_LABEL, SECTION_ORDER, SECTION_TITLE, canDefer, formGroupOf, missingListText, summarizeCert } from '../../lib/newbuildingCertDocs';
-import type { CertCtx, DocRow, DocStatus, Prog, Resolved } from '../../lib/newbuildingCertDocs';
+import { FORM_GROUP_LABEL, SECTION_ORDER, SECTION_TITLE, canDefer, defaultPhase, formGroupOf, isMissing, itemHint, missingListText, phaseItems, summarizeCert, visibleDocs } from '../../lib/newbuildingCertDocs';
+import type { CertCtx, DocRow, DocStatus, DocView, Phase, Prog, Resolved } from '../../lib/newbuildingCertDocs';
 import { BlurInput, INPUT } from './fields';
 import { todayIso } from '../../lib/todayIso';
 
@@ -27,38 +28,70 @@ type Props = {
   onSetLoadLine: (v: boolean) => Promise<string>;
 };
 
-type Filter = 'semua' | 'kurang' | 'interim';
 type Patch = Partial<Omit<DocRow, 'item_key'>>;
 
-/** Ringkasan satu kelompok (Interim / Permanent): batang kemajuan dan daftar yang masih kurang. */
-function ProgBox({ title, p, tone }: { title: string; p: Prog; tone: string }) {
+/** Tab fase (Interim / Permanent): sekaligus ringkasan kemajuannya. */
+function PhaseTab({ title, p, selected, onSelect }: { title: string; p: Prog; selected: boolean; onSelect: () => void }) {
   const complete = p.missing.length === 0;
   return (
-    <div className={`rounded-xl border p-3 ${complete ? 'border-teal-300 bg-teal-50' : tone}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-slate-900">{title}</p>
-        <p className="text-xs font-bold tabular-nums text-slate-700">{p.done} dari {p.total}</p>
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`rounded-xl border px-3 py-2 text-left transition ${selected ? 'border-teal-600 bg-white ring-2 ring-teal-600/25' : 'border-slate-200 bg-slate-50 hover:border-teal-400'}`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-sm font-bold text-slate-900">{title}</span>
+        <span className="text-xs font-bold tabular-nums text-slate-700">{p.done}/{p.total}</span>
+      </span>
+      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-200">
+        <span className="block h-full bg-teal-600" style={{ width: `${p.pct}%` }} />
+      </span>
+      <span className={`mt-1 block text-[11px] font-semibold ${complete ? 'text-teal-800' : 'text-amber-900'}`}>{complete ? 'Lengkap, siap diterbitkan' : `Kurang ${p.missing.length}`}</span>
+    </button>
+  );
+}
+
+/** Butir yang statusnya dibaca dari pelacak material / Tahapan: satu daftar ringkas, bukan baris berkotak centang yang mati. */
+function AutoStrip({ list, busyKey, onNa, onOpenMaterial }: { list: Resolved[]; busyKey: string; onNa: (r: Resolved) => void; onOpenMaterial: () => void }) {
+  const needMaterial = list.some((r) => r.item.derived && r.item.derived !== 'interim' && r.status === 'belum');
+  return (
+    <section className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-slate-500">Otomatis dari pelacak material dan tahapan</h2>
+        {needMaterial && (
+          <Button size="sm" variant="primary" className="print:hidden" onClick={onOpenMaterial}>
+            Buka pelacak material
+          </Button>
+        )}
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/80">
-        <div className="h-full bg-teal-600" style={{ width: `${p.pct}%` }} />
-      </div>
-      {complete ? (
-        <p className="mt-2 text-xs font-semibold text-teal-800">Lengkap. Siap diterbitkan.</p>
-      ) : (
-        <details className="mt-2 text-xs text-slate-700">
-          <summary className="cursor-pointer font-semibold text-amber-900">Kurang {p.missing.length} dokumen</summary>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {p.missing.map((r) => (
-              <li key={r.item.key}>
-                {r.item.code ? <span className="font-mono text-[11px] text-slate-500">{r.item.code} </span> : null}
+      <ul className="mt-2 divide-y divide-slate-100">
+        {list.map((r) => {
+          const na = r.status === 'tidak_ada';
+          const ada = r.status === 'ada';
+          return (
+            <li key={r.item.key} className="flex items-center gap-2 py-1.5 text-sm">
+              <span aria-hidden className={`w-4 shrink-0 text-center font-bold ${ada ? 'text-teal-600' : na ? 'text-slate-400' : 'text-amber-600'}`}>{ada ? '✓' : na ? '–' : '○'}</span>
+              <span className="sr-only">{ada ? 'Ada' : na ? 'Tidak berlaku' : 'Belum'}</span>
+              <span className={`min-w-0 flex-1 ${na ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                {r.item.code ? <span className="mr-1.5 font-mono text-xs text-slate-500">{r.item.code}</span> : null}
                 {r.item.label}
-                {r.status === 'menyusul' ? <b className="text-amber-800"> (menyusul)</b> : null}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
+                {r.detail && !na ? <span className="block text-[11px] text-slate-500">{r.detail}</span> : null}
+              </span>
+              <button
+                type="button"
+                disabled={busyKey === r.item.key}
+                title={na ? 'Berlakukan kembali' : 'Tandai tidak berlaku untuk kapal ini'}
+                onClick={() => onNa(r)}
+                className="shrink-0 rounded border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 print:hidden"
+              >
+                {na ? 'Berlakukan' : 'N/A'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -74,7 +107,7 @@ function DocItemRow({
   onStatus,
   onDate,
   onNote,
-  onOpenMaterial,
+  showInterimBadge,
 }: {
   r: Resolved;
   row: DocRow | undefined;
@@ -82,7 +115,8 @@ function DocItemRow({
   onStatus: (s: DocStatus) => void;
   onDate: (iso: string) => void;
   onNote: (v: string) => void;
-  onOpenMaterial: () => void;
+  /** Lencana "Wajib Interim" hanya berguna di tampilan Permanent; di tampilan Interim semuanya wajib. */
+  showInterimBadge: boolean;
 }) {
   const it = r.item;
   const ada = r.status === 'ada';
@@ -90,7 +124,7 @@ function DocItemRow({
   const later = r.status === 'menyusul';
   const manual = row?.status ?? 'belum';
   const note = row?.note ?? '';
-  const material = it.derived && it.derived !== 'interim';
+  const hint = itemHint(it);
   // dokumen Ada / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
   const [expanded, setExpanded] = useState(false);
   const eligible = ada || na;
@@ -142,11 +176,10 @@ function DocItemRow({
             {it.code ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.code}</span> : null}
             {it.label}
           </p>
-          {it.hint && <p className="mt-0.5 text-xs text-slate-500">{it.hint}</p>}
+          {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-            {it.interim && <span className="rounded-full bg-teal-100 px-2 py-0.5 font-bold text-teal-800">Wajib Interim</span>}
+            {showInterimBadge && it.interim && <span className="rounded-full bg-teal-100 px-2 py-0.5 font-bold text-teal-800">Wajib Interim</span>}
             {later && <span className="rounded-full bg-amber-200 px-2 py-0.5 font-bold text-amber-900">Menyusul</span>}
-            {r.auto && r.detail && !na && <span className="text-slate-600">{r.detail}</span>}
             {eligible && (
               <button type="button" onClick={() => setExpanded(false)} className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 print:hidden">
                 ▲ Ringkas
@@ -177,11 +210,6 @@ function DocItemRow({
           )}
         </div>
       </div>
-      {material && !na && !ada && (
-        <div className="mt-2 pl-8 print:hidden">
-          <Button size="sm" variant="primary" onClick={onOpenMaterial}>Buka pelacak material</Button>
-        </div>
-      )}
       {!r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '') && (
         <div className="mt-2 grid gap-2 pl-8 sm:grid-cols-2">
           {manual === 'ada' && (
@@ -208,7 +236,13 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   const [err, setErr] = useState('');
   const [busyKey, setBusyKey] = useState('');
   const [llBusy, setLlBusy] = useState(false);
-  const [filter, setFilter] = useState<Filter>('semua');
+  // fase yang dipilih pengguna; null = ikuti otomatis (Interim selama masih kurang, sesudah itu Permanent)
+  const [phasePick, setPhasePick] = useState<Phase | null>(null);
+  const [view, setView] = useState<DocView>('perlu');
+  const [q, setQ] = useState('');
+  // butir yang diubah selama sesi ini: tetap tampil di "Perlu tindakan" sampai halaman dimuat ulang
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [printing, setPrinting] = useState(false);
   const [copyText, setCopyText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   // false bila kolom version belum ada di database: simpan dengan cara lama (tanpa cek edit bersamaan)
@@ -244,15 +278,15 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   const sum = useMemo(() => summarizeCert(ctx, { docRows: rows, matRows, interimDone }), [ctx, rows, matRows, interimDone]);
   const group = formGroupOf(vesselType);
 
-  const shown = useMemo(
-    () =>
-      sum.items.filter((r) => {
-        if (filter === 'kurang') return r.status === 'belum' || r.status === 'menyusul';
-        if (filter === 'interim') return r.item.interim;
-        return true;
-      }),
-    [sum, filter],
-  );
+  const phase: Phase = phasePick ?? defaultPhase(sum);
+  const inPhase = useMemo(() => phaseItems(sum, phase), [sum, phase]);
+  const needCount = useMemo(() => inPhase.filter(isMissing).length, [inPhase]);
+  const shown = useMemo(() => visibleDocs(sum, phase, view, q, touched), [sum, phase, view, q, touched]);
+  const autoList = shown.filter((r) => r.auto);
+  const manualList = shown.filter((r) => !r.auto);
+  const searching = q.trim() !== '';
+  // dokumen yang disembunyikan oleh tampilan "Perlu tindakan" (sudah Ada atau N/A)
+  const hiddenDone = view === 'perlu' ? inPhase.filter((r) => !isMissing(r) && !touched.has(r.item.key)).length : 0;
 
   const save = async (it: Resolved['item'], patch: Patch) => {
     if (!supabase) return;
@@ -285,8 +319,11 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
 
   const setStatus = (it: Resolved['item'], status: DocStatus) => {
     const prev = rows.get(it.key);
+    setTouched((t) => new Set(t).add(it.key));
     save(it, { status, recv_date: status === 'ada' ? prev?.recv_date ?? todayIso() : null });
   };
+
+  const toggleNa = (r: Resolved) => setStatus(r.item, r.status === 'tidak_ada' ? 'belum' : 'tidak_ada');
 
   const changeLoadLine = async (v: boolean) => {
     if (v === loadLine) return;
@@ -295,6 +332,15 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     const m = await onSetLoadLine(v);
     setLlBusy(false);
     if (m) setErr(m);
+  };
+
+  const print = () => {
+    // bagian yang terlipat tidak tercetak: buka semua dulu, lalu cetak
+    setPrinting(true);
+    setTimeout(() => {
+      window.print();
+      setPrinting(false);
+    }, 60);
   };
 
   const copy = async () => {
@@ -318,81 +364,114 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Dokumen sertifikasi</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Semua dokumen wajib, kecuali ditandai N/A. Centang sekali: dokumen Interim otomatis ikut terhitung di Permanent.
+        Centang sekali: dokumen Interim otomatis ikut terhitung di Permanent. Yang tidak berlaku untuk kapal ini ditandai N/A.
       </p>
 
       {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
-
-      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 print:hidden">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">Permohonan load line</span>
-        <div className="flex flex-wrap gap-2">
-          <Chip selected={!loadLine} disabled={llBusy} onClick={() => changeLoadLine(false)}>Tidak ada</Chip>
-          <Chip selected={loadLine} disabled={llBusy} onClick={() => changeLoadLine(true)}>Ada permohonan load line</Chip>
-        </div>
-        <p className="mt-1.5 text-xs text-slate-500">
-          {loadLine ? 'Form F23 (statutory, load line) serta BA tanda garis muat dan bukti PNBP ikut diwajibkan.' : 'Form F23 serta BA tanda garis muat dan bukti PNBP disembunyikan.'}
-        </p>
-      </div>
 
       {!loaded ? (
         <p className="mt-4 text-sm text-slate-500">Memuat…</p>
       ) : (
         <>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <ProgBox title="Interim certificate" p={sum.interim} tone="border-amber-300 bg-amber-50" />
-            <ProgBox title="Permanent certificate" p={sum.permanent} tone="border-amber-300 bg-amber-50" />
+          <div className="sticky top-0 z-20 -mx-3 mt-3 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4 print:static print:border-0">
+            <div className="grid grid-cols-2 gap-2">
+              <PhaseTab title="Interim" p={sum.interim} selected={phase === 'interim'} onSelect={() => setPhasePick('interim')} />
+              <PhaseTab title="Permanent" p={sum.permanent} selected={phase === 'permanent'} onSelect={() => setPhasePick('permanent')} />
+            </div>
           </div>
 
           <p className="mt-2 text-xs text-slate-500">
-            {group ? FORM_GROUP_LABEL[group] : 'Jenis kapal ini tidak punya grup form tambahan di standar PKBB: hanya form utama yang dihitung.'}
-            {sum.hidden > 0 ? ` ${sum.hidden} dokumen tidak berlaku (load line, penggerak, atau tipe material) dan disembunyikan.` : ''}
+            {phase === 'interim'
+              ? 'Dokumen yang wajib ada sebelum Interim certificate.'
+              : 'Semua dokumen yang berlaku, termasuk dokumen Interim. Dokumen yang boleh menyusul bisa ditandai Menyusul dan diserahkan bersama laporan lengkap.'}
           </p>
 
-          <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-            <Chip selected={filter === 'semua'} onClick={() => setFilter('semua')}>Semua ({sum.items.length})</Chip>
-            <Chip selected={filter === 'kurang'} onClick={() => setFilter('kurang')}>Belum lengkap ({sum.permanent.missing.length})</Chip>
-            <Chip selected={filter === 'interim'} onClick={() => setFilter('interim')}>Wajib Interim ({sum.interim.total})</Chip>
-            <Button size="sm" onClick={copy}>{copied ? 'Tersalin' : 'Salin daftar kekurangan'}</Button>
-            <Button size="sm" onClick={() => window.print()}>Cetak / PDF</Button>
+          <div className="mt-3 flex flex-wrap items-center gap-2 print:hidden">
+            <Chip selected={view === 'perlu'} onClick={() => setView('perlu')}>Perlu tindakan ({needCount})</Chip>
+            <Chip selected={view === 'semua'} onClick={() => setView('semua')}>Semua ({inPhase.length})</Chip>
+            <Button size="sm" className="ml-auto" onClick={copy}>{copied ? 'Tersalin' : 'Salin daftar kekurangan'}</Button>
+            <Button size="sm" onClick={print}>Cetak / PDF</Button>
           </div>
+          <input className={`${INPUT} mt-2 print:hidden`} placeholder="Cari dokumen (mis. F21.2.35, ITP, keel)" aria-label="Cari dokumen" value={q} onChange={(e) => setQ(e.target.value)} />
           {copyText !== null && (
             <textarea readOnly className={`${INPUT} mt-2 h-40 font-mono text-xs`} value={copyText} onFocus={(e) => e.currentTarget.select()} />
           )}
 
           {shown.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">
-              {filter === 'kurang' ? 'Semua dokumen sudah lengkap.' : 'Tidak ada dokumen yang cocok.'}
-            </p>
+            <div className="mt-4 rounded-2xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">
+              <p>
+                {searching
+                  ? 'Tidak ada dokumen yang cocok dengan pencarian.'
+                  : view === 'perlu'
+                    ? `Semua dokumen ${phase === 'interim' ? 'Interim' : 'Permanent'} sudah lengkap.`
+                    : 'Tidak ada dokumen.'}
+              </p>
+              {view === 'perlu' && !searching && inPhase.length > 0 && (
+                <Button size="sm" className="mt-3 print:hidden" onClick={() => setView('semua')}>Lihat semua ({inPhase.length})</Button>
+              )}
+            </div>
           ) : (
-            SECTION_ORDER.map((sec) => {
-              const list = shown.filter((r) => r.item.section === sec);
-              if (list.length === 0) return null;
-              const all = sum.items.filter((r) => r.item.section === sec && r.status !== 'tidak_ada');
-              const done = all.filter((r) => r.status === 'ada').length;
-              return (
-                <section key={sec} className="mt-5">
-                  <h2 className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-slate-500">
-                    <span>{SECTION_TITLE[sec]}</span>
-                    <span className="tabular-nums">{done}/{all.length}</span>
-                  </h2>
-                  <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
-                    {list.map((r) => (
-                      <DocItemRow
-                        key={r.item.key}
-                        r={r}
-                        row={rows.get(r.item.key)}
-                        busy={busyKey === r.item.key}
-                        onStatus={(s) => setStatus(r.item, s)}
-                        onDate={(iso) => save(r.item, { recv_date: iso === '' ? null : iso })}
-                        onNote={(v) => save(r.item, { note: v === '' ? null : v })}
-                        onOpenMaterial={onOpenMaterial}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              );
-            })
+            <>
+              {autoList.length > 0 && <AutoStrip list={autoList} busyKey={busyKey} onNa={toggleNa} onOpenMaterial={onOpenMaterial} />}
+              <div className="mt-4 space-y-3">
+                {SECTION_ORDER.map((sec) => {
+                  const list = manualList.filter((r) => r.item.section === sec);
+                  if (list.length === 0) return null;
+                  const all = inPhase.filter((r) => r.item.section === sec && r.status !== 'tidak_ada');
+                  const done = all.filter((r) => r.status === 'ada').length;
+                  const kurang = all.length - done;
+                  return (
+                    <Fold
+                      key={`${sec}-${phase}-${view}-${searching}`}
+                      title={SECTION_TITLE[sec]}
+                      open={printing || searching || kurang > 0 || list.some((r) => touched.has(r.item.key))}
+                      right={<span className={`text-xs font-bold tabular-nums ${kurang > 0 ? 'text-amber-900' : 'text-teal-700'}`}>{done}/{all.length}</span>}
+                    >
+                      <ul className="grid gap-2 md:grid-cols-2 md:items-start">
+                        {list.map((r) => (
+                          <DocItemRow
+                            key={r.item.key}
+                            r={r}
+                            row={rows.get(r.item.key)}
+                            busy={busyKey === r.item.key}
+                            showInterimBadge={phase === 'permanent'}
+                            onStatus={(s) => setStatus(r.item, s)}
+                            onDate={(iso) => save(r.item, { recv_date: iso === '' ? null : iso })}
+                            onNote={(v) => save(r.item, { note: v === '' ? null : v })}
+                          />
+                        ))}
+                      </ul>
+                    </Fold>
+                  );
+                })}
+              </div>
+            </>
           )}
+
+          {hiddenDone > 0 && !searching && (
+            <p className="mt-3 text-center text-xs text-slate-500 print:hidden">
+              {hiddenDone} dokumen sudah lengkap atau N/A disembunyikan.{' '}
+              <button type="button" className="font-semibold text-teal-700 underline" onClick={() => setView('semua')}>Tampilkan</button>
+            </p>
+          )}
+
+          <details className="mt-5 rounded-xl border border-slate-200 bg-white p-3 text-sm print:hidden">
+            <summary className="cursor-pointer text-xs font-bold text-slate-700">Pengaturan dokumen: load line dan grup form</summary>
+            <div className="mt-3">
+              <span className="mb-1 block text-xs font-semibold text-slate-600">Permohonan load line</span>
+              <div className="flex flex-wrap gap-2">
+                <Chip selected={!loadLine} disabled={llBusy} onClick={() => changeLoadLine(false)}>Tidak ada</Chip>
+                <Chip selected={loadLine} disabled={llBusy} onClick={() => changeLoadLine(true)}>Ada permohonan load line</Chip>
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">
+                {loadLine ? 'Form F23 (statutory, load line) serta BA tanda garis muat dan bukti PNBP ikut diwajibkan.' : 'Form F23 serta BA tanda garis muat dan bukti PNBP disembunyikan.'}
+              </p>
+              <p className="mt-2 text-xs text-slate-500">
+                {group ? FORM_GROUP_LABEL[group] : 'Jenis kapal ini tidak punya grup form tambahan di standar PKBB: hanya form utama yang dihitung.'}
+                {sum.hidden > 0 ? ` ${sum.hidden} dokumen tidak berlaku (load line, penggerak, atau tipe material) dan disembunyikan.` : ''}
+              </p>
+            </div>
+          </details>
         </>
       )}
     </main>

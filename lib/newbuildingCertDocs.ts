@@ -451,3 +451,41 @@ export function missingListText(projectName: string, sum: CertSummary): string {
   }
   return out.join('\n');
 }
+
+/* ---------- tampilan daftar: fase, "perlu tindakan", pencarian ---------- */
+
+/** Fase kerja yang sedang dilihat. Interim = dokumen wajib Interim; Permanent = semua dokumen yang berlaku. */
+export type Phase = 'interim' | 'permanent';
+/** perlu = hanya yang masih Belum / Menyusul; semua = termasuk yang sudah Ada dan N/A. */
+export type DocView = 'perlu' | 'semua';
+
+export const isMissing = (r: Resolved): boolean => r.status === 'belum' || r.status === 'menyusul';
+
+/** Fase awal: Interim selama masih ada yang kurang, sesudah itu Permanent. */
+export const defaultPhase = (sum: CertSummary): Phase => (sum.interim.missing.length > 0 ? 'interim' : 'permanent');
+
+/** Butir yang termasuk fase ini (Permanent mencakup semua, termasuk dokumen Interim). */
+export const phaseItems = (sum: CertSummary, phase: Phase): Resolved[] => (phase === 'interim' ? sum.items.filter((r) => r.item.interim) : sum.items);
+
+/**
+ * Butir yang ditampilkan untuk fase, tampilan, dan kata kunci (kode atau nama dokumen).
+ * `keep` = kunci butir yang baru diubah pengguna: tetap tampil di "perlu tindakan" supaya bisa dibatalkan.
+ */
+export function visibleDocs(sum: CertSummary, phase: Phase, view: DocView, term: string, keep?: ReadonlySet<string>): Resolved[] {
+  const t = term.trim().toLowerCase();
+  return phaseItems(sum, phase).filter((r) => {
+    if (view === 'perlu' && !isMissing(r) && !keep?.has(r.item.key)) return false;
+    return t === '' || `${r.item.code ?? ''} ${r.item.label}`.toLowerCase().includes(t);
+  });
+}
+
+/**
+ * Keterangan butir tanpa kalimat yang berulang di banyak butir ("bisa disusulkan...", "form tambahan...").
+ * Kalimat itu sudah dijelaskan satu kali di atas daftar.
+ */
+export function itemHint(it: DocItem): string {
+  return (it.hint ?? '')
+    .replace(/^Bisa (disusulkan|diunggah menyusul) bersama laporan (survey )?lengkap\.?\s*/i, '')
+    .replace(/^Form tambahan sesuai jenis kapal\.?\s*/i, '')
+    .trim();
+}
