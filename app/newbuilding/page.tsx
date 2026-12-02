@@ -179,10 +179,12 @@ function Overview({ o }: { o: ProjectOverview | undefined }) {
             <Bar pct={o.cert.permanent.pct} />
             <span className="w-20 shrink-0 text-right tabular-nums">{o.cert.permanent.done}/{o.cert.permanent.total} ({o.cert.permanent.pct}%)</span>
           </div>
-          <p className={`pl-[76px] ${o.cert.interim.missing.length > 0 ? 'text-amber-800' : 'text-teal-800'}`}>
-            {o.cert.interim.missing.length > 0 ? `Interim: kurang ${o.cert.interim.missing.length} dari ${o.cert.interim.total} dokumen` : 'Dokumen Interim lengkap'}
-            {o.cert.permanent.missing.length > 0 ? ` · Permanent kurang ${o.cert.permanent.missing.length}` : ' · Permanent lengkap'}
-          </p>
+          {(o.cert.interim.missing.length > 0 || o.cert.permanent.missing.length > 0) && (
+            <p className={`pl-[76px] ${o.cert.interim.missing.length > 0 ? 'text-amber-800' : 'text-teal-800'}`}>
+              {o.cert.interim.missing.length > 0 ? `Interim: kurang ${o.cert.interim.missing.length} dari ${o.cert.interim.total} dokumen` : 'Dokumen Interim lengkap'}
+              {o.cert.permanent.missing.length > 0 ? ` · Permanent kurang ${o.cert.permanent.missing.length}` : ' · Permanent lengkap'}
+            </p>
+          )}
         </>
       )}
     </div>
@@ -466,7 +468,7 @@ function Inner() {
     );
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-3xl px-4 py-8 md:max-w-5xl">
       <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">Class &amp; Technical</p>
       <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Penerimaan Klas Bangunan Baru</h1>
       <p className="mt-1 text-sm text-slate-600">Data induk proyek dan penentuan tipe material menurut Circular 22-SV-185.</p>
@@ -483,7 +485,7 @@ function Inner() {
       )}
 
       {d && (
-        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:max-w-3xl">
           <h2 className="text-base font-bold text-slate-900">{d.id ? 'Ubah proyek' : 'Proyek baru'}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label="Nama kapal / proyek *">
@@ -562,7 +564,7 @@ function Inner() {
       )}
 
       {supabase && !d && list !== null && list.length > 0 && (
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 space-y-2 md:max-w-xl">
           <input
             className={INPUT}
             placeholder="Cari nama, galangan, no. lambung, jenis kapal"
@@ -608,7 +610,8 @@ function Inner() {
               {q.trim() ? 'Tidak ada proyek yang cocok dengan pencarian.' : showArchived ? 'Belum ada proyek di arsip.' : 'Semua proyek ada di arsip.'}
             </p>
           ) : (
-            filtered.slice(0, limit).map((p) => {
+            <div className="grid gap-3 md:grid-cols-2 md:items-start">
+              {filtered.slice(0, limit).map((p) => {
               const tipe = tipeOf(p);
               return (
                 <div key={p.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -641,7 +644,8 @@ function Inner() {
                   </div>
                 </div>
               );
-            })
+              })}
+            </div>
           )}
           {list !== null && filtered.length > limit && (
             <div className="text-center">
