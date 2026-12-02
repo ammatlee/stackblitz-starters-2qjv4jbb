@@ -92,11 +92,10 @@ function HeadCalc({ hint }: { hint: { regime: Regime | null; reason: string } | 
   );
 }
 
-export default function CriteriaFold({ set, regimeHint = null }: { set: CriteriaSet; regimeHint?: { regime: Regime | null; reason: string } | null }) {
-  return (
-    <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50">
-      <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-teal-700">{set.source === 'bkiSeaTrial' ? 'Isi uji dan kriteria (acuan)' : 'Kriteria penerimaan (acuan)'}</summary>
-      <div className="border-t border-slate-200 px-3 pb-3">
+/** bare: tanpa lipatan sendiri (dipakai bila induknya sudah punya tombol buka/tutup). */
+export default function CriteriaFold({ set, regimeHint = null, bare = false }: { set: CriteriaSet; regimeHint?: { regime: Regime | null; reason: string } | null; bare?: boolean }) {
+  const body = (
+    <div className={bare ? 'px-3 pb-3' : 'border-t border-slate-200 px-3 pb-3'}>
         <p className="mt-2 text-[11px] text-slate-500">{CRITERIA_SOURCES[set.source]}</p>
         {set.groups.map((g, i) =>
           g.collapsed ? (
@@ -119,7 +118,13 @@ export default function CriteriaFold({ set, regimeHint = null }: { set: Criteria
           </ul>
         )}
         <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : CRITERIA_DISCLAIMER}</p>
-      </div>
+    </div>
+  );
+  if (bare) return <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50">{body}</div>;
+  return (
+    <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50">
+      <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-teal-700">{set.source === 'bkiSeaTrial' ? 'Isi uji dan kriteria (acuan)' : 'Kriteria penerimaan (acuan)'}</summary>
+      {body}
     </details>
   );
 }

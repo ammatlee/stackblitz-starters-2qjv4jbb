@@ -30,6 +30,10 @@ const REQ_TONE: Record<Req, string> = {
 };
 
 const fmtNum = (n: number) => String(n).replace('.', ',');
+const fmtDate = (iso: string | null | undefined) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
 
 function SeaItemRow({
   r,
@@ -56,6 +60,37 @@ function SeaItemRow({
   const needReason = na && isMandatory(it) && !it.ifAny && note.trim() === '';
   const crit = criteriaOf(it);
   const [more, setMore] = useState(false);
+  // item selesai / N/A ditampilkan satu baris; ketuk untuk membuka form lengkap.
+  // Tetap terbuka bila masih ada yang perlu dilengkapi (alasan N/A) atau angka di luar acuan.
+  const [expanded, setExpanded] = useState(false);
+  const compact = (done || na) && !expanded && !needReason && verdict !== 'luar';
+  if (compact) {
+    const right = na ? 'N/A' : [value != null && it.measure ? `${fmtNum(value)} ${it.measure.unit}` : '', fmtDate(r.row?.done_date)].filter(Boolean).join(' · ');
+    return (
+      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-teal-200 bg-teal-50/50'}`}>
+        <div className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            aria-label={`${it.label} selesai`}
+            className="h-5 w-5 shrink-0 accent-teal-600"
+            checked={done}
+            disabled={busy || na}
+            onChange={() => onStatus('belum')}
+          />
+          <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+            <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+              {it.no ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span> : null}
+              {it.label}
+            </span>
+            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
+              {right}
+              {note !== '' && !na ? ' · catatan' : ''}
+            </span>
+          </button>
+        </div>
+      </li>
+    );
+  }
   return (
     <li className={`rounded-xl border p-3 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-70' : ''}`}>
       <div className="flex items-start gap-3">
@@ -78,8 +113,13 @@ function SeaItemRow({
             ))}
             {it.ifAny && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Jika ada</span>}
             <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 print:hidden">
-              {more ? 'Tutup dasar' : 'Dasar'}
+              {more ? 'Tutup detail' : 'Detail'}
             </button>
+            {(done || na) && (
+              <button type="button" onClick={() => setExpanded(false)} className="font-semibold text-slate-500 print:hidden">
+                Ringkas
+              </button>
+            )}
           </div>
           {more && (
             <div className="mt-1">
@@ -99,7 +139,7 @@ function SeaItemRow({
         </button>
       </div>
 
-      {crit && <CriteriaFold set={crit} />}
+      {more && crit && <CriteriaFold set={crit} bare />}
 
       {!na && it.measure && (
         <div className="mt-2 pl-8">
@@ -173,6 +213,16 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
         return true;
       }),
     [sum, filter],
+  );
+
+  // hanya grup pertama yang masih punya item belum selesai yang terbuka otomatis (accordion)
+  const firstOpenKey = useMemo(
+    () =>
+      SEA_GROUPS.find((g) => {
+        if (!shown.some((r) => r.item.group === g.key)) return false;
+        return sum.items.some((r) => r.item.group === g.key && r.status === 'belum');
+      })?.key,
+    [shown, sum],
   );
 
   const save = async (key: string, patch: Patch) => {
@@ -305,7 +355,7 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
               if (list.length === 0) return null;
               const all = sum.items.filter((r) => r.item.group === g.key && r.status !== 'tidak_ada');
               const done = all.filter((r) => r.status === 'selesai').length;
-              const isOpen = openG[g.key] ?? done < all.length;
+              const isOpen = openG[g.key] ?? g.key === firstOpenKey;
               return (
                 <section key={g.key} className="mt-4">
                   <h2>
