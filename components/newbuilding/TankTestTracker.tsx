@@ -88,7 +88,7 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
   };
 
   return (
-    <li className={`rounded-xl border ${tone}`}>
+    <li className={`rounded-xl border ${tone} ${expanded ? 'md:col-span-2' : ''}`}>
       <button type="button" aria-expanded={expanded} onClick={onToggle} className="block w-full p-3 text-left">
         <span className="flex items-center justify-between gap-2">
           <span className="min-w-0 truncate text-sm font-bold text-slate-900">{tankDisplayName(r.name, r.side)}</span>
@@ -139,6 +139,8 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
             </div>
           )}
 
+          <div className="md:grid md:grid-cols-2 md:gap-x-6">
+          <div>
           <p className="mt-3 text-xs font-bold text-slate-700">Leak test</p>
           <div className="mt-1 flex flex-wrap gap-2">
             {LEAK_STATUSES.map((s) => (
@@ -192,6 +194,8 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
             </>
           )}
 
+          </div>
+          <div>
           <p className="mt-3 text-xs font-bold text-slate-700">Structural test</p>
           {hint && <p className="mt-1 text-[11px] text-amber-800">{hint}</p>}
           <div className="mt-1 flex flex-wrap gap-2">
@@ -249,6 +253,9 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
               </label>
             </div>
           )}
+
+          </div>
+          </div>
 
           <label className="mt-3 block">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Catatan</span>
@@ -505,7 +512,7 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <Button size="sm" onClick={onBack}>← Tahapan</Button>
       <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Uji kebocoran dan struktural per kompartemen</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
@@ -526,7 +533,7 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
 
       {loaded && (
         <details open={catOpen} className="mt-4 rounded-xl border border-slate-200 bg-white">
-          <summary className="cursor-pointer list-none px-3 py-2 text-xs font-bold text-teal-700">Tambah dari katalog tangki (ketuk sekali per tangki)</summary>
+          <summary className="cursor-pointer list-none px-3 py-2 text-xs font-bold text-teal-700">Tambah tangki (katalog, atau ketik nama sendiri)</summary>
           <div className="border-t border-slate-100 px-3 pb-3">
             {groups.map((g) => (
               <div key={g.title} className="mt-3">
@@ -550,30 +557,24 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
               </Chip>
             </div>
             <p className="mt-2 text-xs text-slate-500">Nama diberi nomor otomatis (mis. Freshwater tank 1, 2). Jenis yang biasanya satu (mis. Fore peak) tidak diberi nomor; bila ditambah lagi, bedakan dengan P/C/S di barisnya.</p>
+          <div className="mt-3 flex gap-2">
+            <input
+              className={INPUT}
+              placeholder="Atau ketik nama sendiri, mis. Fore peak"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') add();
+              }}
+            />
+            <Button variant="primary" disabled={adding || name.trim() === ''} onClick={add}>
+              Tambah
+            </Button>
+          </div>
           </div>
         </details>
       )}
 
-      <div className="mt-4 flex gap-2">
-        <input
-          className={INPUT}
-          placeholder="Atau ketik nama sendiri, mis. Fore peak"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') add();
-          }}
-        />
-        <Button variant="primary" disabled={adding || name.trim() === ''} onClick={add}>
-          Tambah
-        </Button>
-      </div>
-      <details className="mt-2 text-xs text-slate-500">
-        <summary className="cursor-pointer font-semibold text-slate-600">Aturan uji struktural (S14 Part C 2.4)</summary>
-        <p className="mt-1">
-          Uji struktural wajib untuk satu tangki dari tiap grup yang mirip, tangki lain cukup leak test (S14 Part C 2.4). Tandai tangki yang cukup leak test dengan &quot;Tidak perlu&quot;. Pengecualian dan rezim yang berlaku ada di Kriteria penerimaan pada item Structural test. Bila uji tidak lulus, temuan otomatis dibuat di Daftar temuan; catat rinciannya di sini. Setelah diperbaiki dan diuji ulang, ubah status ke Lulus lalu pilih menutup temuannya (rincian di baris ini ikut dikosongkan, riwayatnya tetap ada di Daftar temuan). Bila diuji ulang dan tidak lulus lagi, dibuat temuan baru.
-        </p>
-      </details>
 
       {loaded && rows.length > 0 && (
         <>
@@ -606,9 +607,9 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
       ) : (
         <>
           <p className="mt-3 text-xs text-slate-500">
-            Menampilkan {visible.length} dari {shown.length} kompartemen. Ketuk satu kompartemen untuk membuka detailnya.
+            {visible.length} dari {shown.length} kompartemen. Ketuk untuk membuka.
           </p>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
             {visible.map((r) => (
             <TankItem key={r.id} expanded={openId === r.id} onToggle={() => setOpenId((id) => (id === r.id ? null : r.id))} r={r} busy={busyId === r.id} hint={kindOfName(r.name)?.hint ?? null} showSide={sideIds.has(r.id)} dup={dupIds.has(r.id)} projectId={projectId} leakLink={openLink(r.id, 'leak')} structLink={openLink(r.id, 'struct')} onPatch={(p) => patchTank(r, p)} onDelete={() => remove(r)} onBadHead={() => setErr('Tinggi uji harus berupa angka dalam meter, mis. 2,4.')} onBadCount={() => setErr('Jumlah titik bocor harus bilangan bulat 0 sampai 999.')} onFinding={(k) => ensureFinding(r, k)} />
             ))}
@@ -620,6 +621,12 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
           )}
         </>
       )}
+      <details className="mt-6 text-xs text-slate-500">
+        <summary className="cursor-pointer font-semibold text-slate-600">Aturan uji struktural (S14 Part C 2.4)</summary>
+        <p className="mt-1">
+          Uji struktural wajib untuk satu tangki dari tiap grup yang mirip, tangki lain cukup leak test (S14 Part C 2.4). Tandai tangki yang cukup leak test dengan &quot;Tidak perlu&quot;. Pengecualian dan rezim yang berlaku ada di Kriteria penerimaan pada item Structural test. Bila uji tidak lulus, temuan otomatis dibuat di Daftar temuan; catat rinciannya di sini. Setelah diperbaiki dan diuji ulang, ubah status ke Lulus lalu pilih menutup temuannya (rincian di baris ini ikut dikosongkan, riwayatnya tetap ada di Daftar temuan). Bila diuji ulang dan tidak lulus lagi, dibuat temuan baru.
+        </p>
+      </details>
     </main>
   );
 }
