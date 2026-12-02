@@ -101,7 +101,7 @@ export default function PunchlistRecap({ projectId, projectName, rows }: { proje
   };
 
   return (
-    <div className="mt-4">
+    <div className={open ? 'w-full' : undefined}>
       <Button size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         Rekap punchlist {open ? '▴' : '▾'}
       </Button>

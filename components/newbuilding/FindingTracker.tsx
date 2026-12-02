@@ -51,7 +51,7 @@ function FindingItem({
   const open = r.status === 'open';
   const toggle = () => onPatch({ status: open ? 'closed' : 'open', closed_date: open ? todayIso() : null });
   return (
-    <li className={`rounded-xl border ${open ? 'border-amber-300 bg-amber-50/50' : 'border-teal-200 bg-teal-50/50'}`}>
+    <li className={`rounded-xl border ${open ? 'border-amber-300 bg-amber-50/50' : 'border-teal-200 bg-teal-50/50'} ${expanded ? 'md:col-span-2' : ''}`}>
       <div className="flex items-start gap-2 p-3">
         <button type="button" aria-expanded={expanded} onClick={onToggle} className="min-w-0 flex-1 text-left">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -254,7 +254,7 @@ export default function FindingTracker({ projectId, projectName, onBack }: { pro
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <Button size="sm" onClick={onBack}>← Tahapan</Button>
       <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Daftar temuan (punchlist)</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
@@ -262,8 +262,9 @@ export default function FindingTracker({ projectId, projectName, onBack }: { pro
 
       {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
 
+      <div className="mt-4 flex flex-wrap items-start gap-2">
       {addOpen ? (
-      <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="w-full rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-bold text-slate-700">Tambah temuan</p>
           {rows.length > 0 && (
@@ -305,12 +306,12 @@ export default function FindingTracker({ projectId, projectName, onBack }: { pro
         </div>
       </div>
       ) : (
-        <Button variant="primary" className="mt-4" onClick={() => setShowAdd(true)}>
+        <Button variant="primary" onClick={() => setShowAdd(true)}>
           ＋ Tambah temuan
         </Button>
       )}
-
       {loaded && sum.total > 0 && <PunchlistRecap projectId={projectId} projectName={projectName} rows={rows} />}
+      </div>
 
       {loaded && sum.total > 0 && (
         <>
@@ -326,17 +327,17 @@ export default function FindingTracker({ projectId, projectName, onBack }: { pro
               </Chip>
             </div>
           </div>
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {rows.length > 5 && <input className={INPUT} placeholder="Cari kode, uraian, lokasi, catatan…" value={q} onChange={(e) => setQ(e.target.value)} />}
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              <Chip tone="dark" className="shrink-0 whitespace-nowrap" selected={itemFilter === null} onClick={() => setItemFilter(null)}>Semua item</Chip>
-              <Chip tone="dark" className="shrink-0 whitespace-nowrap" selected={itemFilter === GENERAL} onClick={() => setItemFilter(GENERAL)}>Umum</Chip>
+            <select className={INPUT} aria-label="Filter item" value={itemFilter ?? ''} onChange={(e) => setItemFilter(e.target.value === '' ? null : e.target.value)}>
+              <option value="">Semua item</option>
+              <option value={GENERAL}>Umum</option>
               {FINDING_ITEMS.map((i) => (
-                <Chip key={i.key} tone="dark" className="shrink-0 whitespace-nowrap" selected={itemFilter === i.key} onClick={() => setItemFilter(i.key)}>
+                <option key={i.key} value={i.key}>
                   {i.label}
-                </Chip>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         </>
       )}
@@ -350,9 +351,9 @@ export default function FindingTracker({ projectId, projectName, onBack }: { pro
       ) : (
         <>
           <p className="mt-3 text-xs text-slate-500">
-            Menampilkan {visible.length} dari {shown.length} temuan. Ketuk satu temuan untuk membuka detail dan foto.
+            {visible.length} dari {shown.length} temuan. Ketuk untuk membuka detail dan foto.
           </p>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
             {visible.map((r) => (
               <FindingItem
                 key={r.id}
