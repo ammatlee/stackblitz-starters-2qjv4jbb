@@ -15,6 +15,8 @@ import { drawingSummary } from '../../lib/newbuildingDrawings';
 import { findingGate, openFindingsText, summarizeFindings } from '../../lib/newbuildingFindings';
 import type { DrawingSummary } from '../../lib/newbuildingDrawings';
 import { certGate, summarizeCert } from '../../lib/newbuildingCertDocs';
+import { SEATRIAL_STAGE_ITEM, seaTrialGate, summarizeSeaTrial } from '../../lib/newbuildingSeaTrial';
+import type { SeaRow, SeaSummary } from '../../lib/newbuildingSeaTrial';
 import type { CertSummary, DocStatus } from '../../lib/newbuildingCertDocs';
 import type { MatStatus } from '../../lib/materialTracker';
 import type { CriteriaSet, Regime } from '../../lib/newbuildingCriteria';
@@ -40,6 +42,7 @@ type Props = {
   onOpenTankTests: () => void;
   onOpenFindings: () => void;
   onOpenDocs: () => void;
+  onOpenSeaTrial: () => void;
 };
 
 type Patch = Partial<Omit<StageRow, 'item_key'>>;
@@ -139,6 +142,26 @@ function CertPanel({ sum, onOpen }: { sum: CertSummary | null; onOpen: () => voi
   );
 }
 
+/** Ringkasan pelacak sea trial di item Sea trial (Tahap 3D): berapa item Class yang selesai dan apa yang masih kurang. Hanya pengingat. */
+function SeaPanel({ sum, done, onOpen }: { sum: SeaSummary | null; done: boolean; onOpen: () => void }) {
+  const gap = seaTrialGate(SEATRIAL_STAGE_ITEM, sum);
+  return (
+    <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs text-slate-700">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="primary" onClick={onOpen}>Buka pelacak sea trial</Button>
+        {sum && (
+          <span>
+            Class dan prosedur: <b className="tabular-nums">{sum.mandatory.done}/{sum.mandatory.total}</b>
+          </span>
+        )}
+      </div>
+      {gap && done && <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-900">Item ini ditandai Selesai, tetapi: {gap} Hanya pengingat.</p>}
+      {gap && !done && sum && <p className="mt-2 text-amber-900">{gap}</p>}
+      {!sum && <p className="mt-2 text-amber-900">Sudah menjalankan SQL nb_seatrial_status?</p>}
+    </div>
+  );
+}
+
 function ItemRow({
   it,
   row,
@@ -156,6 +179,7 @@ function ItemRow({
   onOpenFindings,
   onOpenDocs,
   gate,
+  sea,
 }: {
   it: StageItem;
   row: StageRow | undefined;
@@ -174,6 +198,8 @@ function ItemRow({
   onOpenDocs: () => void;
   /** Alasan item ini belum boleh Selesai/N/A (gambar atau temuan masih Open, dokumen kurang, atau tahap sebelumnya belum selesai); null = boleh. */
   gate: { msg: string; kind: GateKind } | null;
+  /** Hanya untuk item Sea trial: ringkasan pelacak sea trial. */
+  sea?: { sum: SeaSummary | null; onOpen: () => void } | null;
 }) {
   const status: StageStatus = row?.status ?? 'belum';
   const done = status === 'selesai';
@@ -211,6 +237,7 @@ function ItemRow({
             </div>
           )}
           {crit && <CriteriaFold set={crit} regimeHint={regimeHint} />}
+          {sea && <SeaPanel sum={sea.sum} done={done} onOpen={sea.onOpen} />}
           {tank && (
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <Button size="sm" onClick={tank.onOpen}>Daftar uji per kompartemen</Button>
@@ -304,7 +331,7 @@ function StageCard({ st, state, p, open, children }: { st: Stage; state: StageSt
   );
 }
 
-export default function StageTracker({ projectId, projectName, tipe, propelled, international, gt, vesselType, loadLine, onBack, onOpenMaterial, onOpenDrawing, onOpenTankTests, onOpenFindings, onOpenDocs }: Props) {
+export default function StageTracker({ projectId, projectName, tipe, propelled, international, gt, vesselType, loadLine, onBack, onOpenMaterial, onOpenDrawing, onOpenTankTests, onOpenFindings, onOpenDocs, onOpenSeaTrial }: Props) {
   const [rows, setRows] = useState<Map<string, StageRow>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
@@ -322,6 +349,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
   // dokumen sertifikasi dan status pelacak material; null = tabelnya belum bisa dibaca
   const [docRows, setDocRows] = useState<Map<string, { status: DocStatus }> | null>(null);
   const [matRows, setMatRows] = useState<Map<string, { status: MatStatus }> | null>(null);
+  // pelacak sea trial; null = tabelnya belum bisa dibaca
+  const [seaRows, setSeaRows] = useState<Map<string, SeaRow> | null>(null);
 
   const ctx = useMemo(() => ({ tipe, propelled }), [tipe, propelled]);
   const regimeHint = useMemo(() => suggestRegime({ propelled, international, gt }), [propelled, international, gt]);
@@ -329,8 +358,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
   const load = useCallback(async () => {
     if (!supabase) return;
     setErr('');
-    // tujuh bacaan berjalan bersamaan; hanya tahapan yang wajib, sisanya bersifat ringkasan
-    const [st, dr, pm, tt, fd, dc, mt] = await Promise.all([
+    // delapan bacaan berjalan bersamaan; hanya tahapan yang wajib, sisanya bersifat ringkasan
+    const [st, dr, pm, tt, fd, dc, mt, sea] = await Promise.all([
       selectKeyed(supabase as unknown as KeyedClient, 'nb_stage_status', 'item_key,status,done_date,note', projectId),
       supabase.from('nb_drawing_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_projects').select('fp_above60,drawing_col').eq('id', projectId).maybeSingle(),
@@ -338,6 +367,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
       supabase.from('nb_findings').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_doc_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_material_status').select('item_key,status').eq('project_id', projectId),
+      supabase.from('nb_seatrial_status').select('item_key,status,note,value').eq('project_id', projectId),
     ]);
     const { data, error } = st;
     versioned.current = st.versioned;
@@ -361,6 +391,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     // dokumen sertifikasi: bila tabelnya belum ada, Interim dan Permanent tetap terkunci (penjaga tidak bisa memeriksa)
     setDocRows(dc.error ? null : new Map(((dc.data ?? []) as { item_key: string; status: DocStatus }[]).map((r) => [r.item_key, { status: r.status }] as [string, { status: DocStatus }])));
     setMatRows(mt.error ? null : new Map(((mt.data ?? []) as { item_key: string; status: MatStatus }[]).map((r) => [r.item_key, { status: r.status }] as [string, { status: MatStatus }])));
+    // pelacak sea trial: bila tabelnya belum ada, item Sea trial tetap bisa diubah (hanya pengingat)
+    setSeaRows(sea.error ? null : new Map(((sea.data ?? []) as SeaRow[]).map((r) => [r.item_key, { ...r, value: r.value == null ? null : Number(r.value) }] as [string, SeaRow])));
     if (!pm.error && pm.data) {
       const m = pm.data as { fp_above60: boolean | null; drawing_col: string | null };
       setFp(m.fp_above60);
@@ -380,6 +412,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     () => (docRows ? summarizeCert({ vesselType, propelled, loadLine, tipe }, { docRows, matRows, interimDone: rows.get('certificate.interim')?.status === 'selesai' }) : null),
     [docRows, matRows, rows, vesselType, propelled, loadLine, tipe],
   );
+  const seaSum = useMemo(() => (seaRows ? summarizeSeaTrial(seaRows) : null), [seaRows]);
   const finalStatus = rows.get('certificate.final')?.status;
   const finalDone = finalStatus === 'selesai' || finalStatus === 'tidak_ada';
   /** Penjaga item: gambar masih Open, temuan masih Open, atau dokumen sertifikasi kurang. null = item boleh diselesaikan. */
@@ -516,6 +549,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
                           regimeHint={regimeHint}
                           findOpen={findSum ? findSum.openByItem[key] ?? 0 : 0}
                           gate={gateOf(key)}
+                          sea={key === SEATRIAL_STAGE_ITEM ? { sum: seaSum, onOpen: onOpenSeaTrial } : null}
                           onOpenFindings={onOpenFindings}
                           onOpenDocs={onOpenDocs}
                           tank={key === 'fabrication.leaktest' ? { kind: 'leak', sum: tankSum, onOpen: onOpenTankTests } : key === 'fabrication.structtest' ? { kind: 'struct', sum: tankSum, onOpen: onOpenTankTests } : null}

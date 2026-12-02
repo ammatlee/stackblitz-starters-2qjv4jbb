@@ -1,9 +1,9 @@
 /* Alamat halaman Bangunan Baru. Proyek dan layar yang sedang dibuka disimpan di URL
    (?p=<id proyek>&v=<layar>) supaya tombol Back browser, refresh, dan tautan yang dibagikan bekerja. */
 
-export type NbView = 'stage' | 'material' | 'drawing' | 'tank' | 'finding' | 'docs';
+export type NbView = 'stage' | 'material' | 'drawing' | 'tank' | 'finding' | 'docs' | 'seatrial';
 
-export const NB_VIEWS: NbView[] = ['stage', 'material', 'drawing', 'tank', 'finding', 'docs'];
+export const NB_VIEWS: NbView[] = ['stage', 'material', 'drawing', 'tank', 'finding', 'docs', 'seatrial'];
 
 export type NbRoute = {
   /** null = daftar proyek. */

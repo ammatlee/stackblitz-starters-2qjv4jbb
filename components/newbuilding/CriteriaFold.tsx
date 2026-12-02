@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Chip } from '../Controls';
-import { CRITERIA_DISCLAIMER, CRITERIA_SOURCES, PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead } from '../../lib/newbuildingCriteria';
+import { CRITERIA_DISCLAIMER, CRITERIA_DISCLAIMER_SEATRIAL, CRITERIA_SOURCES, PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead } from '../../lib/newbuildingCriteria';
 import type { CriteriaGroup, CriteriaSet, Regime } from '../../lib/newbuildingCriteria';
 import { INPUT } from './fields';
 
@@ -95,7 +95,7 @@ function HeadCalc({ hint }: { hint: { regime: Regime | null; reason: string } | 
 export default function CriteriaFold({ set, regimeHint = null }: { set: CriteriaSet; regimeHint?: { regime: Regime | null; reason: string } | null }) {
   return (
     <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50">
-      <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-teal-700">Kriteria penerimaan (acuan)</summary>
+      <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-teal-700">{set.source === 'bkiSeaTrial' ? 'Isi uji dan kriteria (acuan)' : 'Kriteria penerimaan (acuan)'}</summary>
       <div className="border-t border-slate-200 px-3 pb-3">
         <p className="mt-2 text-[11px] text-slate-500">{CRITERIA_SOURCES[set.source]}</p>
         {set.groups.map((g, i) =>
@@ -118,7 +118,7 @@ export default function CriteriaFold({ set, regimeHint = null }: { set: Criteria
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[11px] italic text-slate-500">{CRITERIA_DISCLAIMER}</p>
+        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : CRITERIA_DISCLAIMER}</p>
       </div>
     </details>
   );

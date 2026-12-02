@@ -13,6 +13,7 @@ import { TIPE_LEGEND, WELDING, circularApplies, itemsRequired, materialTipe, MAT
 import type { MatTipe } from '../../lib/materialRules';
 import MaterialTracker from '../../components/newbuilding/materialTracker';
 import StageTracker from '../../components/newbuilding/StageTracker';
+import SeaTrialTracker from '../../components/newbuilding/SeaTrialTracker';
 import DrawingTracker from '../../components/newbuilding/DrawingTracker';
 import TankTestTracker from '../../components/newbuilding/TankTestTracker';
 import FindingTracker from '../../components/newbuilding/FindingTracker';
@@ -415,6 +416,17 @@ function Inner() {
         onOpenTankTests={() => go({ projectId: project.id, view: 'tank' })}
         onOpenFindings={() => go({ projectId: project.id, view: 'finding' })}
         onOpenDocs={() => go({ projectId: project.id, view: 'docs' })}
+        onOpenSeaTrial={() => go({ projectId: project.id, view: 'seatrial' })}
+      />
+    );
+
+  if (project && route.view === 'seatrial')
+    return (
+      <SeaTrialTracker
+        projectId={project.id}
+        projectName={project.name}
+        propelled={effPropelled(project.vessel_type, project.propelled)}
+        onBack={() => go({ projectId: project.id, view: 'stage' })}
       />
     );
 

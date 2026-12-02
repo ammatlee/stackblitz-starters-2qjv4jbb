@@ -6,9 +6,11 @@
    export const CRITERIA_SOURCES = {
     s14: 'IACS UR S14 Rev.7 (Dec 2022), berlaku untuk kontrak mulai 1 Jan 2024',
     rec47: 'IACS Rec. 47 Rev.10 Corr.1 (Oct 2025)',
+    bkiSeaTrial: 'BKI Guidance for Sea Trials of Motor Vessels, Pt.1 Vol.B (edisi 2019)',
   } as const;
   
   export const CRITERIA_DISCLAIMER = 'Acuan IACS. Keputusan akhir mengikuti Rules BKI, ITP, dan standar yang disetujui.';
+  export const CRITERIA_DISCLAIMER_SEATRIAL = 'Acuan Guidance BKI 2019. Keputusan akhir mengikuti Rules BKI, sea trial program yang disetujui, dan persyaratan Flag.';
   
   export type CriteriaRow = {
     param: string;
