@@ -65,6 +65,10 @@ function SeaItemRow({
   // item selesai / N/A ditampilkan satu baris; ketuk untuk membuka form lengkap.
   // Tetap terbuka bila masih ada yang perlu dilengkapi (alasan N/A) atau angka di luar acuan.
   const [expanded, setExpanded] = useState(false);
+  const change = (st: SeaStatus) => {
+    setExpanded(true);
+    onStatus(st);
+  };
   const compact = (done || na) && !expanded && !needReason && verdict !== 'luar';
   if (compact) {
     const right = na ? 'N/A' : [value != null && it.measure ? `${fmtNum(value)} ${it.measure.unit}` : '', fmtDate(r.row?.done_date)].filter(Boolean).join(' · ');
@@ -102,7 +106,7 @@ function SeaItemRow({
           className="mt-0.5 h-5 w-5 shrink-0 accent-teal-600"
           checked={done}
           disabled={busy || na}
-          onChange={() => onStatus(done ? 'belum' : 'selesai')}
+          onChange={() => change(done ? 'belum' : 'selesai')}
         />
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
@@ -133,7 +137,7 @@ function SeaItemRow({
           type="button"
           disabled={busy}
           title="Tandai tidak berlaku untuk kapal ini"
-          onClick={() => onStatus(na ? 'belum' : 'tidak_ada')}
+          onClick={() => change(na ? 'belum' : 'tidak_ada')}
           className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-semibold print:hidden ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
         >
           N/A

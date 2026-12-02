@@ -162,6 +162,11 @@ function SeaPanel({ sum, done, onOpen }: { sum: SeaSummary | null; done: boolean
   );
 }
 
+const fmtDate = (iso: string | null | undefined) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+
 function ItemRow({
   it,
   row,
@@ -207,10 +212,35 @@ function ItemRow({
   const note = row?.note ?? '';
   // item ditandai Selesai padahal daftar uji per kompartemen belum lulus semua: hanya pengingat
   const tankGap = tank && done && tank.sum && tank.sum.total > 0 ? (tank.kind === 'leak' ? tank.sum.total - tank.sum.leakPass : tank.sum.structNeeded - tank.sum.structPass) : 0;
+  // item polos yang sudah Selesai / N/A ditampilkan satu baris. Item yang berubah selama sesi ini tetap terbuka sampai diketuk "Ringkas".
+  // Item dengan pelacak, kriteria, penjaga, atau pengingat tidak diringkas supaya tidak ada yang tersembunyi.
+  const [expanded, setExpanded] = useState(false);
+  const eligible = (done || na) && !gate && findOpen === 0 && tankGap === 0 && !it.material && !it.drawing && !crit && !sea && !tank;
+  if (eligible && !expanded) {
+    return (
+      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
+        <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex w-full items-center gap-2 text-left">
+          <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${na ? 'bg-slate-300 text-slate-700' : 'bg-teal-600 text-white'}`}>
+            {na ? '–' : '✓'}
+          </span>
+          <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{it.label}</span>
+          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
+            {na ? 'N/A' : fmtDate(row?.done_date)}
+            {note !== '' && !na ? ' · catatan' : ''}
+          </span>
+        </button>
+      </li>
+    );
+  }
   return (
     <li className={`rounded-xl border p-3 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
       <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{it.label}</p>
       {it.hint && <p className="mt-0.5 text-xs text-slate-500">{it.hint}</p>}
+      {eligible && expanded && (
+        <button type="button" onClick={() => setExpanded(false)} className="mt-1 text-[11px] font-semibold text-slate-500">
+          Ringkas
+        </button>
+      )}
       {it.material || it.drawing ? (
         <div className="mt-2">
           <Button size="sm" variant="primary" onClick={it.drawing ? onOpenDrawing : onOpenMaterial}>
@@ -222,7 +252,10 @@ function ItemRow({
         <>
           <div className="mt-2 flex flex-wrap gap-2">
             {STAGE_STATUSES.map((s) => (
-              <Chip key={s} selected={status === s} disabled={busy || (!!gate && s !== 'belum')} onClick={() => onStatus(s)}>
+              <Chip key={s} selected={status === s} disabled={busy || (!!gate && s !== 'belum')} onClick={() => {
+                setExpanded(true);
+                onStatus(s);
+              }}>
                 {STAGE_STATUS_LABEL[s]}
               </Chip>
             ))}
