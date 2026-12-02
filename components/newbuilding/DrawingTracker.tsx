@@ -47,6 +47,11 @@ const REQ_TONE: Record<Drawing['req'], string> = {
   O: 'bg-slate-100 text-slate-600',
 };
 
+const fmtDate = (iso: string | null | undefined) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+
 function DrawingItem({
   d,
   row,
@@ -66,8 +71,26 @@ function DrawingItem({
   const counted = countsInProgress(d);
   const [more, setMore] = useState(false);
   const hasDetail = !!(row?.submit_date || row?.rev || row?.note);
+  // gambar closed / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
+  const [expanded, setExpanded] = useState(false);
+  const eligible = closed || na;
+  if (eligible && !expanded) {
+    const right = na ? 'N/A' : [row?.rev, fmtDate(row?.done_date)].filter(Boolean).join(' · ');
+    return (
+      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
+        <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex w-full items-center gap-2 text-left">
+          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center font-mono text-[11px] font-bold text-slate-600">{d.no}</span>
+          <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{d.title}</span>
+          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
+            {right}
+            {row?.note && !na ? ' · catatan' : ''}
+          </span>
+        </button>
+      </li>
+    );
+  }
   return (
-    <li className={`rounded-xl border p-3 ${closed ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
+    <li className={`rounded-xl border p-3 ${more || eligible ? 'md:col-span-2' : ''} ${closed ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className={`min-w-0 flex-1 text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
           <span className="mr-2 inline-block min-w-[2.75rem] rounded bg-slate-100 px-1.5 py-0.5 text-center align-middle font-mono text-xs font-bold text-slate-600">{d.no}</span>
@@ -80,10 +103,18 @@ function DrawingItem({
       </div>
       {d.cond && <p className="mt-0.5 text-xs text-slate-500">Syarat: {d.cond}</p>}
       {!counted && <p className="mt-0.5 text-xs text-slate-400">Tidak dihitung ke progress.</p>}
+      {eligible && (
+        <button type="button" onClick={() => setExpanded(false)} className="mt-1 text-[11px] font-semibold text-slate-500">
+          Ringkas
+        </button>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {DRAWING_STATUSES.map((s) => (
-          <Chip key={s} selected={status === s} disabled={busy} onClick={() => onStatus(s)}>
+          <Chip key={s} selected={status === s} disabled={busy} onClick={() => {
+              setExpanded(true);
+              onStatus(s);
+            }}>
             {DRAWING_STATUS_LABEL[s]}
           </Chip>
         ))}
@@ -227,7 +258,7 @@ export default function DrawingTracker({ projectId, projectName, vesselType, pro
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <Button size="sm" onClick={onBack}>← Tahapan</Button>
       <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Pelacak gambar ({DRAWING_LIST_REV})</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
@@ -321,7 +352,7 @@ export default function DrawingTracker({ projectId, projectName, vesselType, pro
                   open={term !== '' || filter !== 'semua' || g === 'hull'}
                   right={<span className="text-xs tabular-nums text-slate-600">{gp.closed}/{gp.total}</span>}
                 >
-                  <ul className="space-y-2">
+                  <ul className="grid gap-2 md:grid-cols-2 md:items-start">
                     {shown.map((d) => (
                       <DrawingItem key={d.key} d={d} row={rows.get(d.key)} busy={busyKey === d.key} onStatus={(s) => changeStatus(d, s)} onPatch={(p) => save(d, p)} />
                     ))}

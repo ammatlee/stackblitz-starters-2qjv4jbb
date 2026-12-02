@@ -62,6 +62,11 @@ function ProgBox({ title, p, tone }: { title: string; p: Prog; tone: string }) {
   );
 }
 
+const fmtDate = (iso: string | null | undefined) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+
 function DocItemRow({
   r,
   row,
@@ -86,8 +91,43 @@ function DocItemRow({
   const manual = row?.status ?? 'belum';
   const note = row?.note ?? '';
   const material = it.derived && it.derived !== 'interim';
+  // dokumen Ada / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
+  const [expanded, setExpanded] = useState(false);
+  const eligible = ada || na;
+  const change = (s: DocStatus) => {
+    setExpanded(true);
+    onStatus(s);
+  };
+  if (eligible && !expanded) {
+    const right = na ? 'N/A' : r.auto && r.detail ? r.detail : fmtDate(row?.recv_date);
+    return (
+      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
+        <div className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            aria-label={`${it.label} ada`}
+            className="h-5 w-5 shrink-0 accent-teal-600"
+            checked={ada}
+            disabled={busy || na || r.auto}
+            onChange={() => onStatus('belum')}
+          />
+          <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+            <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+              {it.code ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.code}</span> : null}
+              {it.label}
+            </span>
+            <span className="max-w-[45%] shrink-0 truncate text-[11px] font-semibold tabular-nums text-slate-500">
+              {right}
+              {note !== '' && !na ? ' · catatan' : ''}
+            </span>
+          </button>
+        </div>
+      </li>
+    );
+  }
+  const formShown = !r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '');
   return (
-    <li className={`rounded-xl border p-3 ${ada ? 'border-teal-200 bg-teal-50/50' : later ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
+    <li className={`rounded-xl border p-3 ${formShown ? 'md:col-span-2' : ''} ${ada ? 'border-teal-200 bg-teal-50/50' : later ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
       <div className="flex items-start gap-3">
         <input
           type="checkbox"
@@ -95,7 +135,7 @@ function DocItemRow({
           className="mt-0.5 h-5 w-5 shrink-0 accent-teal-600"
           checked={ada}
           disabled={busy || na || r.auto}
-          onChange={() => onStatus(ada ? 'belum' : 'ada')}
+          onChange={() => change(ada ? 'belum' : 'ada')}
         />
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
@@ -107,6 +147,11 @@ function DocItemRow({
             {it.interim && <span className="rounded-full bg-teal-100 px-2 py-0.5 font-bold text-teal-800">Wajib Interim</span>}
             {later && <span className="rounded-full bg-amber-200 px-2 py-0.5 font-bold text-amber-900">Menyusul</span>}
             {r.auto && r.detail && !na && <span className="text-slate-600">{r.detail}</span>}
+            {eligible && (
+              <button type="button" onClick={() => setExpanded(false)} className="font-semibold text-slate-500 print:hidden">
+                Ringkas
+              </button>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-1 print:hidden">
@@ -114,7 +159,7 @@ function DocItemRow({
             type="button"
             disabled={busy}
             title="Tandai tidak berlaku untuk kapal ini"
-            onClick={() => onStatus(na ? 'belum' : 'tidak_ada')}
+            onClick={() => change(na ? 'belum' : 'tidak_ada')}
             className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
           >
             N/A
@@ -124,7 +169,7 @@ function DocItemRow({
               type="button"
               disabled={busy}
               title="Akan diserahkan bersama laporan lengkap"
-              onClick={() => onStatus(later ? 'belum' : 'menyusul')}
+              onClick={() => change(later ? 'belum' : 'menyusul')}
               className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${later ? 'border-amber-500 bg-amber-200 text-amber-900' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
             >
               Menyusul
@@ -266,7 +311,7 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <div className="print:hidden">
         <Button size="sm" onClick={onBack}>← Tahapan</Button>
       </div>
@@ -330,7 +375,7 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
                     <span>{SECTION_TITLE[sec]}</span>
                     <span className="tabular-nums">{done}/{all.length}</span>
                   </h2>
-                  <ul className="mt-2 space-y-2">
+                  <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
                     {list.map((r) => (
                       <DocItemRow
                         key={r.item.key}
