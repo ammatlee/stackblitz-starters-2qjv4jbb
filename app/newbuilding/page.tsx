@@ -632,13 +632,21 @@ function Inner() {
                     {p.archived_at ? (
                       <>
                         <Button size="sm" onClick={() => setArchived(p, false)}>Pulihkan</Button>
-                        <Button size="sm" variant="warn" onClick={() => remove(p)}>Hapus permanen</Button>
+                        <button type="button" className="ml-auto rounded-md px-2 py-2 text-xs font-semibold text-red-700 hover:bg-red-50" onClick={() => remove(p)}>
+                          Hapus permanen
+                        </button>
                       </>
                     ) : (
                       <>
                         <Button size="sm" onClick={() => go({ projectId: p.id, view: 'material' })}>Material</Button>
-                        <Button size="sm" onClick={() => setD(fromProject(p))}>Ubah</Button>
-                        <Button size="sm" onClick={() => setArchived(p, true)}>Arsipkan</Button>
+                        <span className="ml-auto flex items-center">
+                          <button type="button" className="rounded-md px-2 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" onClick={() => setD(fromProject(p))}>
+                            Ubah
+                          </button>
+                          <button type="button" className="rounded-md px-2 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" onClick={() => setArchived(p, true)}>
+                            Arsipkan
+                          </button>
+                        </span>
                       </>
                     )}
                   </div>
