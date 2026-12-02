@@ -59,6 +59,8 @@ function SeaItemRow({
   const rule = it.measure ? measureRule(it.measure) : null;
   const needReason = na && isMandatory(it) && !it.ifAny && note.trim() === '';
   const crit = criteriaOf(it);
+  const mainReq = (['class', 'proc', 'statutory', 'recommended'] as Req[]).find((q) => it.req.includes(q));
+  const otherReq = it.req.filter((q) => q !== mainReq);
   const [more, setMore] = useState(false);
   // item selesai / N/A ditampilkan satu baris; ketuk untuk membuka form lengkap.
   // Tetap terbuka bila masih ada yang perlu dilengkapi (alasan N/A) atau angka di luar acuan.
@@ -108,9 +110,7 @@ function SeaItemRow({
             {it.label}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-            {it.req.map((q) => (
-              <span key={q} className={`rounded-full px-2 py-0.5 font-bold ${REQ_TONE[q]}`}>{REQ_LABEL[q]}</span>
-            ))}
+            {mainReq && <span className={`rounded-full px-2 py-0.5 font-bold ${REQ_TONE[mainReq]}`}>{REQ_LABEL[mainReq]}</span>}
             {it.ifAny && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Jika ada</span>}
             <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 print:hidden">
               {more ? 'Tutup detail' : 'Detail'}
@@ -123,6 +123,7 @@ function SeaItemRow({
           </div>
           {more && (
             <div className="mt-1">
+              {otherReq.length > 0 && <p className="text-[11px] text-slate-500">Juga: {otherReq.map((q) => REQ_LABEL[q]).join(', ')}</p>}
               {it.hint && <p className="text-xs text-slate-500">{it.hint}</p>}
               <p className="text-[11px] text-slate-400">{it.ref}</p>
             </div>
@@ -150,7 +151,7 @@ function SeaItemRow({
             <BlurInput value={value == null ? '' : fmtNum(value)} disabled={busy} placeholder="Angka hasil ukur" inputMode="decimal" onSave={onValue} />
           </label>
           {verdict === 'ok' && <p className="mt-1 text-xs font-semibold text-teal-800">Sesuai acuan ({rule}).</p>}
-          {verdict === 'luar' && <p className="mt-1 rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-900">Di luar acuan ({rule}). Periksa angkanya dan putuskan bersama Surveyor/ITP. Ini hanya pembanding, status tidak berubah otomatis.</p>}
+          {verdict === 'luar' && <p className="mt-1 rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-900">Di luar acuan ({rule}). Periksa dan putuskan bersama Surveyor/ITP; status tidak berubah otomatis.</p>}
         </div>
       )}
 
@@ -168,7 +169,7 @@ function SeaItemRow({
           </label>
         </div>
       )}
-      {needReason && <p className="mt-2 pl-8 text-xs text-amber-900">Item Class/prosedur ditandai N/A: tulis alasannya di catatan (mis. persetujuan khusus BKI).</p>}
+      {needReason && <p className="mt-2 pl-8 text-xs text-amber-900">N/A item wajib harus beralasan: isi catatan (mis. persetujuan BKI).</p>}
     </li>
   );
 }
@@ -287,14 +288,14 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   const complete = m.total > 0 && m.missing.length === 0;
 
   return (
-    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <div className="print:hidden">
         <Button size="sm" onClick={onBack}>← Tahapan</Button>
       </div>
       <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Sea trial</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Pengingat item sea trial menurut Guidance BKI 2019. Item <b>Class</b> dan prosedur wajib; Statutory dan Recommended ikut tampil. Tandai N/A bila perlengkapannya tidak ada.
+        Acuan: Guidance BKI 2019. Item <b>Class</b> dan prosedur wajib; Statutory dan Recommended pelengkap. Tandai N/A bila perlengkapan tidak ada.
       </p>
 
       {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
@@ -323,22 +324,15 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
             </div>
           </div>
 
-          <div className={`mt-3 rounded-xl border p-3 ${complete ? 'border-teal-300 bg-teal-50' : 'border-amber-300 bg-amber-50'}`}>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-bold text-slate-900">Class dan prosedur</p>
-              <p className="text-xs font-bold tabular-nums text-slate-700">{m.done} dari {m.total}</p>
-            </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/80">
-              <div className="h-full bg-teal-600" style={{ width: `${m.pct}%` }} />
-            </div>
+          <div className={`mt-3 rounded-xl border px-3 py-2 ${complete ? 'border-teal-300 bg-teal-50' : 'border-amber-300 bg-amber-50'}`}>
             {complete ? (
-              <p className="mt-2 text-xs font-semibold text-teal-800">Semua item Class dan prosedur selesai.</p>
+              <p className="text-xs font-semibold text-teal-800">Semua item Class dan prosedur selesai ({m.done}/{m.total}).</p>
             ) : (
-              <p className="mt-2 text-xs text-amber-900">Kurang {m.missing.length} item. Gunakan filter di bawah untuk melihatnya.</p>
+              <p className="text-xs font-semibold text-amber-900">Class dan prosedur: kurang {m.missing.length} dari {m.total}. Pakai filter di bawah.</p>
             )}
-            <p className="mt-1 text-xs text-slate-600">Statutory (di luar Class): {sum.statutory.done} dari {sum.statutory.total} selesai.</p>
-            {sum.naNoReason.length > 0 && <p className="mt-1 text-xs text-amber-900">{sum.naNoReason.length} item wajib ditandai N/A tanpa alasan di catatan.</p>}
-            {sum.outOfRange.length > 0 && <p className="mt-1 text-xs font-semibold text-red-800">{sum.outOfRange.length} angka ukur di luar acuan.</p>}
+            <p className="mt-0.5 text-xs text-slate-600">Statutory (di luar Class): {sum.statutory.done} dari {sum.statutory.total} selesai.</p>
+            {sum.naNoReason.length > 0 && <p className="mt-0.5 text-xs text-amber-900">{sum.naNoReason.length} item wajib N/A tanpa alasan.</p>}
+            {sum.outOfRange.length > 0 && <p className="mt-0.5 text-xs font-semibold text-red-800">{sum.outOfRange.length} angka ukur di luar acuan.</p>}
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2 print:hidden">
@@ -369,7 +363,7 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
                       <span className={`tabular-nums ${done === all.length ? 'text-teal-700' : ''}`}>{done}/{all.length}</span>
                     </button>
                   </h2>
-                  {isOpen && <ul className="mt-2 space-y-2">
+                  {isOpen && <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
                     {list.map((r) => (
                       <SeaItemRow
                         key={r.item.key}
