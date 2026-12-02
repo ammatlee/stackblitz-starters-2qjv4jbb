@@ -22,6 +22,8 @@ import type { SurveyKey, Status, VType, Item, DminCfg, ShaftRow, ShaftSys, Sel, 
 
 import { computePropulsi } from '../../lib/classValidity/propulsiCalc';
 import { computeStatus } from '../../lib/classValidity/statusCalc';
+import { nearbySurveys } from '../../lib/classValidity/nearbySurveys';
+import { todayUTC } from '../../lib/fleet';
 import StatusModule from '../../components/classValidity/StatusModule';
 import ScopeModule from '../../components/classValidity/ScopeModule';
 import PropulsiModule from '../../components/classValidity/PropulsiModule';
@@ -316,6 +318,17 @@ export default function Page() {
     }
     return true;
   };
+  // pengingat "kerjakan sekalian": survei lain yang belum dipilih tapi window-nya sudah lewat / sedang terbuka pada tanggal inspeksi
+  const nearby = Object.values(sel).some(Boolean)
+    ? nearbySurveys({
+        win: A.win,
+        sel,
+        candidates: SURVEYS.map((s) => s.key).filter((k) => !sel[k] && chipVisible(k)),
+        ref: parseD(startDate) ?? todayUTC(),
+        shaftDue: parseD(statusInfo?.shaftDue),
+        skip: A.implied.map((r) => r.key),
+      })
+    : [];
   const memoActive = A.active.renewal; // memorandum hanya untuk Renewal (docking dan poros ikut bila dipilih bersama Renewal)
   const memoCtx: MemoCtx = useMemo(
     () => ({
@@ -419,7 +432,7 @@ export default function Page() {
       <main className="mx-auto max-w-5xl space-y-4 px-3 py-5 sm:px-4">
         {shownTab === 1 && (
           <StatusModule
-            A={A} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab}
+            A={A} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab} nearby={nearby}
           />
         )}
         {shownTab === 2 && (

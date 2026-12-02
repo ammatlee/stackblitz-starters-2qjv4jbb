@@ -47,6 +47,7 @@ type Props = {
   propelled?: boolean | null;
   shaftMaster?: { shaft_system: string | null; prop_connection: string | null; open_config: string | null } | null; // hanya diisi bila pengguna mengubah pengaturan poros; null = jangan timpa data kapal
   onClear?: () => void; // dipanggil setelah agenda tersimpan: form dikosongkan
+  nearbyText?: string; // ringkasan survei lain yang window-nya sudah lewat / terbuka dan belum dipilih (dialog Finish)
 };
 
 const LABEL: Record<string, string> = {
@@ -70,7 +71,7 @@ const daysSince = (iso: string) => {
   return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 86400000);
 };
 
-export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaNo, start, completion, snapshot, summary, onRestore, onSaved, anchorNotation, propelled, shaftMaster, onClear }: Props) {
+export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaNo, start, completion, snapshot, summary, onRestore, onSaved, anchorNotation, propelled, shaftMaster, onClear, nearbyText }: Props) {
   const { user, configured, loading, isAdmin } = useAuth();
   const { confirm } = useDialog();
   const [rows, setRows] = useState<Row[]>([]);
@@ -133,7 +134,7 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
       }
       const ok = await confirm({
         title: `Finish agenda ${no}?`,
-        message: `Completion (kunjungan terakhir): ${dmy(completion)}\nDeadline laporan: ${dmy(due.dueISO)} (${dueLabel(due.days)})\n\nPastikan semua kunjungan sudah tercatat.`,
+        message: `Completion (kunjungan terakhir): ${dmy(completion)}\nDeadline laporan: ${dmy(due.dueISO)} (${dueLabel(due.days)})\n\nPastikan semua kunjungan sudah tercatat.${nearbyText ? `\n\nSurvei lain yang sudah bisa dikerjakan tapi belum dipilih: ${nearbyText}.` : ''}`,
         confirmText: 'Finish',
       });
       if (!ok) return;

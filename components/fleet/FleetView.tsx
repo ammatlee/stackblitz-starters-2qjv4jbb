@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { countFleet, daysLabel, dmy, matchesFilter } from '../../lib/fleet';
+import { bundleHint, countFleet, daysLabel, dmy, matchesFilter } from '../../lib/fleet';
 import type { FleetFilter, FleetItem, Pending, Urgency } from '../../lib/fleet';
 import { downloadText, exportStamp, fleetToCSV, fleetToICS } from '../../lib/fleetExport';
 import { Button } from '../Controls';
@@ -107,6 +107,9 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
                   {it.pending.filter((p) => p.warn).map((p) => (
                     <p key={p.kind} className="mt-1 text-xs font-medium text-amber-800">⚠ {p.kind}: {p.warn}</p>
                   ))}
+                  {bundleHint(it).length > 0 && (
+                    <p className="mt-1 text-xs font-medium text-sky-800">💡 Sudah bisa dikerjakan dalam kunjungan yang sama: {bundleHint(it).map((p) => p.kind).join(', ')}</p>
+                  )}
                   {it.pending.length > 1 && (
                     <details className="mt-2 text-sm">
                       <summary className="cursor-pointer text-xs font-semibold text-teal-700">Semua survei berjalan ({it.pending.length})</summary>

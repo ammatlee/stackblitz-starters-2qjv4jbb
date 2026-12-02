@@ -103,3 +103,12 @@ export const countFleet = (items: FleetItem[]): FleetCounts => ({
 
 export const dmy = (d: Date | null) => toDMY(d);
 export const daysLabel = (days: number) => (days < 0 ? `lewat ${-days} hari` : days === 0 ? 'hari ini' : `${days} hari lagi`);
+
+/**
+ * Survei yang sudah bisa dikerjakan dalam kunjungan yang sama: semua yang sudah lewat batas atau sedang dalam window.
+ * Kosong bila hanya satu (tidak ada yang perlu digabung). Survei yang windownya belum terbuka tidak ikut.
+ */
+export const bundleHint = (it: FleetItem): Pending[] => {
+  const open = it.pending.filter((p) => p.urgency !== 'AKAN DATANG');
+  return open.length >= 2 ? open : [];
+};

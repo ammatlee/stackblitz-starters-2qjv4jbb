@@ -8,6 +8,8 @@ import { inputCls, Field, Card, Fold, Badge, dateIn } from '../../components/cla
 import { SURVEYS, RULES, CASES } from '../../lib/classValidity/surveyRules';
 import { MON, fmt, fmtDM, cx } from '../../lib/classValidity/dateUtils';
 import { BASIS } from '../../lib/classValidity/basis';
+import { nearbySummary } from '../../lib/classValidity/nearbySurveys';
+import type { Nearby } from '../../lib/classValidity/nearbySurveys';
 import type { ApplyValues } from '../../components/VesselStatus';
 import type { StatusCalc } from '../../lib/classValidity/statusCalc';
 import type { Sel, Status, SurveyKey, VType, ShaftSys } from '../../lib/classValidity/surveyRules';
@@ -60,11 +62,12 @@ export type StatusProps = {
   shaftMaster?: { shaft_system: string | null; prop_connection: string | null; open_config: string | null } | null;
   statusInfo: NonNullable<ApplyValues['info']> | null;
   setTab: Dispatch<SetStateAction<1 | 2 | 3>>;
+  nearby: Nearby[]; // survei lain yang window-nya sudah lewat / sedang terbuka (pengingat)
 };
 
 /** MODUL 1 — Class Status: data kapal, survei yang dikerjakan, hasil validitas, window survei, dan agenda. */
 export default function StatusModule(p: StatusProps) {
-  const { A, agenda, setAgenda, agendaSummary, snapshot, restoreAgenda, applyVessel, changeName, clearAll, chipVisible, refreshKey, setRefreshKey, name, vType, setVType, yearBuilt, setYearBuilt, expiry, setExpiry, setAnnivD, setAnnivM, extension, setExtension, startDate, setStartDate, compDate, setCompDate, sel, setSel, notation, setNotation, propelled, propelledFlag, setPropelledFlag, lastNo, setLastNo, recDue, setRecDue, recDone, setRecDone, recAssess, setRecAssess, shaftMaster, statusInfo, setTab } = p;
+  const { A, agenda, setAgenda, agendaSummary, snapshot, restoreAgenda, applyVessel, changeName, clearAll, chipVisible, refreshKey, setRefreshKey, name, vType, setVType, yearBuilt, setYearBuilt, expiry, setExpiry, setAnnivD, setAnnivM, extension, setExtension, startDate, setStartDate, compDate, setCompDate, sel, setSel, notation, setNotation, propelled, propelledFlag, setPropelledFlag, lastNo, setLastNo, recDue, setRecDue, recDone, setRecDone, recAssess, setRecAssess, shaftMaster, statusInfo, setTab, nearby } = p;
   // data induk kapal (jenis, tahun, expiry, anniversary, renewal ke-) terisi otomatis dari database: lipat bila kapal sudah dimuat
   const loaded = statusInfo !== null;
   const [masterOpen, setMasterOpen] = useState(!loaded);
@@ -145,6 +148,7 @@ export default function StatusModule(p: StatusProps) {
           propelled={propelledFlag}
           shaftMaster={shaftMaster}
           onClear={clearAll}
+          nearbyText={nearbySummary(nearby)}
         />
       </Fold>
   
@@ -222,6 +226,30 @@ export default function StatusModule(p: StatusProps) {
           </div>
           {statusInfo && <p className="mt-2 text-xs text-slate-600">Hanya survei yang belum dikerjakan pada periode ini yang ditampilkan. Untuk memilih survei yang sudah tercatat, hapus dulu pembaruan manual atau agendanya.</p>}
           {A.a5Applicable && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900">Annual 5 diperlukan: anniversary yang dipercepat membuat Annual ke-5 jatuh sebelum jendela Renewal (expiry − 3 bulan). Pilih Annual 5 untuk menilainya.</p>}
+          {nearby.length > 0 && (
+            <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-xs font-bold text-slate-700">Jangan lupa: survei lain yang juga sudah bisa dikerjakan</p>
+              <ul className="mt-2 space-y-2">
+                {nearby.map((n) => (
+                  <li
+                    key={n.key}
+                    className={cx(
+                      'flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-xs',
+                      n.level === 'overdue' ? 'border-red-300 bg-red-50 text-red-900' : 'border-amber-300 bg-amber-50 text-amber-900'
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <b>{n.label}</b> · {n.level === 'overdue' ? 'SUDAH LEWAT WINDOW' : 'SUDAH DALAM WINDOW'}
+                      <span className="block">{n.text}</span>
+                    </span>
+                    <button type="button" onClick={() => setSel((s) => ({ ...s, [n.key]: true }))} className="shrink-0 rounded-lg border border-current px-3 py-1.5 font-semibold hover:bg-white/60">
+                      Tambahkan
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="mt-2 text-xs text-slate-600">
             Survei yang dicentang dinilai dengan tanggal inspeksi di atas. Annual/Intermediate setelahnya yang sudah lewat batas withdrawal otomatis dihitung terlewat; bila ≥ 2 Annual + Intermediate terlewat → Case C (scope Renewal).
           </p>
