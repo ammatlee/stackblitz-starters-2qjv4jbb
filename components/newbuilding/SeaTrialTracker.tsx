@@ -55,6 +55,7 @@ function SeaItemRow({
   const rule = it.measure ? measureRule(it.measure) : null;
   const needReason = na && isMandatory(it) && !it.ifAny && note.trim() === '';
   const crit = criteriaOf(it);
+  const [more, setMore] = useState(false);
   return (
     <li className={`rounded-xl border p-3 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-70' : ''}`}>
       <div className="flex items-start gap-3">
@@ -71,14 +72,21 @@ function SeaItemRow({
             {it.no ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span> : null}
             {it.label}
           </p>
-          {it.hint && <p className="mt-0.5 text-xs text-slate-500">{it.hint}</p>}
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
             {it.req.map((q) => (
               <span key={q} className={`rounded-full px-2 py-0.5 font-bold ${REQ_TONE[q]}`}>{REQ_LABEL[q]}</span>
             ))}
             {it.ifAny && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Jika ada</span>}
+            <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 print:hidden">
+              {more ? 'Tutup dasar' : 'Dasar'}
+            </button>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">{it.ref}</p>
+          {more && (
+            <div className="mt-1">
+              {it.hint && <p className="text-xs text-slate-500">{it.hint}</p>}
+              <p className="text-[11px] text-slate-400">{it.ref}</p>
+            </div>
+          )}
         </div>
         <button
           type="button"
@@ -130,9 +138,11 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [busyKey, setBusyKey] = useState('');
-  const [filter, setFilter] = useState<Filter>('semua');
+  const [filter, setFilter] = useState<Filter>('wajib');
   // false bila kolom version belum ada di database: simpan dengan cara lama (tanpa cek edit bersamaan)
   const versioned = useRef(true);
+  // pilihan buka/tutup per grup; bila belum dipilih: terbuka selama masih ada item yang belum selesai
+  const [openG, setOpenG] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -253,6 +263,16 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
         <p className="mt-4 text-sm text-slate-500">Memuat…</p>
       ) : (
         <>
+          <div className="sticky top-0 z-10 -mx-3 mt-3 border-b border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur sm:-mx-4 sm:px-4 print:hidden">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span>Class dan prosedur</span>
+              <span className="tabular-nums">{m.done}/{m.total}</span>
+            </div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
+              <div className="h-full bg-teal-600" style={{ width: `${m.pct}%` }} />
+            </div>
+          </div>
+
           <div className={`mt-3 rounded-xl border p-3 ${complete ? 'border-teal-300 bg-teal-50' : 'border-amber-300 bg-amber-50'}`}>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-bold text-slate-900">Class dan prosedur</p>
@@ -285,13 +305,21 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
               if (list.length === 0) return null;
               const all = sum.items.filter((r) => r.item.group === g.key && r.status !== 'tidak_ada');
               const done = all.filter((r) => r.status === 'selesai').length;
+              const isOpen = openG[g.key] ?? done < all.length;
               return (
-                <section key={g.key} className="mt-5">
-                  <h2 className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-slate-500">
-                    <span>{g.title}</span>
-                    <span className="tabular-nums">{done}/{all.length}</span>
+                <section key={g.key} className="mt-4">
+                  <h2>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenG((o) => ({ ...o, [g.key]: !isOpen }))}
+                      className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-left text-xs font-bold uppercase tracking-widest text-slate-600"
+                    >
+                      <span>{isOpen ? '▾' : '▸'} {g.title}</span>
+                      <span className={`tabular-nums ${done === all.length ? 'text-teal-700' : ''}`}>{done}/{all.length}</span>
+                    </button>
                   </h2>
-                  <ul className="mt-2 space-y-2">
+                  {isOpen && <ul className="mt-2 space-y-2">
                     {list.map((r) => (
                       <SeaItemRow
                         key={r.item.key}
@@ -303,7 +331,7 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
                         onNote={(v) => save(r.item.key, { note: v === '' ? null : v })}
                       />
                     ))}
-                  </ul>
+                  </ul>}
                 </section>
               );
             })
