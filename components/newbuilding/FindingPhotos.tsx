@@ -72,7 +72,7 @@ export default function FindingPhotos({
       setRows([]);
       return;
     }
-    setRows(sortPhotos((data ?? []) as FindingPhoto[]));
+    setRows(sortPhotos((data ?? []) as unknown as FindingPhoto[]));
   }, [findingId, store.table, store.keyCol, COLS]);
 
   // induk tidak memberi jumlah: muat sendiri (hanya baris, tanpa tautan foto)
@@ -118,7 +118,7 @@ export default function FindingPhotos({
           await removePhotoFiles([path]);
           throw new Error(ins.error.message);
         }
-        cur = sortPhotos([...cur, ins.data as FindingPhoto]);
+        cur = sortPhotos([...cur, ins.data as unknown as FindingPhoto]);
         commit(cur);
       } catch (e) {
         errs.push(`${f.name || 'Foto'}: ${e instanceof Error ? e.message : 'gagal diunggah'}`);

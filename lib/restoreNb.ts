@@ -64,7 +64,7 @@ async function existingKeys(t: NbTable): Promise<Set<string>> {
     return q.range(from, to);
   });
   if (r.error) throw new Error(`Gagal memeriksa tabel ${t}: ${r.error.message}`);
-  return new Set((r.data as Row[]).map((x) => nbKey(t, x)));
+  return new Set((r.data as unknown as Row[]).map((x) => nbKey(t, x)));
 }
 
 /** Menghitung apa yang akan ditambahkan, TANPA mengubah apa pun di server. */
