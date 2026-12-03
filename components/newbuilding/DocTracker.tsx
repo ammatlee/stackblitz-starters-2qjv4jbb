@@ -9,10 +9,16 @@ import { saveKeyedRow, selectKeyed } from '../../lib/rowLock';
 import type { KeyedClient } from '../../lib/rowLock';
 import type { MatStatus } from '../../lib/materialTracker';
 import type { MatTipe } from '../../lib/materialRules';
-import { FORM_GROUP_LABEL, SECTION_ORDER, SECTION_TITLE, canDefer, defaultPhase, formGroupOf, isMissing, itemHint, missingListText, phaseItems, summarizeCert, visibleDocs } from '../../lib/newbuildingCertDocs';
+import { DOC_STATUS_LABEL, FORM_GROUP_LABEL, SECTION_ORDER, SECTION_TITLE, canDefer, defaultPhase, formGroupOf, isMissing, itemHint, missingListText, phaseItems, planBulk, summarizeCert, visibleDocs } from '../../lib/newbuildingCertDocs';
 import type { CertCtx, DocRow, DocStatus, DocView, Phase, Prog, Resolved } from '../../lib/newbuildingCertDocs';
 import { BlurInput, INPUT } from './fields';
 import { todayIso } from '../../lib/todayIso';
+import { downloadText, exportStamp } from '../../lib/fleetExport';
+import { slugName } from '../../lib/drawingExport';
+import { docsToCSV } from '../../lib/newbuildingDocExport';
+
+/** Jumlah simpanan yang dikirim bersamaan pada aksi massal. */
+const BULK_CHUNK = 6;
 
 type Props = {
   projectId: string;
@@ -53,7 +59,7 @@ function PhaseTab({ title, p, selected, onSelect }: { title: string; p: Prog; se
 }
 
 /** Butir yang statusnya dibaca dari pelacak material / Tahapan: satu daftar ringkas, bukan baris berkotak centang yang mati. */
-function AutoStrip({ list, busyKey, onNa, onOpenMaterial }: { list: Resolved[]; busyKey: string; onNa: (r: Resolved) => void; onOpenMaterial: () => void }) {
+function AutoStrip({ list, busy, onNa, onOpenMaterial }: { list: Resolved[]; busy: ReadonlySet<string>; onNa: (r: Resolved) => void; onOpenMaterial: () => void }) {
   const needMaterial = list.some((r) => r.item.derived && r.item.derived !== 'interim' && r.status === 'belum');
   return (
     <section className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
@@ -80,7 +86,7 @@ function AutoStrip({ list, busyKey, onNa, onOpenMaterial }: { list: Resolved[]; 
               </span>
               <button
                 type="button"
-                disabled={busyKey === r.item.key}
+                disabled={busy.has(r.item.key)}
                 title={na ? 'Berlakukan kembali' : 'Tandai tidak berlaku untuk kapal ini'}
                 onClick={() => onNa(r)}
                 className="shrink-0 rounded border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 print:hidden"
@@ -108,6 +114,9 @@ function DocItemRow({
   onDate,
   onNote,
   showInterimBadge,
+  selectMode,
+  selected,
+  onToggleSelect,
 }: {
   r: Resolved;
   row: DocRow | undefined;
@@ -117,6 +126,10 @@ function DocItemRow({
   onNote: (v: string) => void;
   /** Lencana "Wajib Interim" hanya berguna di tampilan Permanent; di tampilan Interim semuanya wajib. */
   showInterimBadge: boolean;
+  /** Mode pilih beberapa: baris hanya menampilkan kotak pilih dan status. */
+  selectMode: boolean;
+  selected: boolean;
+  onToggleSelect: () => void;
 }) {
   const it = r.item;
   const ada = r.status === 'ada';
@@ -132,6 +145,20 @@ function DocItemRow({
     setExpanded(true);
     onStatus(s);
   };
+  if (selectMode) {
+    return (
+      <li className={`rounded-xl border px-3 py-2 ${selected ? 'border-teal-500 bg-teal-50' : 'border-slate-200 bg-white'}`}>
+        <label className="flex cursor-pointer items-center gap-3">
+          <input type="checkbox" aria-label={`Pilih ${it.label}`} className="h-5 w-5 shrink-0 accent-teal-600" checked={selected} onChange={onToggleSelect} />
+          <span className="min-w-0 flex-1 text-sm font-semibold text-slate-800">
+            {it.code ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.code}</span> : null}
+            {it.label}
+          </span>
+          <span className="shrink-0 text-[11px] font-bold text-slate-500">{DOC_STATUS_LABEL[r.status]}</span>
+        </label>
+      </li>
+    );
+  }
   if (eligible && !expanded) {
     const right = na ? 'N/A' : r.auto && r.detail ? r.detail : fmtDate(row?.recv_date);
     return (
@@ -187,28 +214,20 @@ function DocItemRow({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 flex-col gap-1 print:hidden">
-          <button
-            type="button"
+        <label className="shrink-0 print:hidden">
+          <span className="sr-only">Status {it.label}</span>
+          <select
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 disabled:opacity-50"
+            value={manual}
             disabled={busy}
-            title="Tandai tidak berlaku untuk kapal ini"
-            onClick={() => change(na ? 'belum' : 'tidak_ada')}
-            className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
+            onChange={(e) => change(e.target.value as DocStatus)}
           >
-            N/A
-          </button>
-          {canDefer(it) && !na && !ada && (
-            <button
-              type="button"
-              disabled={busy}
-              title="Akan diserahkan bersama laporan lengkap"
-              onClick={() => change(later ? 'belum' : 'menyusul')}
-              className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${later ? 'border-amber-500 bg-amber-200 text-amber-900' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
-            >
-              Menyusul
-            </button>
-          )}
-        </div>
+            <option value="belum">{DOC_STATUS_LABEL.belum}</option>
+            <option value="ada">{DOC_STATUS_LABEL.ada}</option>
+            {(canDefer(it) || manual === 'menyusul') && <option value="menyusul">{DOC_STATUS_LABEL.menyusul}</option>}
+            <option value="tidak_ada">{DOC_STATUS_LABEL.tidak_ada}</option>
+          </select>
+        </label>
       </div>
       {!r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '') && (
         <div className="mt-2 grid gap-2 pl-8 sm:grid-cols-2">
@@ -234,7 +253,12 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   const [interimDone, setInterimDone] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
-  const [busyKey, setBusyKey] = useState('');
+  // kunci butir yang sedang disimpan (bisa banyak sekaligus pada aksi massal)
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(new Set());
+  const [selectMode, setSelectMode] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   const [llBusy, setLlBusy] = useState(false);
   // fase yang dipilih pengguna; null = ikuti otomatis (Interim selama masih kurang, sesudah itu Permanent)
   const [phasePick, setPhasePick] = useState<Phase | null>(null);
@@ -288,8 +312,20 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   // dokumen yang disembunyikan oleh tampilan "Perlu tindakan" (sudah Ada atau N/A)
   const hiddenDone = view === 'perlu' ? inPhase.filter((r) => !isMissing(r) && !touched.has(r.item.key)).length : 0;
 
-  const save = async (it: Resolved['item'], patch: Patch) => {
-    if (!supabase) return;
+  const markBusy = (key: string, on: boolean) =>
+    setBusyKeys((cur) => {
+      const n = new Set(cur);
+      if (on) n.add(key);
+      else n.delete(key);
+      return n;
+    });
+
+  /**
+   * Menyimpan satu butir. Tampilan diperbarui lebih dulu (optimistik) dan dikembalikan bila simpanan gagal.
+   * Mengembalikan pesan galat ('' bila berhasil). quiet = pesan tidak ditampilkan (dipakai aksi massal yang merangkum sendiri).
+   */
+  const save = async (it: Resolved['item'], patch: Patch, quiet = false): Promise<string> => {
+    if (!supabase) return 'Supabase belum dikonfigurasi.';
     const prev = rows.get(it.key);
     const next: DocRow = {
       item_key: it.key,
@@ -298,8 +334,9 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       note: prev?.note ?? null,
       ...patch,
     };
-    setBusyKey(it.key);
-    setErr('');
+    markBusy(it.key, true);
+    if (!quiet) setErr('');
+    setRows((m) => new Map(m).set(it.key, { ...next, version: prev?.version }));
     // baris sudah ada: cek version; belum ada: insert; kolom version belum ada: cara lama
     const ver = !versioned.current ? undefined : prev ? prev.version : null;
     const r = await saveKeyedRow(supabase as unknown as KeyedClient, 'nb_doc_status', projectId, it.key, ver, {
@@ -308,22 +345,82 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       note: next.note,
       updated_at: new Date().toISOString(),
     });
-    setBusyKey('');
+    markBusy(it.key, false);
     if (r.status !== 'ok') {
-      if (r.status === 'conflict') await load(); // tampilkan data terbaru dulu, lalu pesannya
-      setErr(r.message);
-      return;
+      // kembalikan ke keadaan sebelum diubah
+      setRows((m) => {
+        const n = new Map(m);
+        if (prev) n.set(it.key, prev);
+        else n.delete(it.key);
+        return n;
+      });
+      if (!quiet) {
+        if (r.status === 'conflict') await load(); // tampilkan data terbaru dulu, lalu pesannya
+        setErr(r.message);
+      }
+      return r.message;
     }
     setRows((m) => new Map(m).set(it.key, { ...next, version: r.version }));
+    return '';
   };
 
   const setStatus = (it: Resolved['item'], status: DocStatus) => {
     const prev = rows.get(it.key);
     setTouched((t) => new Set(t).add(it.key));
+    setNotice('');
     save(it, { status, recv_date: status === 'ada' ? prev?.recv_date ?? todayIso() : null });
   };
 
   const toggleNa = (r: Resolved) => setStatus(r.item, r.status === 'tidak_ada' ? 'belum' : 'tidak_ada');
+
+  const togglePick = (keys: string[]) =>
+    setPicked((cur) => {
+      const n = new Set(cur);
+      const all = keys.every((k) => n.has(k));
+      keys.forEach((k) => (all ? n.delete(k) : n.add(k)));
+      return n;
+    });
+
+  const leaveSelect = () => {
+    setSelectMode(false);
+    setPicked(new Set());
+  };
+
+  const applyBulk = async (status: DocStatus) => {
+    const chosen = sum.items.filter((r) => picked.has(r.item.key));
+    const plan = planBulk(chosen, status, rows, todayIso());
+    setNotice('');
+    setErr('');
+    if (plan.changes.length === 0) {
+      setNotice(plan.skipped > 0 ? `Tidak ada yang diubah: ${plan.skipped} dokumen tidak bisa diberi status ${DOC_STATUS_LABEL[status]}.` : 'Tidak ada yang berubah: semua sudah berstatus itu.');
+      return;
+    }
+    setBulkBusy(true);
+    setTouched((t) => {
+      const n = new Set(t);
+      plan.changes.forEach((c) => n.add(c.item.key));
+      return n;
+    });
+    const failed: string[] = [];
+    for (let i = 0; i < plan.changes.length; i += BULK_CHUNK) {
+      const part = plan.changes.slice(i, i + BULK_CHUNK);
+      const res = await Promise.all(part.map((c) => save(c.item, { status: c.status, recv_date: c.recv_date }, true)));
+      res.forEach((m, j) => {
+        if (m) failed.push(part[j].item.code ?? part[j].item.label);
+      });
+    }
+    setBulkBusy(false);
+    if (failed.length > 0) {
+      await load(); // tampilkan data terbaru, lalu pesannya
+      setErr(`${failed.length} dari ${plan.changes.length} dokumen gagal disimpan (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ', dst.' : ''}). Tampilan dimuat ulang; ulangi untuk yang gagal.`);
+      return;
+    }
+    setPicked(new Set());
+    const extra = [plan.skipped > 0 ? `${plan.skipped} dilewati` : '', plan.unchanged > 0 ? `${plan.unchanged} sudah berstatus itu` : ''].filter(Boolean).join(', ');
+    setNotice(`${plan.changes.length} dokumen diubah menjadi ${DOC_STATUS_LABEL[status]}${extra ? ` (${extra})` : ''}.`);
+  };
+
+  const doExport = () => downloadText(`dokumen-${phase}-${slugName(projectName)}-${exportStamp()}.csv`, 'text/csv', docsToCSV(projectName, phase, inPhase, rows));
 
   const changeLoadLine = async (v: boolean) => {
     if (v === loadLine) return;
@@ -389,9 +486,16 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
           <div className="mt-3 flex flex-wrap items-center gap-2 print:hidden">
             <Chip selected={view === 'perlu'} onClick={() => setView('perlu')}>Perlu tindakan ({needCount})</Chip>
             <Chip selected={view === 'semua'} onClick={() => setView('semua')}>Semua ({inPhase.length})</Chip>
-            <Button size="sm" className="ml-auto" onClick={copy}>{copied ? 'Tersalin' : 'Salin daftar kekurangan'}</Button>
+            <Button size="sm" className="ml-auto" variant={selectMode ? 'primary' : 'secondary'} onClick={() => (selectMode ? leaveSelect() : setSelectMode(true))}>
+              {selectMode ? 'Selesai memilih' : 'Pilih beberapa'}
+            </Button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2 print:hidden">
+            <Button size="sm" onClick={copy}>{copied ? 'Tersalin' : 'Salin daftar kekurangan'}</Button>
+            <Button size="sm" onClick={doExport}>Ekspor CSV (Excel)</Button>
             <Button size="sm" onClick={print}>Cetak / PDF</Button>
           </div>
+          {notice !== '' && <p role="status" className="mt-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900">{notice}</p>}
           <input className={`${INPUT} mt-2 print:hidden`} placeholder="Cari dokumen (mis. F21.2.35, ITP, keel)" aria-label="Cari dokumen" value={q} onChange={(e) => setQ(e.target.value)} />
           {copyText !== null && (
             <textarea readOnly className={`${INPUT} mt-2 h-40 font-mono text-xs`} value={copyText} onFocus={(e) => e.currentTarget.select()} />
@@ -412,7 +516,7 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
             </div>
           ) : (
             <>
-              {autoList.length > 0 && <AutoStrip list={autoList} busyKey={busyKey} onNa={toggleNa} onOpenMaterial={onOpenMaterial} />}
+              {autoList.length > 0 && <AutoStrip list={autoList} busy={busyKeys} onNa={toggleNa} onOpenMaterial={onOpenMaterial} />}
               <div className="mt-4 space-y-3">
                 {SECTION_ORDER.map((sec) => {
                   const list = manualList.filter((r) => r.item.section === sec);
@@ -422,19 +526,29 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
                   const kurang = all.length - done;
                   return (
                     <Fold
-                      key={`${sec}-${phase}-${view}-${searching}`}
+                      key={`${sec}-${phase}-${view}-${searching}-${selectMode}`}
                       title={SECTION_TITLE[sec]}
-                      open={printing || searching || kurang > 0 || list.some((r) => touched.has(r.item.key))}
+                      open={printing || searching || selectMode || kurang > 0 || list.some((r) => touched.has(r.item.key))}
                       right={<span className={`text-xs font-bold tabular-nums ${kurang > 0 ? 'text-amber-900' : 'text-teal-700'}`}>{done}/{all.length}</span>}
                     >
+                      {selectMode && (
+                        <div className="mb-2">
+                          <Button size="sm" onClick={() => togglePick(list.map((r) => r.item.key))}>
+                            {list.every((r) => picked.has(r.item.key)) ? 'Batal pilih seksi ini' : `Pilih semua di seksi ini (${list.length})`}
+                          </Button>
+                        </div>
+                      )}
                       <ul className="grid gap-2 md:grid-cols-2 md:items-start">
                         {list.map((r) => (
                           <DocItemRow
                             key={r.item.key}
                             r={r}
                             row={rows.get(r.item.key)}
-                            busy={busyKey === r.item.key}
+                            busy={busyKeys.has(r.item.key)}
                             showInterimBadge={phase === 'permanent'}
+                            selectMode={selectMode}
+                            selected={picked.has(r.item.key)}
+                            onToggleSelect={() => togglePick([r.item.key])}
                             onStatus={(s) => setStatus(r.item, s)}
                             onDate={(iso) => save(r.item, { recv_date: iso === '' ? null : iso })}
                             onNote={(v) => save(r.item, { note: v === '' ? null : v })}
@@ -445,6 +559,20 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
                   );
                 })}
               </div>
+              {selectMode && (
+                <div className="sticky bottom-16 z-30 mt-3 rounded-xl border border-teal-300 bg-white p-3 shadow-lg md:bottom-3 print:hidden">
+                  <p className="text-xs font-bold text-slate-800">
+                    {picked.size} dokumen dipilih{bulkBusy ? ' (menyimpan…)' : ''}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" variant="primary" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulk('ada')}>Tandai Ada</Button>
+                    <Button size="sm" variant="warn" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulk('menyusul')}>Menyusul</Button>
+                    <Button size="sm" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulk('tidak_ada')}>N/A</Button>
+                    <Button size="sm" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulk('belum')}>Kembalikan ke Belum</Button>
+                    <Button size="sm" className="ml-auto" disabled={bulkBusy} onClick={leaveSelect}>Batal</Button>
+                  </div>
+                </div>
+              )}
             </>
           )}
 

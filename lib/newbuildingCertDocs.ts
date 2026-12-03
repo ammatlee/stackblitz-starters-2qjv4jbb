@@ -489,3 +489,42 @@ export function itemHint(it: DocItem): string {
     .replace(/^Form tambahan sesuai jenis kapal\.?\s*/i, '')
     .trim();
 }
+
+/* ---------- aksi massal ---------- */
+
+export type BulkChange = { item: DocItem; status: DocStatus; recv_date: string | null };
+export type BulkPlan = {
+  changes: BulkChange[];
+  /** Butir yang tidak bisa menerima status ini (turunan, atau Menyusul pada dokumen wajib Interim). */
+  skipped: number;
+  /** Butir yang sudah berstatus itu. */
+  unchanged: number;
+};
+
+/**
+ * Rencana perubahan status untuk beberapa butir sekaligus. Aturannya sama dengan satu butir:
+ * butir turunan (dibaca dari pelacak material / Tahapan) tidak diubah dari sini, Menyusul hanya untuk dokumen yang boleh menyusul,
+ * dan Ada mempertahankan tanggal diterima yang sudah ada (bila belum ada: hari ini).
+ */
+export function planBulk(
+  list: Resolved[],
+  status: DocStatus,
+  rows: ReadonlyMap<string, { status: DocStatus; recv_date?: string | null }>,
+  today: string,
+): BulkPlan {
+  const plan: BulkPlan = { changes: [], skipped: 0, unchanged: 0 };
+  for (const r of list) {
+    const it = r.item;
+    if (r.auto || (status === 'menyusul' && !canDefer(it))) {
+      plan.skipped++;
+      continue;
+    }
+    const prev = rows.get(it.key);
+    if ((prev?.status ?? 'belum') === status) {
+      plan.unchanged++;
+      continue;
+    }
+    plan.changes.push({ item: it, status, recv_date: status === 'ada' ? prev?.recv_date ?? today : null });
+  }
+  return plan;
+}
