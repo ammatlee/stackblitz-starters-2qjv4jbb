@@ -58,7 +58,8 @@ describe('Ekspor CSV dokumen', () => {
     expect(lines[3]).toBe(DOC_CSV_HEAD.join(';'));
     expect(lines).toHaveLength(4 + s.items.length);
     const itp = lines.find((l) => l.includes('Inspection and Test Plan'))!;
-    expect(itp).toContain('Ada;10-11-2026;rev 2');
+    expect(itp).toContain('Ada;10-11-2026;');
+    expect(itp.endsWith(';rev 2')).toBe(true);
     expect(lines[2]).toContain(`dari ${s.items.length - 1}`);
     expect(ALL_DOC_ITEMS.length).toBeGreaterThan(0);
   });

@@ -12,12 +12,15 @@ export function BlurInput({
   disabled,
   onSave,
   inputMode,
+  list,
 }: {
   value: string;
   placeholder: string;
   disabled: boolean;
   onSave: (v: string) => void;
   inputMode?: 'decimal' | 'numeric';
+  /** id <datalist> untuk usulan isian. */
+  list?: string;
 }) {
   const [t, setT] = useState(value);
   useEffect(() => {
@@ -28,6 +31,7 @@ export function BlurInput({
       className={INPUT}
       placeholder={placeholder}
       inputMode={inputMode}
+      list={list}
       value={t}
       disabled={disabled}
       onChange={(e) => setT(e.target.value)}

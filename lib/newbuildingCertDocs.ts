@@ -35,9 +35,37 @@ export type DocRow = {
   status: DocStatus;
   recv_date: string | null;
   note: string | null;
+  /** Rincian (SQL nb_doc_detail): kosong/undefined bila kolomnya belum ada di database. */
+  link?: string | null;
+  rev?: string | null;
+  /** Siapa yang harus menyerahkan dokumen ini (galangan, owner, ...). */
+  pihak?: string | null;
+  /** Target tanggal dokumen diterima (terutama untuk yang Menyusul). */
+  due_date?: string | null;
   /** Penanda edit bersamaan (kolom version); kosong bila kolomnya belum ada di database. */
   version?: number;
 };
+
+/** Kolom rincian yang baru ada setelah SQL nb_doc_detail dijalankan. */
+export const DOC_DETAIL_COLS = 'link,rev,pihak,due_date';
+
+/** Usulan penanggung jawab (boleh diganti teks bebas). */
+export const PIHAK_SUGGEST = ['Galangan', 'Owner', 'Surveyor', 'Konsultan'];
+
+/**
+ * Tautan dokumen yang aman dibuka: hanya http(s), maksimal 2000 karakter. null = tidak valid.
+ * Dipakai saat menyimpan dan saat menampilkan (nilai dari database tidak dipercaya begitu saja).
+ */
+export function safeLink(v: string | null | undefined): string | null {
+  const t = (v ?? '').trim();
+  if (t === '' || t.length > 2000) return null;
+  try {
+    const u = new URL(t);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
 
 /* ---------- jenis kapal → grup form tambahan ---------- */
 
@@ -432,14 +460,32 @@ export function certGate(itemKeyName: string, sum: CertSummary | null, finalDone
 
 /* ---------- daftar kekurangan (teks siap kirim) ---------- */
 
-const line = (r: Resolved): string => `- ${r.item.code ? `${r.item.code} ` : ''}${r.item.label}${r.status === 'menyusul' ? ' (menyusul)' : ''}`;
+/** Rincian per butir yang dipakai daftar kekurangan; DocRow sudah cocok dengan bentuk ini. */
+export type DocMeta = { pihak?: string | null; due_date?: string | null };
 
-/** Teks daftar dokumen yang masih kurang, untuk disalin dan dikirim ke galangan atau owner. */
-export function missingListText(projectName: string, sum: CertSummary): string {
+const dmy = (iso: string | null | undefined): string => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+
+const line = (r: Resolved, meta?: ReadonlyMap<string, DocMeta>): string => {
+  const due = dmy(meta?.get(r.item.key)?.due_date);
+  const parts = [r.status === 'menyusul' ? 'menyusul' : '', due ? `target ${due}` : ''].filter(Boolean);
+  return `- ${r.item.code ? `${r.item.code} ` : ''}${r.item.label}${parts.length ? ` (${parts.join(', ')})` : ''}`;
+};
+
+const NO_PIHAK = 'Belum ditentukan';
+
+/**
+ * Teks daftar dokumen yang masih kurang, untuk disalin dan dikirim ke galangan atau owner.
+ * Bila `meta` diberikan: target tanggal ikut ditulis, dan bila ada penanggung jawab, daftar diulang per pihak
+ * supaya satu pesan bisa dikirim ke tiap pihak.
+ */
+export function missingListText(projectName: string, sum: CertSummary, meta?: ReadonlyMap<string, DocMeta>): string {
   const out: string[] = [`Daftar dokumen yang masih kurang: ${projectName}`, ''];
   const im = sum.interim;
   out.push(im.missing.length === 0 ? `INTERIM: lengkap (${im.done}/${im.total})` : `INTERIM: ${im.done}/${im.total}, kurang ${im.missing.length}`);
-  im.missing.forEach((r) => out.push(line(r)));
+  im.missing.forEach((r) => out.push(line(r, meta)));
   out.push('');
   const interimKeys = new Set(im.missing.map((r) => r.item.key));
   const extra = sum.permanent.missing.filter((r) => !interimKeys.has(r.item.key));
@@ -447,9 +493,95 @@ export function missingListText(projectName: string, sum: CertSummary): string {
   out.push(pm.missing.length === 0 ? `PERMANENT: lengkap (${pm.done}/${pm.total})` : `PERMANENT: ${pm.done}/${pm.total}, kurang ${pm.missing.length} (termasuk dokumen Interim di atas)`);
   if (extra.length > 0) {
     out.push('Tambahan di luar Interim:');
-    extra.forEach((r) => out.push(line(r)));
+    extra.forEach((r) => out.push(line(r, meta)));
+  }
+
+  // per pihak: hanya bila ada yang sudah diberi penanggung jawab
+  const pihakOf = (r: Resolved) => (meta?.get(r.item.key)?.pihak ?? '').trim();
+  if (meta && pm.missing.some((r) => pihakOf(r) !== '')) {
+    // "galangan" dan "Galangan" satu kelompok; nama yang ditampilkan = penulisan yang paling sering dipakai (seri: yang pertama muncul)
+    const groups = new Map<string, { list: Resolved[]; spell: Map<string, number> }>();
+    for (const r of pm.missing) {
+      const name = pihakOf(r) || NO_PIHAK;
+      const k = name.toLowerCase();
+      const g = groups.get(k) ?? { list: [], spell: new Map<string, number>() };
+      g.list.push(r);
+      g.spell.set(name, (g.spell.get(name) ?? 0) + 1);
+      groups.set(k, g);
+    }
+    const nameOf = (g: { spell: Map<string, number> }) => Array.from(g.spell.entries()).reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
+    const none = NO_PIHAK.toLowerCase();
+    const ordered = Array.from(groups.entries()).sort(([a], [b]) => (a === none ? 1 : b === none ? -1 : a.localeCompare(b, 'id')));
+    out.push('', 'PER PIHAK:');
+    for (const [, g] of ordered) {
+      out.push(`${nameOf(g)} (${g.list.length}):`);
+      g.list.forEach((r) => out.push(line(r, meta)));
+    }
   }
   return out.join('\n');
+}
+
+/* ---------- target tanggal ---------- */
+
+const dayNumber = (iso: string): number => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000) : NaN;
+};
+
+/** Selisih hari (b - a) antara dua tanggal ISO; NaN bila salah satunya bukan tanggal. */
+export const daysBetween = (a: string, b: string): number => dayNumber(b) - dayNumber(a);
+
+/** Hari tersisa sebelum target dianggap "segera". */
+export const DUE_SOON_DAYS = 7;
+
+export type DueState = 'terlambat' | 'segera' | 'ok';
+
+/** Keadaan target tanggal: null bila tidak ada target atau tanggalnya tidak valid. */
+export function dueState(due: string | null | undefined, today: string): DueState | null {
+  if (!due) return null;
+  const d = daysBetween(today, due);
+  if (Number.isNaN(d)) return null;
+  return d < 0 ? 'terlambat' : d <= DUE_SOON_DAYS ? 'segera' : 'ok';
+}
+
+export type DueSummary = { overdue: number; soon: number };
+
+/** Berapa dokumen yang masih kurang dan targetnya sudah lewat / jatuh tempo dalam seminggu. */
+export function dueSummary(items: Resolved[], due: ReadonlyMap<string, string | null | undefined>, today: string): DueSummary {
+  const out: DueSummary = { overdue: 0, soon: 0 };
+  for (const r of items) {
+    if (!isMissing(r)) continue;
+    const s = dueState(due.get(r.item.key), today);
+    if (s === 'terlambat') out.overdue++;
+    else if (s === 'segera') out.soon++;
+  }
+  return out;
+}
+
+/** Kalimat ringkas untuk kartu proyek, mis. "Target dokumen: 2 terlambat, 1 jatuh tempo dalam 7 hari". Kosong bila tidak ada. */
+export function dueText(d: DueSummary): string {
+  const parts = [d.overdue > 0 ? `${d.overdue} terlambat` : '', d.soon > 0 ? `${d.soon} jatuh tempo dalam ${DUE_SOON_DAYS} hari` : ''].filter(Boolean);
+  return parts.length ? `Target dokumen: ${parts.join(', ')}` : '';
+}
+
+/** Perubahan penanggung jawab / target untuk beberapa butir sekaligus. Butir yang sudah Ada, N/A, atau otomatis dilewati. */
+export function planBulkMeta(
+  list: Resolved[],
+  patch: { pihak: string | null } | { due_date: string | null },
+  rows: ReadonlyMap<string, DocMeta>,
+): { changes: Resolved[]; skipped: number; unchanged: number } {
+  const field = 'pihak' in patch ? 'pihak' : 'due_date';
+  const value = patch[field as keyof typeof patch] ?? null;
+  const plan = { changes: [] as Resolved[], skipped: 0, unchanged: 0 };
+  for (const r of list) {
+    if (r.auto || !isMissing(r)) {
+      plan.skipped++;
+      continue;
+    }
+    if ((rows.get(r.item.key)?.[field] ?? null) === value) plan.unchanged++;
+    else plan.changes.push(r);
+  }
+  return plan;
 }
 
 /* ---------- tampilan daftar: fase, "perlu tindakan", pencarian ---------- */

@@ -9,7 +9,7 @@ import { saveKeyedRow, selectKeyed } from '../../lib/rowLock';
 import type { KeyedClient } from '../../lib/rowLock';
 import type { MatStatus } from '../../lib/materialTracker';
 import type { MatTipe } from '../../lib/materialRules';
-import { DOC_STATUS_LABEL, FORM_GROUP_LABEL, SECTION_ORDER, SECTION_TITLE, canDefer, defaultPhase, formGroupOf, isMissing, itemHint, missingListText, phaseItems, planBulk, summarizeCert, visibleDocs } from '../../lib/newbuildingCertDocs';
+import { DOC_DETAIL_COLS, DOC_STATUS_LABEL, FORM_GROUP_LABEL, PIHAK_SUGGEST, SECTION_ORDER, SECTION_TITLE, canDefer, daysBetween, defaultPhase, dueState, formGroupOf, isMissing, itemHint, missingListText, phaseItems, planBulk, planBulkMeta, safeLink, summarizeCert, visibleDocs } from '../../lib/newbuildingCertDocs';
 import type { CertCtx, DocRow, DocStatus, DocView, Phase, Prog, Resolved } from '../../lib/newbuildingCertDocs';
 import { BlurInput, INPUT } from './fields';
 import { todayIso } from '../../lib/todayIso';
@@ -117,6 +117,12 @@ function DocItemRow({
   selectMode,
   selected,
   onToggleSelect,
+  detail,
+  today,
+  onLink,
+  onRev,
+  onPihak,
+  onDue,
 }: {
   r: Resolved;
   row: DocRow | undefined;
@@ -130,6 +136,13 @@ function DocItemRow({
   selectMode: boolean;
   selected: boolean;
   onToggleSelect: () => void;
+  /** Kolom rincian (tautan, revisi, penanggung jawab, target) tersedia di database. */
+  detail: boolean;
+  today: string;
+  onLink: (v: string) => void;
+  onRev: (v: string) => void;
+  onPihak: (v: string) => void;
+  onDue: (iso: string) => void;
 }) {
   const it = r.item;
   const ada = r.status === 'ada';
@@ -140,7 +153,13 @@ function DocItemRow({
   const hint = itemHint(it);
   // dokumen Ada / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
   const [expanded, setExpanded] = useState(false);
+  // rincian (tautan, revisi, penanggung jawab, target) dibuka bila diminta
+  const [more, setMore] = useState(false);
   const eligible = ada || na;
+  const link = detail ? safeLink(row?.link) : null;
+  const due = detail && !eligible ? row?.due_date ?? null : null;
+  const dueSt = dueState(due, today);
+  const hasExtra = detail && !!(row?.link || row?.rev || row?.pihak || row?.due_date);
   const change = (s: DocStatus) => {
     setExpanded(true);
     onStatus(s);
@@ -160,7 +179,7 @@ function DocItemRow({
     );
   }
   if (eligible && !expanded) {
-    const right = na ? 'N/A' : r.auto && r.detail ? r.detail : fmtDate(row?.recv_date);
+    const right = na ? 'N/A' : [fmtDate(row?.recv_date), detail ? row?.rev : '', link ? 'tautan' : ''].filter(Boolean).join(' · ');
     return (
       <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
         <div className="flex items-center gap-3">
@@ -186,7 +205,7 @@ function DocItemRow({
       </li>
     );
   }
-  const formShown = !r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '');
+  const formShown = !r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '' || more);
   return (
     <li className={`rounded-xl border p-3 ${formShown ? 'md:col-span-2' : ''} ${ada ? 'border-teal-200 bg-teal-50/50' : later ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
       <div className="flex items-start gap-3">
@@ -207,9 +226,23 @@ function DocItemRow({
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
             {showInterimBadge && it.interim && <span className="rounded-full bg-teal-100 px-2 py-0.5 font-bold text-teal-800">Wajib Interim</span>}
             {later && <span className="rounded-full bg-amber-200 px-2 py-0.5 font-bold text-amber-900">Menyusul</span>}
+            {detail && !eligible && row?.pihak && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{row.pihak}</span>}
+            {due && dueSt === 'terlambat' && <span className="rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-800">Terlambat {Math.abs(daysBetween(today, due))} hari</span>}
+            {due && dueSt !== 'terlambat' && <span className={`rounded-full px-2 py-0.5 font-semibold ${dueSt === 'segera' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}`}>Target {fmtDate(due)}</span>}
+            {detail && row?.rev && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{row.rev}</span>}
+            {link && (
+              <a href={link} target="_blank" rel="noopener noreferrer" className="rounded-full border border-teal-300 bg-white px-2 py-0.5 font-semibold text-teal-800 underline print:no-underline">
+                Buka tautan ↗
+              </a>
+            )}
             {eligible && (
               <button type="button" onClick={() => setExpanded(false)} className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 print:hidden">
                 ▲ Ringkas
+              </button>
+            )}
+            {detail && !r.auto && (
+              <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 underline print:hidden">
+                {more ? 'Tutup rincian' : hasExtra ? 'Rincian' : 'Tambah rincian'}
               </button>
             )}
           </div>
@@ -229,7 +262,7 @@ function DocItemRow({
           </select>
         </label>
       </div>
-      {!r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '') && (
+      {!r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '' || more) && (
         <div className="mt-2 grid gap-2 pl-8 sm:grid-cols-2">
           {manual === 'ada' && (
             <label className="block">
@@ -237,8 +270,32 @@ function DocItemRow({
               <DateInput className={INPUT} value={row?.recv_date ?? ''} onChange={onDate} />
             </label>
           )}
+          {more && manual !== 'ada' && manual !== 'tidak_ada' && (
+            <>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Target tanggal diterima</span>
+                <DateInput className={INPUT} value={row?.due_date ?? ''} onChange={onDue} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Penanggung jawab</span>
+                <BlurInput value={row?.pihak ?? ''} disabled={busy} placeholder="mis. Galangan, Owner" list="nb-pihak" onSave={onPihak} />
+              </label>
+            </>
+          )}
+          {more && (
+            <>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Tautan dokumen (http/https)</span>
+                <BlurInput value={row?.link ?? ''} disabled={busy} placeholder="https://..." onSave={onLink} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Revisi</span>
+                <BlurInput value={row?.rev ?? ''} disabled={busy} placeholder="mis. Rev.1" onSave={onRev} />
+              </label>
+            </>
+          )}
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-slate-600">{manual === 'menyusul' ? 'Catatan / target tanggal' : 'Catatan'}</span>
+            <span className="mb-1 block text-xs font-semibold text-slate-600">{manual === 'menyusul' && !detail ? 'Catatan / target tanggal' : 'Catatan'}</span>
             <BlurInput value={note} disabled={busy} placeholder="Catatan (opsional)" onSave={onNote} />
           </label>
         </div>
@@ -259,6 +316,11 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  // kolom rincian (SQL nb_doc_detail) sudah ada di database?
+  const [detail, setDetail] = useState(false);
+  const [bulkPihak, setBulkPihak] = useState('');
+  const [bulkDue, setBulkDue] = useState('');
+  const today = useMemo(() => todayIso(), []);
   const [llBusy, setLlBusy] = useState(false);
   // fase yang dipilih pengguna; null = ikuti otomatis (Interim selama masih kurang, sesudah itu Permanent)
   const [phasePick, setPhasePick] = useState<Phase | null>(null);
@@ -276,12 +338,21 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     if (!supabase) return;
     setErr('');
     const sb = supabase;
+    // kolom rincian baru ada setelah SQL nb_doc_detail dijalankan: bila belum, baca tanpa kolom itu dan sembunyikan fiturnya
+    const readDocs = async () => {
+      const kc = sb as unknown as KeyedClient;
+      const full = await selectKeyed(kc, 'nb_doc_status', `item_key,status,recv_date,note,${DOC_DETAIL_COLS}`, projectId);
+      if (!full.error) return { ...full, detail: true };
+      if (!/column|link|rev\b|pihak|due_date/i.test(full.error.message)) return { ...full, detail: false };
+      return { ...(await selectKeyed(kc, 'nb_doc_status', 'item_key,status,recv_date,note', projectId)), detail: false };
+    };
     const [dc, mt, st] = await Promise.all([
-      selectKeyed(sb as unknown as KeyedClient, 'nb_doc_status', 'item_key,status,recv_date,note', projectId),
+      readDocs(),
       sb.from('nb_material_status').select('item_key,status').eq('project_id', projectId),
       sb.from('nb_stage_status').select('item_key,status').eq('project_id', projectId).eq('item_key', 'certificate.interim').maybeSingle(),
     ]);
     versioned.current = dc.versioned;
+    setDetail(dc.detail);
     if (dc.error) {
       setErr(dc.error.message + (/relation|does not exist/i.test(dc.error.message) ? ' (sudah menjalankan SQL nb_doc_status?)' : ''));
       setLoaded(true);
@@ -332,6 +403,10 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       status: prev?.status ?? 'belum',
       recv_date: prev?.recv_date ?? null,
       note: prev?.note ?? null,
+      link: prev?.link ?? null,
+      rev: prev?.rev ?? null,
+      pihak: prev?.pihak ?? null,
+      due_date: prev?.due_date ?? null,
       ...patch,
     };
     markBusy(it.key, true);
@@ -339,12 +414,15 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     setRows((m) => new Map(m).set(it.key, { ...next, version: prev?.version }));
     // baris sudah ada: cek version; belum ada: insert; kolom version belum ada: cara lama
     const ver = !versioned.current ? undefined : prev ? prev.version : null;
-    const r = await saveKeyedRow(supabase as unknown as KeyedClient, 'nb_doc_status', projectId, it.key, ver, {
+    const values: Record<string, unknown> = {
       status: next.status,
       recv_date: next.recv_date,
       note: next.note,
       updated_at: new Date().toISOString(),
-    });
+    };
+    // kolom rincian hanya dikirim bila sudah ada di database
+    if (detail) Object.assign(values, { link: next.link ?? null, rev: next.rev ?? null, pihak: next.pihak ?? null, due_date: next.due_date ?? null });
+    const r = await saveKeyedRow(supabase as unknown as KeyedClient, 'nb_doc_status', projectId, it.key, ver, values);
     markBusy(it.key, false);
     if (r.status !== 'ok') {
       // kembalikan ke keadaan sebelum diubah
@@ -386,6 +464,36 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     setPicked(new Set());
   };
 
+  /** Menyimpan banyak butir bergelombang (BULK_CHUNK sekaligus). Mengembalikan nama butir yang gagal. */
+  const runSaves = async (changes: { item: Resolved['item']; patch: Patch }[]): Promise<string[]> => {
+    setTouched((t) => {
+      const n = new Set(t);
+      changes.forEach((c) => n.add(c.item.key));
+      return n;
+    });
+    const failed: string[] = [];
+    for (let i = 0; i < changes.length; i += BULK_CHUNK) {
+      const part = changes.slice(i, i + BULK_CHUNK);
+      const res = await Promise.all(part.map((c) => save(c.item, c.patch, true)));
+      res.forEach((m, j) => {
+        if (m) failed.push(part[j].item.code ?? part[j].item.label);
+      });
+    }
+    return failed;
+  };
+
+  /** Akhir aksi massal: laporkan yang gagal (dan muat ulang), atau bersihkan pilihan dan tampilkan ringkasan. */
+  const finishBulk = async (failed: string[], total: number, okText: string) => {
+    setBulkBusy(false);
+    if (failed.length > 0) {
+      await load(); // tampilkan data terbaru, lalu pesannya
+      setErr(`${failed.length} dari ${total} dokumen gagal disimpan (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ', dst.' : ''}). Tampilan dimuat ulang; ulangi untuk yang gagal.`);
+      return;
+    }
+    setPicked(new Set());
+    setNotice(okText);
+  };
+
   const applyBulk = async (status: DocStatus) => {
     const chosen = sum.items.filter((r) => picked.has(r.item.key));
     const plan = planBulk(chosen, status, rows, todayIso());
@@ -396,28 +504,36 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       return;
     }
     setBulkBusy(true);
-    setTouched((t) => {
-      const n = new Set(t);
-      plan.changes.forEach((c) => n.add(c.item.key));
-      return n;
-    });
-    const failed: string[] = [];
-    for (let i = 0; i < plan.changes.length; i += BULK_CHUNK) {
-      const part = plan.changes.slice(i, i + BULK_CHUNK);
-      const res = await Promise.all(part.map((c) => save(c.item, { status: c.status, recv_date: c.recv_date }, true)));
-      res.forEach((m, j) => {
-        if (m) failed.push(part[j].item.code ?? part[j].item.label);
-      });
-    }
-    setBulkBusy(false);
-    if (failed.length > 0) {
-      await load(); // tampilkan data terbaru, lalu pesannya
-      setErr(`${failed.length} dari ${plan.changes.length} dokumen gagal disimpan (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ', dst.' : ''}). Tampilan dimuat ulang; ulangi untuk yang gagal.`);
+    const failed = await runSaves(plan.changes.map((c) => ({ item: c.item, patch: { status: c.status, recv_date: c.recv_date } })));
+    const extra = [plan.skipped > 0 ? `${plan.skipped} dilewati` : '', plan.unchanged > 0 ? `${plan.unchanged} sudah berstatus itu` : ''].filter(Boolean).join(', ');
+    await finishBulk(failed, plan.changes.length, `${plan.changes.length} dokumen diubah menjadi ${DOC_STATUS_LABEL[status]}${extra ? ` (${extra})` : ''}.`);
+  };
+
+  /** Mengatur penanggung jawab atau target tanggal untuk yang dipilih (hanya dokumen yang masih kurang). */
+  const applyBulkMeta = async (patch: { pihak: string | null } | { due_date: string | null }) => {
+    const label = 'pihak' in patch ? 'penanggung jawab' : 'target tanggal';
+    const plan = planBulkMeta(sum.items.filter((r) => picked.has(r.item.key)), patch, rows);
+    setNotice('');
+    setErr('');
+    if (plan.changes.length === 0) {
+      setNotice(plan.skipped > 0 ? `Tidak ada yang diubah: ${label} hanya untuk dokumen yang masih kurang (${plan.skipped} dilewati).` : `Tidak ada yang berubah: ${label} sudah sama.`);
       return;
     }
-    setPicked(new Set());
-    const extra = [plan.skipped > 0 ? `${plan.skipped} dilewati` : '', plan.unchanged > 0 ? `${plan.unchanged} sudah berstatus itu` : ''].filter(Boolean).join(', ');
-    setNotice(`${plan.changes.length} dokumen diubah menjadi ${DOC_STATUS_LABEL[status]}${extra ? ` (${extra})` : ''}.`);
+    setBulkBusy(true);
+    const failed = await runSaves(plan.changes.map((r) => ({ item: r.item, patch })));
+    const extra = [plan.skipped > 0 ? `${plan.skipped} dilewati karena sudah Ada / N/A / otomatis` : '', plan.unchanged > 0 ? `${plan.unchanged} sudah sama` : ''].filter(Boolean).join(', ');
+    await finishBulk(failed, plan.changes.length, `${plan.changes.length} dokumen: ${label} diatur${extra ? ` (${extra})` : ''}.`);
+  };
+
+  const saveLink = (it: Resolved['item'], v: string) => {
+    const t = v.trim();
+    if (t === '') return save(it, { link: null });
+    const l = safeLink(t);
+    if (!l) {
+      setErr('Tautan harus berupa alamat lengkap yang diawali http:// atau https://.');
+      return Promise.resolve('');
+    }
+    return save(it, { link: l });
   };
 
   const doExport = () => downloadText(`dokumen-${phase}-${slugName(projectName)}-${exportStamp()}.csv`, 'text/csv', docsToCSV(projectName, phase, inPhase, rows));
@@ -441,7 +557,7 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
   };
 
   const copy = async () => {
-    const text = missingListText(projectName, sum);
+    const text = missingListText(projectName, sum, rows);
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -549,6 +665,12 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
                             selectMode={selectMode}
                             selected={picked.has(r.item.key)}
                             onToggleSelect={() => togglePick([r.item.key])}
+                            detail={detail}
+                            today={today}
+                            onLink={(v) => saveLink(r.item, v)}
+                            onRev={(v) => save(r.item, { rev: v === '' ? null : v })}
+                            onPihak={(v) => save(r.item, { pihak: v === '' ? null : v })}
+                            onDue={(iso) => save(r.item, { due_date: iso === '' ? null : iso })}
                             onStatus={(s) => setStatus(r.item, s)}
                             onDate={(iso) => save(r.item, { recv_date: iso === '' ? null : iso })}
                             onNote={(v) => save(r.item, { note: v === '' ? null : v })}
@@ -571,6 +693,22 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
                     <Button size="sm" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulk('belum')}>Kembalikan ke Belum</Button>
                     <Button size="sm" className="ml-auto" disabled={bulkBusy} onClick={leaveSelect}>Batal</Button>
                   </div>
+                  {detail && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+                      <div className="w-48">
+                        <input className={INPUT} list="nb-pihak" aria-label="Penanggung jawab untuk yang dipilih" placeholder="Penanggung jawab" value={bulkPihak} onChange={(e) => setBulkPihak(e.target.value)} />
+                      </div>
+                      <Button size="sm" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulkMeta({ pihak: bulkPihak.trim() === '' ? null : bulkPihak.trim() })}>
+                        {bulkPihak.trim() === '' ? 'Kosongkan pihak' : 'Atur pihak'}
+                      </Button>
+                      <div className="w-40">
+                        <DateInput className={INPUT} value={bulkDue} onChange={setBulkDue} />
+                      </div>
+                      <Button size="sm" disabled={picked.size === 0 || bulkBusy} onClick={() => applyBulkMeta({ due_date: bulkDue === '' ? null : bulkDue })}>
+                        {bulkDue === '' ? 'Kosongkan target' : 'Atur target'}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </>
@@ -581,6 +719,14 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
               {hiddenDone} dokumen sudah lengkap atau N/A disembunyikan.{' '}
               <button type="button" className="font-semibold text-teal-700 underline" onClick={() => setView('semua')}>Tampilkan</button>
             </p>
+          )}
+
+          {detail && (
+            <datalist id="nb-pihak">
+              {PIHAK_SUGGEST.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
           )}
 
           <details className="mt-5 rounded-xl border border-slate-200 bg-white p-3 text-sm print:hidden">
@@ -598,6 +744,11 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
                 {group ? FORM_GROUP_LABEL[group] : 'Jenis kapal ini tidak punya grup form tambahan di standar PKBB: hanya form utama yang dihitung.'}
                 {sum.hidden > 0 ? ` ${sum.hidden} dokumen tidak berlaku (load line, penggerak, atau tipe material) dan disembunyikan.` : ''}
               </p>
+              {!detail && (
+                <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                  Tautan dokumen, revisi, penanggung jawab, dan target tanggal aktif setelah SQL nb_doc_detail dijalankan.
+                </p>
+              )}
             </div>
           </details>
         </>

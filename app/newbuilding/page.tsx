@@ -24,6 +24,7 @@ import { removePhotoFiles } from '../../lib/photoUpload';
 import { LIST_ROUTE, parseRoute, routeHref } from '../../lib/newbuildingRoute';
 import type { NbRoute } from '../../lib/newbuildingRoute';
 import { groupByProject, projectOverview } from '../../lib/newbuildingOverview';
+import { dueText } from '../../lib/newbuildingCertDocs';
 import type { ProjectOverview } from '../../lib/newbuildingOverview';
 import type { StageRow } from '../../lib/newbuildingStages';
 import type { DocStatus } from '../../lib/newbuildingCertDocs';
@@ -172,6 +173,7 @@ function Overview({ o }: { o: ProjectOverview | undefined }) {
       {d && !d.col && (
         <p className="pl-[76px] text-amber-800">{d.needFlashPoint ? 'Gambar: flash point belum diisi' : 'Gambar: daftar belum ditentukan'}</p>
       )}
+      {o.docDue && (o.docDue.overdue > 0 || o.docDue.soon > 0) && <p className={`pl-[76px] font-semibold ${o.docDue.overdue > 0 ? 'text-red-700' : 'text-amber-800'}`}>{dueText(o.docDue)}</p>}
       {o.cert && (
         <>
           <div className="flex items-center gap-3">
@@ -215,7 +217,7 @@ function Inner() {
     setErr('');
     // empat bacaan berjalan bersamaan. Hanya baris yang mengubah angka yang dibaca:
     // tahapan yang belum dikerjakan dan gambar yang masih Open tidak perlu dibaca (tanpa baris = Belum / Open).
-    const [pr, fd, st, dr, dc, mt] = await Promise.all([
+    const [pr, fd, st, dr, dc, mt, du] = await Promise.all([
       sb.from('nb_projects').select('*').order('updated_at', { ascending: false }),
       // pengingat temuan Open per proyek
       fetchAllRows((a, b) => sb.from('nb_findings').select('id,project_id').eq('status', 'open').order('id').range(a, b)),
@@ -224,6 +226,8 @@ function Inner() {
       // dokumen sertifikasi dan material: hanya baris yang sudah diisi (tanpa baris = Belum)
       fetchAllRows((a, b) => sb.from('nb_doc_status').select('project_id,item_key,status').neq('status', 'belum').order('project_id').order('item_key').range(a, b)),
       fetchAllRows((a, b) => sb.from('nb_material_status').select('project_id,item_key,status').neq('status', 'belum').order('project_id').order('item_key').range(a, b)),
+      // target tanggal dokumen (kolom due_date baru ada setelah SQL nb_doc_detail dijalankan; bila gagal dibaca, kartu tampil tanpa pengingat target)
+      fetchAllRows((a, b) => sb.from('nb_doc_status').select('project_id,item_key,due_date').not('due_date', 'is', null).order('project_id').order('item_key').range(a, b)),
     ]);
     if (pr.error) {
       setErr(pr.error.message + (/relation|does not exist/i.test(pr.error.message) ? ' (sudah menjalankan SQL nb_projects?)' : ''));
@@ -247,6 +251,13 @@ function Inner() {
     // bila tabel dokumen belum ada, kartu tampil tanpa ringkasan dokumen
     const docBy = dc.error ? null : groupByProject(dc.data as { project_id: string; item_key: string; status: DocStatus }[]);
     const matBy = mt.error ? null : groupByProject(mt.data as { project_id: string; item_key: string; status: MatStatus }[]);
+    const dueBy = du.error ? null : groupByProject(du.data as { project_id: string; item_key: string; due_date: string | null }[]);
+    // target tanggal dokumen per proyek: kunci butir -> tanggal
+    const dueOf = (id: string): Map<string, string | null> => {
+      const m = new Map<string, string | null>();
+      dueBy?.get(id)?.forEach((r, k) => m.set(k, r.due_date));
+      return m;
+    };
     const next = new Map<string, ProjectOverview>();
     for (const p of projects) {
       const stageRows = new Map<string, StageRow>();
@@ -258,6 +269,7 @@ function Inner() {
           stageRows,
           drawBy ? drawBy.get(p.id) ?? new Map() : null,
           { docRows: docBy ? docBy.get(p.id) ?? new Map() : null, matRows: matBy ? matBy.get(p.id) ?? new Map() : null },
+          dueBy ? dueOf(p.id) : null,
         ),
       );
     }

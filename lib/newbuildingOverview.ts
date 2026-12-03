@@ -4,8 +4,9 @@ import { firstOpenStage, overallProgress } from './newbuildingStages';
 import type { Stage, StageProgress, StageRow } from './newbuildingStages';
 import type { MatTipe } from './materialRules';
 import type { MatStatus } from './materialTracker';
-import { summarizeCert } from './newbuildingCertDocs';
-import type { CertSummary, DocStatus } from './newbuildingCertDocs';
+import { dueSummary, summarizeCert } from './newbuildingCertDocs';
+import type { CertSummary, DocStatus, DueSummary } from './newbuildingCertDocs';
+import { todayIso } from './todayIso';
 
 /** Ringkasan satu proyek untuk kartu di daftar proyek. */
 export type ProjectOverview = {
@@ -16,6 +17,8 @@ export type ProjectOverview = {
   drawing: DrawingSummary | null;
   /** Kelengkapan dokumen Interim dan Permanent; null bila data dokumen belum bisa dimuat (mis. SQL nb_doc_status belum dijalankan). */
   cert: CertSummary | null;
+  /** Dokumen kurang yang targetnya lewat / segera jatuh tempo; null bila data dokumen atau target tidak terbaca. */
+  docDue: DueSummary | null;
 };
 
 export type OverviewInput = {
@@ -34,19 +37,29 @@ export type CertRows = {
   matRows: Map<string, { status: MatStatus }> | null;
 };
 
-export function projectOverview(i: OverviewInput, stageRows: Map<string, StageRow>, drawRows: DrawingRowsLike | null, certRows: CertRows | null = null): ProjectOverview {
+export function projectOverview(
+  i: OverviewInput,
+  stageRows: Map<string, StageRow>,
+  drawRows: DrawingRowsLike | null,
+  certRows: CertRows | null = null,
+  /** Target tanggal per kunci butir dokumen; null = kolom target belum ada / tidak terbaca. */
+  docDue: ReadonlyMap<string, string | null> | null = null,
+  today: string = todayIso(),
+): ProjectOverview {
   const ctx = { tipe: i.tipe, propelled: i.propelled };
+  const cert =
+    certRows && certRows.docRows
+      ? summarizeCert(
+          { vesselType: i.vesselType, propelled: i.propelled, loadLine: !!i.loadLine, tipe: i.tipe },
+          { docRows: certRows.docRows, matRows: certRows.matRows, interimDone: stageRows.get('certificate.interim')?.status === 'selesai' },
+        )
+      : null;
   return {
     stage: overallProgress(ctx, stageRows),
     current: firstOpenStage(ctx, stageRows),
     drawing: drawRows ? drawingSummary({ vesselType: i.vesselType, propelled: i.propelled, fpAbove60: i.fpAbove60, override: i.override }, drawRows) : null,
-    cert:
-      certRows && certRows.docRows
-        ? summarizeCert(
-            { vesselType: i.vesselType, propelled: i.propelled, loadLine: !!i.loadLine, tipe: i.tipe },
-            { docRows: certRows.docRows, matRows: certRows.matRows, interimDone: stageRows.get('certificate.interim')?.status === 'selesai' },
-          )
-        : null,
+    cert,
+    docDue: cert && docDue ? dueSummary(cert.items, docDue, today) : null,
   };
 }
 
