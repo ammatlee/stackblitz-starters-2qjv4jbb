@@ -95,8 +95,8 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
           <span className="shrink-0 text-xs text-slate-400">{expanded ? '▲' : '▼'}</span>
         </span>
         <span className="mt-1.5 flex flex-wrap gap-1.5">
-          <StatusPill label="Leak" value={r.leak_status} text={LEAK_STATUS_LABEL[r.leak_status]} />
-          <StatusPill label="Struct" value={r.struct_status} text={STRUCT_STATUS_LABEL[r.struct_status]} />
+          <StatusPill label="Leak test" value={r.leak_status} text={LEAK_STATUS_LABEL[r.leak_status]} />
+          <StatusPill label="Structural test" value={r.struct_status} text={STRUCT_STATUS_LABEL[r.struct_status]} />
           {dup && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Nama kembar</span>}
         </span>
       </button>
@@ -104,12 +104,12 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
         <div className="flex flex-wrap gap-2 px-3 pb-3">
           {r.leak_status === 'belum' && (
             <Button size="sm" disabled={busy} onClick={() => setLeak('lulus')}>
-              Leak lulus
+              Leak test lulus
             </Button>
           )}
           {r.struct_status === 'belum' && (
             <Button size="sm" disabled={busy} onClick={() => setStruct('lulus')}>
-              Struct lulus
+              Structural test lulus
             </Button>
           )}
         </div>
@@ -248,7 +248,7 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal uji struktural</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal structural test</span>
                 <DateInput className={INPUT} value={r.struct_date ?? ''} onChange={(iso) => onPatch({ struct_date: iso === '' ? null : iso })} />
               </label>
             </div>
@@ -332,6 +332,35 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
     [rows, tf, q]
   );
   const visible = shown.slice(0, limit);
+  // kompartemen yang tampil dan structural test-nya masih Belum
+  const structPending = useMemo(() => shown.filter((r) => r.struct_status === 'belum'), [shown]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  /** Tandai structural test "Tidak perlu" untuk semua kompartemen yang sedang tampil dan masih Belum (pakai filter/pencarian untuk memilih). */
+  const bulkStructNone = async () => {
+    const list = structPending;
+    if (bulkBusy || list.length === 0) return;
+    const okc = await confirm({
+      title: 'Structural test: Tidak perlu?',
+      message: `${list.length} kompartemen yang sedang tampil (structural test-nya masih Belum) akan ditandai "Tidak perlu". Pakai bila aturan tidak mewajibkannya, mis. tangki sejenis yang diwakili satu tangki. Lanjut?`,
+      confirmText: 'Tandai Tidak perlu',
+    });
+    if (!okc) return;
+    setBulkBusy(true);
+    setInfo('');
+    let n = 0;
+    for (const r of list) {
+      const done = await patch(r.id, { struct_status: 'tidak_perlu', struct_date: null, struct_head: null, struct_leak: false, struct_deform: false });
+      if (!done) {
+        setErr((e) => `Berhenti setelah ${n} dari ${list.length} kompartemen. ${e}`);
+        setBulkBusy(false);
+        return;
+      }
+      n += 1;
+    }
+    setBulkBusy(false);
+    setInfo(`${n} kompartemen ditandai Structural test: Tidak perlu.`);
+  };
 
   // ganti filter atau pencarian: mulai lagi dari halaman pertama
   useEffect(() => {
@@ -514,17 +543,17 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
   return (
     <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <Button size="sm" onClick={onBack}>← Tahapan</Button>
-      <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Uji kebocoran dan struktural per kompartemen</p>
+      <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Leak test dan structural test per kompartemen</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">Catatan pelaksanaan uji. Tidak mengubah status item di Tahapan.</p>
 
-      {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
       {info && <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">{info}</p>}
 
       {loaded && sum.total > 0 && (
         <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
           <p>
-            <b>{sum.leakPass}</b> dari {sum.total} lulus leak test · <b>{sum.structPass}</b> dari {sum.structNeeded} lulus uji struktural
+            <b>{sum.leakPass}</b> dari {sum.total} lulus leak test · <b>{sum.structPass}</b> dari {sum.structNeeded} lulus structural test
           </p>
           {sum.failed > 0 && <p className="mt-1 font-semibold text-red-700">{sum.failed} kompartemen punya uji yang tidak lulus.</p>}
           {pts > 0 && <p className="mt-1 text-red-700">{pts} titik bocor tercatat pada leak test yang tidak lulus.</p>}
@@ -609,6 +638,18 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
           <p className="mt-3 text-xs text-slate-500">
             {visible.length} dari {shown.length} kompartemen. Ketuk untuk membuka.
           </p>
+          {structPending.length > 0 && (
+            <div className="mt-2 print:hidden">
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={bulkStructNone}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {bulkBusy ? 'Menyimpan…' : `Structural test: tandai Tidak perlu untuk ${structPending.length} yang tampil…`}
+              </button>
+            </div>
+          )}
           <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
             {visible.map((r) => (
             <TankItem key={r.id} expanded={openId === r.id} onToggle={() => setOpenId((id) => (id === r.id ? null : r.id))} r={r} busy={busyId === r.id} hint={kindOfName(r.name)?.hint ?? null} showSide={sideIds.has(r.id)} dup={dupIds.has(r.id)} projectId={projectId} leakLink={openLink(r.id, 'leak')} structLink={openLink(r.id, 'struct')} onPatch={(p) => patchTank(r, p)} onDelete={() => remove(r)} onBadHead={() => setErr('Tinggi uji harus berupa angka dalam meter, mis. 2,4.')} onBadCount={() => setErr('Jumlah titik bocor harus bilangan bulat 0 sampai 999.')} onFinding={(k) => ensureFinding(r, k)} />
@@ -622,9 +663,9 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
         </>
       )}
       <details className="mt-6 text-xs text-slate-500">
-        <summary className="cursor-pointer font-semibold text-slate-600">Aturan uji struktural (S14 Part C 2.4)</summary>
+        <summary className="cursor-pointer font-semibold text-slate-600">Aturan structural test (S14 Part C 2.4)</summary>
         <p className="mt-1">
-          Uji struktural wajib untuk satu tangki dari tiap grup yang mirip, tangki lain cukup leak test (S14 Part C 2.4). Tandai tangki yang cukup leak test dengan &quot;Tidak perlu&quot;. Pengecualian dan rezim yang berlaku ada di Kriteria penerimaan pada item Structural test. Bila uji tidak lulus, temuan otomatis dibuat di Daftar temuan; catat rinciannya di sini. Setelah diperbaiki dan diuji ulang, ubah status ke Lulus lalu pilih menutup temuannya (rincian di baris ini ikut dikosongkan, riwayatnya tetap ada di Daftar temuan). Bila diuji ulang dan tidak lulus lagi, dibuat temuan baru.
+          Structural test wajib untuk satu tangki dari tiap grup yang mirip, tangki lain cukup leak test (S14 Part C 2.4). Tandai tangki yang cukup leak test dengan &quot;Tidak perlu&quot;. Pengecualian dan rezim yang berlaku ada di Kriteria penerimaan pada item Structural test. Bila uji tidak lulus, temuan otomatis dibuat di Daftar temuan; catat rinciannya di sini. Setelah diperbaiki dan diuji ulang, ubah status ke Lulus lalu pilih menutup temuannya (rincian di baris ini ikut dikosongkan, riwayatnya tetap ada di Daftar temuan). Bila diuji ulang dan tidak lulus lagi, dibuat temuan baru.
         </p>
       </details>
     </main>

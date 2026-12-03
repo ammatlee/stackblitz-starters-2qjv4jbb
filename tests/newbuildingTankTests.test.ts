@@ -19,7 +19,7 @@ describe('Daftar uji per kompartemen', () => {
   it('tanda tidak perlu tidak dihitung sebagai wajib uji struktural', () => {
     const s = summarizeTankTests([{ leak_status: 'lulus', struct_status: 'tidak_perlu' }]);
     expect(s.structNeeded).toBe(0);
-    expect(tankSummaryText('struct', s)).toBe('0 dari 0 lulus uji struktural');
+    expect(tankSummaryText('struct', s)).toBe('0 dari 0 lulus structural test');
   });
 
   it('teks ringkasan leak', () => {

@@ -70,7 +70,7 @@
    }
    
    export const tankSummaryText = (kind: 'leak' | 'struct', s: TankSummary): string =>
-     kind === 'leak' ? `${s.leakPass} dari ${s.total} kompartemen lulus leak test` : `${s.structPass} dari ${s.structNeeded} lulus uji struktural`;
+     kind === 'leak' ? `${s.leakPass} dari ${s.total} kompartemen lulus leak test` : `${s.structPass} dari ${s.structNeeded} lulus structural test`;
    
    /** Jumlah titik bocor dari ketikan: bilangan bulat 0 sampai 999. null bila bukan angka. */
    export function parseCount(v: string): number | null {

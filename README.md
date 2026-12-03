@@ -35,6 +35,8 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - `lib/newbuildingCertDocs.ts` — daftar dokumen sertifikasi Bangunan Baru (Interim dan Permanent, PKBB) dan penjaga tahap Sertifikasi; SQL-nya `sql/nb_doc_status.sql`. Tautan, revisi, penanggung jawab, dan target tanggal per dokumen memakai `sql/nb_doc_detail.sql` (opsional: tanpa SQL itu halaman Dokumen tetap berfungsi, fitur rincian tersembunyi).
 - `lib/newbuildingDocExport.ts` — ekspor CSV daftar dokumen sertifikasi.
 - `components/` — UI; `components/classValidity/` untuk modul tab Class Validity.
+- `components/newbuilding/CollapsibleRow.tsx` — baris satu-baris untuk item selesai/N/A di pelacak Bangunan Baru (`useRowCollapse`, `CompactRow`, `CollapseButton`); `NbTabs.tsx` — bar pindah antar pelacak satu proyek. Tes tampilan awalnya di `tests/collapsibleRow.test.tsx` (render server, tanpa DOM).
+- `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.
 
 ## Prinsip yang dijaga
 
@@ -43,6 +45,15 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 2. **Tabel besar dibaca dengan paging** (`fetchAllRows`), karena Supabase memotong hasil diam-diam di sekitar 1.000 baris.
 3. **Aturan survei ditulis di satu tempat** (`lib/classValidity/surveyRules.ts`) dan dijaga tes. Tambah kasus nyata yang sudah
    diverifikasi ke `REAL_CASES` di `tests/fixtures/cases.ts` setiap kali aturan diubah.
+
+## Istilah di layar
+
+Satu daftar supaya bahasa tidak campur. Nama uji dan istilah teknis kelas tetap dalam bahasa Inggris; kata status dan perintah dalam bahasa Indonesia.
+
+- **Tetap Inggris** (nama teknis): Leak test, Structural test, Fit up, Sea trial, Class, Statutory, Interim, Permanent, Open / Closed (status temuan dan gambar).
+- **Indonesia:** Belum, Selesai, Lulus, Tidak lulus, Tidak perlu, N/A, Ada, Menyusul, Tambah, Ubah, Arsipkan, Ringkas.
+- Jangan pakai singkatan "Leak" / "Struct" atau "uji struktural" untuk nama uji; tulis **Leak test** dan **Structural test**.
+- Teks rekap punchlist mengikuti aturan yang sama (lihat `lib/punchlist.ts`).
 
 ## Deploy
 

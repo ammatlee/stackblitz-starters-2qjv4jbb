@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CollapseButton, CompactRow, StatusDot, useRowCollapse } from './CollapsibleRow';
+import { fmtDateId } from '../../lib/dateFmt';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
+import { useDialog } from '../DialogProvider';
 import DateInput from '../DateInput';
 import { saveKeyedRow, selectKeyed } from '../../lib/rowLock';
 import type { KeyedClient } from '../../lib/rowLock';
@@ -30,10 +33,6 @@ const REQ_TONE: Record<Req, string> = {
 };
 
 const fmtNum = (n: number) => String(n).replace('.', ',');
-const fmtDate = (iso: string | null | undefined) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
-};
 
 function SeaItemRow({
   r,
@@ -64,17 +63,18 @@ function SeaItemRow({
   const [more, setMore] = useState(false);
   // item selesai / N/A ditampilkan satu baris; ketuk untuk membuka form lengkap.
   // Tetap terbuka bila masih ada yang perlu dilengkapi (alasan N/A) atau angka di luar acuan.
-  const [expanded, setExpanded] = useState(false);
+  const col = useRowCollapse((done || na) && !needReason && verdict !== 'luar');
   const change = (st: SeaStatus) => {
-    setExpanded(true);
+    col.keepOpen();
     onStatus(st);
   };
-  const compact = (done || na) && !expanded && !needReason && verdict !== 'luar';
-  if (compact) {
-    const right = na ? 'N/A' : [value != null && it.measure ? `${fmtNum(value)} ${it.measure.unit}` : '', fmtDate(r.row?.done_date)].filter(Boolean).join(' · ');
+  if (col.compact) {
+    const right = na ? 'N/A' : [value != null && it.measure ? `${fmtNum(value)} ${it.measure.unit}` : '', fmtDateId(r.row?.done_date)].filter(Boolean).join(' · ');
     return (
-      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-teal-200 bg-teal-50/50'}`}>
-        <div className="flex items-center gap-3">
+      <CompactRow
+        na={na}
+        onOpen={col.open}
+        lead={
           <input
             type="checkbox"
             aria-label={`${it.label} selesai`}
@@ -83,18 +83,15 @@ function SeaItemRow({
             disabled={busy || na}
             onChange={() => onStatus('belum')}
           />
-          <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-            <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
-              {it.no ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span> : null}
-              {it.label}
-            </span>
-            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
-              {right}
-              {note !== '' && !na ? ' · catatan' : ''}
-            </span>
-          </button>
-        </div>
-      </li>
+        }
+        label={
+          <>
+            {it.no ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span> : null}
+            {it.label}
+          </>
+        }
+        right={`${right}${note !== '' && !na ? ' · catatan' : ''}`}
+      />
     );
   }
   return (
@@ -119,11 +116,7 @@ function SeaItemRow({
             <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 print:hidden">
               {more ? 'Tutup detail' : 'Detail'}
             </button>
-            {(done || na) && (
-              <button type="button" onClick={() => setExpanded(false)} className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 print:hidden">
-                ▲ Ringkas
-              </button>
-            )}
+            {col.canCollapse && <CollapseButton small onClick={col.collapse} />}
           </div>
           {more && (
             <div className="mt-1">
@@ -183,6 +176,8 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [busyKey, setBusyKey] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const { prompt } = useDialog();
   const [filter, setFilter] = useState<Filter>('wajib');
   // false bila kolom version belum ada di database: simpan dengan cara lama (tanpa cek edit bersamaan)
   const versioned = useRef(true);
@@ -261,6 +256,56 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
     setRows((m) => new Map(m).set(key, { ...next, version: r.version }));
   };
 
+  /** Tandai N/A semua item yang BELUM diisi dalam satu grup, dengan satu alasan yang dicatat di tiap item. */
+  const bulkNa = async (groupKey: string, groupTitle: string) => {
+    if (!supabase || bulkBusy) return;
+    const targets = sum.items.filter((r) => r.item.group === groupKey && r.status === 'belum');
+    if (targets.length === 0) return;
+    const wajib = targets.filter((r) => isMandatory(r.item)).length;
+    const raw = await prompt({
+      title: 'Tandai N/A satu grup',
+      message: `${targets.length} item yang belum diisi di "${groupTitle}" akan ditandai N/A${wajib > 0 ? ` (${wajib} di antaranya item wajib Class/prosedur)` : ''}. Tulis alasannya; dicatat di tiap item:`,
+      placeholder: 'Mis. kapal tidak memiliki sistem ini / disetujui BKI',
+      confirmText: 'Tandai N/A',
+    });
+    if (raw === null) return;
+    const reason = raw.trim();
+    if (reason === '') {
+      setErr('Alasan wajib diisi untuk menandai N/A sekaligus.');
+      return;
+    }
+    setBulkBusy(true);
+    setErr('');
+    let ok = 0;
+    for (const t of targets) {
+      const prev = rows.get(t.item.key);
+      const next: SeaRow = {
+        item_key: t.item.key,
+        status: 'tidak_ada',
+        done_date: null,
+        value: prev?.value ?? null,
+        note: prev?.note ? `${prev.note}; ${reason}` : reason,
+      };
+      const ver = !versioned.current ? undefined : prev ? prev.version : null;
+      const r = await saveKeyedRow(supabase as unknown as KeyedClient, 'nb_seatrial_status', projectId, t.item.key, ver, {
+        status: next.status,
+        done_date: next.done_date,
+        value: next.value,
+        note: next.note,
+        updated_at: new Date().toISOString(),
+      });
+      if (r.status !== 'ok') {
+        if (r.status === 'conflict') await load();
+        setErr(`Berhenti setelah ${ok} dari ${targets.length} item. ${r.message}`);
+        setBulkBusy(false);
+        return;
+      }
+      ok += 1;
+      setRows((m) => new Map(m).set(t.item.key, { ...next, version: r.version }));
+    }
+    setBulkBusy(false);
+  };
+
   const setStatus = (key: string, status: SeaStatus) => {
     const prev = rows.get(key);
     save(key, { status, done_date: status === 'selesai' ? prev?.done_date ?? todayIso() : null });
@@ -302,7 +347,7 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
         Acuan: Guidance BKI 2019. Item <b>Class</b> dan prosedur wajib; Statutory dan Recommended pelengkap. Tandai N/A bila perlengkapan tidak ada.
       </p>
 
-      {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
 
       <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
         <summary className="cursor-pointer font-semibold text-teal-700">Syarat kondisi sea trial (Section 1 A.3)</summary>
@@ -354,6 +399,7 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
               const all = sum.items.filter((r) => r.item.group === g.key && r.status !== 'tidak_ada');
               const done = all.filter((r) => r.status === 'selesai').length;
               const isOpen = openG[g.key] ?? g.key === firstOpenKey;
+              const pendingN = sum.items.filter((r) => r.item.group === g.key && r.status === 'belum').length;
               return (
                 <section key={g.key} className="mt-4">
                   <h2>
@@ -367,6 +413,18 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
                       <span className={`tabular-nums ${done === all.length ? 'text-teal-700' : ''}`}>{done}/{all.length}</span>
                     </button>
                   </h2>
+                  {isOpen && pendingN > 0 && (
+                    <div className="mt-2 flex justify-end print:hidden">
+                      <button
+                        type="button"
+                        disabled={bulkBusy}
+                        onClick={() => bulkNa(g.key, g.title)}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {bulkBusy ? 'Menyimpan…' : `Tandai sisa ${pendingN} item N/A…`}
+                      </button>
+                    </div>
+                  )}
                   {isOpen && <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
                     {list.map((r) => (
                       <SeaItemRow

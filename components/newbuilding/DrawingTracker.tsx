@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CollapseButton, CompactRow, StatusDot, useRowCollapse } from './CollapsibleRow';
+import { fmtDateId } from '../../lib/dateFmt';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
 import { Fold } from '../classValidity/ui';
@@ -47,10 +49,6 @@ const REQ_TONE: Record<Drawing['req'], string> = {
   O: 'bg-slate-100 text-slate-600',
 };
 
-const fmtDate = (iso: string | null | undefined) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
-};
 
 function DrawingItem({
   d,
@@ -72,21 +70,18 @@ function DrawingItem({
   const [more, setMore] = useState(false);
   const hasDetail = !!(row?.submit_date || row?.rev || row?.note);
   // gambar closed / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
-  const [expanded, setExpanded] = useState(false);
   const eligible = closed || na;
-  if (eligible && !expanded) {
-    const right = na ? 'N/A' : [row?.rev, fmtDate(row?.done_date)].filter(Boolean).join(' · ');
+  const col = useRowCollapse(eligible);
+  if (col.compact) {
+    const right = na ? 'N/A' : [row?.rev, fmtDateId(row?.done_date)].filter(Boolean).join(' · ');
     return (
-      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
-        <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex w-full items-center gap-2 text-left">
-          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center font-mono text-[11px] font-bold text-slate-600">{d.no}</span>
-          <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{d.title}</span>
-          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
-            {right}
-            {row?.note && !na ? ' · catatan' : ''}
-          </span>
-        </button>
-      </li>
+      <CompactRow
+        na={na}
+        onOpen={col.open}
+        lead={<span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-center font-mono text-[11px] font-bold text-slate-600">{d.no}</span>}
+        label={d.title}
+        right={`${right}${row?.note && !na ? ' · catatan' : ''}`}
+      />
     );
   }
   return (
@@ -100,11 +95,7 @@ function DrawingItem({
           {DRAWING_REQ_LABEL[d.req]}
           {d.code ? ` ${d.code}` : ''}
         </span>
-        {eligible && (
-          <button type="button" aria-expanded={true} onClick={() => setExpanded(false)} className="shrink-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            ▲ Ringkas
-          </button>
-        )}
+        {col.canCollapse && <CollapseButton onClick={col.collapse} />}
       </div>
       {d.cond && <p className="mt-0.5 text-xs text-slate-500">Syarat: {d.cond}</p>}
       {!counted && <p className="mt-0.5 text-xs text-slate-400">Tidak dihitung ke progress.</p>}
@@ -112,7 +103,7 @@ function DrawingItem({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {DRAWING_STATUSES.map((s) => (
           <Chip key={s} selected={status === s} disabled={busy} onClick={() => {
-              setExpanded(true);
+              col.keepOpen();
               onStatus(s);
             }}>
             {DRAWING_STATUS_LABEL[s]}
@@ -266,7 +257,7 @@ export default function DrawingTracker({ projectId, projectName, vesselType, pro
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">{col ? DRAWING_COL_LABEL[col] : 'Daftar gambar belum bisa ditentukan.'}</p>
 
-      {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
 
       {loaded && pick.needFlashPoint && (
         <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

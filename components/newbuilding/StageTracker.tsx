@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CollapseButton, CompactRow, StatusDot, useRowCollapse } from './CollapsibleRow';
+import { fmtDateId } from '../../lib/dateFmt';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
 import DateInput from '../DateInput';
@@ -162,10 +164,6 @@ function SeaPanel({ sum, done, onOpen }: { sum: SeaSummary | null; done: boolean
   );
 }
 
-const fmtDate = (iso: string | null | undefined) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
-};
 
 function ItemRow({
   it,
@@ -214,32 +212,26 @@ function ItemRow({
   const tankGap = tank && done && tank.sum && tank.sum.total > 0 ? (tank.kind === 'leak' ? tank.sum.total - tank.sum.leakPass : tank.sum.structNeeded - tank.sum.structPass) : 0;
   // item polos yang sudah Selesai / N/A ditampilkan satu baris. Item yang berubah selama sesi ini tetap terbuka sampai diketuk "Ringkas".
   // Item dengan pelacak, kriteria, penjaga, atau pengingat tidak diringkas supaya tidak ada yang tersembunyi.
-  const [expanded, setExpanded] = useState(false);
-  const eligible = (done || na) && !gate && findOpen === 0 && tankGap === 0 && !it.material && !it.drawing && !crit && !sea && !tank;
-  if (eligible && !expanded) {
+  const col = useRowCollapse((done || na) && !gate && findOpen === 0 && tankGap === 0 && !it.material && !it.drawing && !crit && !sea && !tank);
+  if (col.compact) {
     return (
-      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
-        <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex w-full items-center gap-2 text-left">
-          <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${na ? 'bg-slate-300 text-slate-700' : 'bg-teal-600 text-white'}`}>
-            {na ? '–' : '✓'}
-          </span>
-          <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{it.label}</span>
-          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
-            {na ? 'N/A' : fmtDate(row?.done_date)}
-            {note !== '' && !na ? ' · catatan' : ''}
-          </span>
-        </button>
-      </li>
+      <CompactRow
+        na={na}
+        onOpen={col.open}
+        lead={<StatusDot na={na} />}
+        label={it.label}
+        right={`${na ? 'N/A' : fmtDateId(row?.done_date)}${note !== '' && !na ? ' · catatan' : ''}`}
+      />
     );
   }
   return (
     <li className={`rounded-xl border p-3 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-60' : ''}`}>
       <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{it.label}</p>
       {it.hint && <p className="mt-0.5 text-xs text-slate-500">{it.hint}</p>}
-      {eligible && expanded && (
-        <button type="button" onClick={() => setExpanded(false)} className="mt-1.5 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-          ▲ Ringkas
-        </button>
+      {col.canCollapse && (
+        <div className="mt-1.5">
+          <CollapseButton small onClick={col.collapse} />
+        </div>
       )}
       {it.material || it.drawing ? (
         <div className="mt-2">
@@ -253,7 +245,7 @@ function ItemRow({
           <div className="mt-2 flex flex-wrap gap-2">
             {STAGE_STATUSES.map((s) => (
               <Chip key={s} selected={status === s} disabled={busy || (!!gate && s !== 'belum')} onClick={() => {
-                setExpanded(true);
+                col.keepOpen();
                 onStatus(s);
               }}>
                 {STAGE_STATUS_LABEL[s]}
@@ -279,7 +271,7 @@ function ItemRow({
           )}
           {tankGap > 0 && tank && (
             <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-              Item ini ditandai Selesai, tetapi {tankGap} kompartemen di daftar uji belum {tank.kind === 'leak' ? 'lulus leak test' : 'lulus uji struktural'}. Hanya pengingat.
+              Item ini ditandai Selesai, tetapi {tankGap} kompartemen di daftar uji belum {tank.kind === 'leak' ? 'lulus leak test' : 'lulus structural test'}. Hanya pengingat.
             </p>
           )}
           {findOpen > 0 && (
@@ -510,7 +502,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">{tipe ? `Tipe ${tipe}: ${TIPE_LEGEND[tipe]}` : 'Tipe material belum bisa ditentukan (isi GT di data proyek).'}</p>
 
-      {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
 
       <div className="mt-3 flex items-center gap-3 text-xs text-slate-600">
         <span className="whitespace-nowrap font-bold text-slate-900">{total.selesai} dari {total.total} selesai</span>

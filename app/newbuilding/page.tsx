@@ -18,6 +18,7 @@ import DrawingTracker from '../../components/newbuilding/DrawingTracker';
 import TankTestTracker from '../../components/newbuilding/TankTestTracker';
 import FindingTracker from '../../components/newbuilding/FindingTracker';
 import DocTracker from '../../components/newbuilding/DocTracker';
+import NbTabs from '../../components/newbuilding/NbTabs';
 import { openFindingsText } from '../../lib/newbuildingFindings';
 import { fetchAllRows } from '../../lib/fetchAll';
 import { removePhotoFiles } from '../../lib/photoUpload';
@@ -388,6 +389,8 @@ function Inner() {
 
   if (route.projectId && supabase && list === null) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-500">Memuat…</main>;
 
+  // satu pelacak terbuka sekaligus; bar tab di atasnya untuk pindah ke pelacak lain di proyek yang sama
+  const renderView = (): React.ReactElement | null => {
   if (project && route.view === 'drawing')
     return (
       <DrawingTracker
@@ -477,6 +480,16 @@ function Inner() {
         propelled={effPropelled(project.vessel_type, project.propelled)}
         onBack={() => go(route.fromStage ? { projectId: project.id, view: 'stage' } : route.fromDocs ? { projectId: project.id, view: 'docs' } : LIST_ROUTE)}
       />
+    );
+    return null;
+  };
+  const viewEl = project ? renderView() : null;
+  if (project && viewEl && route.view)
+    return (
+      <>
+        <NbTabs current={route.view} onGo={(v) => go({ projectId: project.id, view: v })} />
+        {viewEl}
+      </>
     );
 
   return (

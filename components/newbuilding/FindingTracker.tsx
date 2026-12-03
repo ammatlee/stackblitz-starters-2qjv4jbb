@@ -260,7 +260,7 @@ export default function FindingTracker({ projectId, projectName, onBack }: { pro
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">Catatan temuan dan pengingat, lengkap dengan foto dokumentasi. Tidak mengubah status item di Tahapan.</p>
 
-      {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
 
       <div className="mt-4 flex flex-wrap items-start gap-2">
       {addOpen ? (

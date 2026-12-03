@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CollapseButton, CompactRow, useRowCollapse } from './CollapsibleRow';
+import { fmtDateId } from '../../lib/dateFmt';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
 import { Fold } from '../classValidity/ui';
@@ -101,11 +103,6 @@ function AutoStrip({ list, busy, onNa, onOpenMaterial }: { list: Resolved[]; bus
   );
 }
 
-const fmtDate = (iso: string | null | undefined) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
-};
-
 function DocItemRow({
   r,
   row,
@@ -151,17 +148,17 @@ function DocItemRow({
   const manual = row?.status ?? 'belum';
   const note = row?.note ?? '';
   const hint = itemHint(it);
-  // dokumen Ada / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
-  const [expanded, setExpanded] = useState(false);
   // rincian (tautan, revisi, penanggung jawab, target) dibuka bila diminta
   const [more, setMore] = useState(false);
   const eligible = ada || na;
+  // dokumen Ada / N/A ditampilkan satu baris; yang diubah selama sesi ini tetap terbuka sampai diketuk "Ringkas"
+  const col = useRowCollapse(eligible);
   const link = detail ? safeLink(row?.link) : null;
   const due = detail && !eligible ? row?.due_date ?? null : null;
   const dueSt = dueState(due, today);
   const hasExtra = detail && !!(row?.link || row?.rev || row?.pihak || row?.due_date);
   const change = (s: DocStatus) => {
-    setExpanded(true);
+    col.keepOpen();
     onStatus(s);
   };
   if (selectMode) {
@@ -178,11 +175,13 @@ function DocItemRow({
       </li>
     );
   }
-  if (eligible && !expanded) {
-    const right = na ? 'N/A' : [fmtDate(row?.recv_date), detail ? row?.rev : '', link ? 'tautan' : ''].filter(Boolean).join(' · ');
+  if (col.compact) {
+    const right = na ? 'N/A' : [fmtDateId(row?.recv_date), detail ? row?.rev : '', link ? 'tautan' : ''].filter(Boolean).join(' · ');
     return (
-      <li className={`rounded-xl border px-3 py-2 ${na ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-teal-200 bg-teal-50/50'}`}>
-        <div className="flex items-center gap-3">
+      <CompactRow
+        na={na}
+        onOpen={col.open}
+        lead={
           <input
             type="checkbox"
             aria-label={`${it.label} ada`}
@@ -191,18 +190,15 @@ function DocItemRow({
             disabled={busy || na || r.auto}
             onChange={() => onStatus('belum')}
           />
-          <button type="button" aria-expanded={false} onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-            <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
-              {it.code ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.code}</span> : null}
-              {it.label}
-            </span>
-            <span className="max-w-[45%] shrink-0 truncate text-[11px] font-semibold tabular-nums text-slate-500">
-              {right}
-              {note !== '' && !na ? ' · catatan' : ''}
-            </span>
-          </button>
-        </div>
-      </li>
+        }
+        label={
+          <>
+            {it.code ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.code}</span> : null}
+            {it.label}
+          </>
+        }
+        right={`${right}${note !== '' && !na ? ' · catatan' : ''}`}
+      />
     );
   }
   const formShown = !r.auto && (manual === 'ada' || manual === 'menyusul' || note !== '' || more);
@@ -228,18 +224,14 @@ function DocItemRow({
             {later && <span className="rounded-full bg-amber-200 px-2 py-0.5 font-bold text-amber-900">Menyusul</span>}
             {detail && !eligible && row?.pihak && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{row.pihak}</span>}
             {due && dueSt === 'terlambat' && <span className="rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-800">Terlambat {Math.abs(daysBetween(today, due))} hari</span>}
-            {due && dueSt !== 'terlambat' && <span className={`rounded-full px-2 py-0.5 font-semibold ${dueSt === 'segera' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}`}>Target {fmtDate(due)}</span>}
+            {due && dueSt !== 'terlambat' && <span className={`rounded-full px-2 py-0.5 font-semibold ${dueSt === 'segera' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}`}>Target {fmtDateId(due)}</span>}
             {detail && row?.rev && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{row.rev}</span>}
             {link && (
               <a href={link} target="_blank" rel="noopener noreferrer" className="rounded-full border border-teal-300 bg-white px-2 py-0.5 font-semibold text-teal-800 underline print:no-underline">
                 Buka tautan ↗
               </a>
             )}
-            {eligible && (
-              <button type="button" onClick={() => setExpanded(false)} className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 print:hidden">
-                ▲ Ringkas
-              </button>
-            )}
+            {col.canCollapse && <CollapseButton small onClick={col.collapse} />}
             {detail && !r.auto && (
               <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 underline print:hidden">
                 {more ? 'Tutup rincian' : hasExtra ? 'Rincian' : 'Tambah rincian'}
@@ -580,7 +572,7 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
         Centang sekali: dokumen Interim otomatis ikut terhitung di Permanent. Yang tidak berlaku untuk kapal ini ditandai N/A.
       </p>
 
-      {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
 
       {!loaded ? (
         <p className="mt-4 text-sm text-slate-500">Memuat…</p>
