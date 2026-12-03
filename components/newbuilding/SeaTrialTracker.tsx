@@ -12,8 +12,12 @@ import type { KeyedClient } from '../../lib/rowLock';
 import { REQ_LABEL, SEA_GROUPS, criteriaOf, evalMeasure, isMandatory, measureRule, parseMeasure, summarizeSeaTrial } from '../../lib/newbuildingSeaTrial';
 import type { Req, SeaResolved, SeaRow, SeaStatus } from '../../lib/newbuildingSeaTrial';
 import CriteriaFold from './CriteriaFold';
+import FindingPhotos from './FindingPhotos';
+import { EVIDENCE_STORE, evidenceRef, groupEvidence } from '../../lib/newbuildingPhotos';
+import type { PhotoPhase } from '../../lib/newbuildingPhotos';
 import { BlurInput, INPUT } from './fields';
 import { todayIso } from '../../lib/todayIso';
+import { countMandatory, normalizeReason, saveUntilFailure, seaNaRow, seaNaTargets, stoppedText } from '../../lib/bulkActions';
 
 type Props = {
   projectId: string;
@@ -37,6 +41,9 @@ const fmtNum = (n: number) => String(n).replace('.', ',');
 function SeaItemRow({
   r,
   busy,
+  projectId,
+  photos,
+  onPhotos,
   onStatus,
   onDate,
   onValue,
@@ -44,6 +51,10 @@ function SeaItemRow({
 }: {
   r: SeaResolved;
   busy: boolean;
+  projectId: string;
+  /** Foto bukti item ini; null = tabel foto bukti belum bisa dibaca (bagian foto disembunyikan). */
+  photos: { phase: PhotoPhase }[] | null;
+  onPhotos: (rows: { phase: PhotoPhase }[]) => void;
   onStatus: (s: SeaStatus) => void;
   onDate: (iso: string) => void;
   onValue: (v: string) => void;
@@ -90,7 +101,7 @@ function SeaItemRow({
             {it.label}
           </>
         }
-        right={`${right}${note !== '' && !na ? ' · catatan' : ''}`}
+        right={`${right}${note !== '' && !na ? ' · catatan' : ''}${photos && photos.length > 0 && !na ? ` · 📷 ${photos.length}` : ''}`}
       />
     );
   }
@@ -167,6 +178,11 @@ function SeaItemRow({
         </div>
       )}
       {needReason && <p className="mt-2 pl-8 text-xs text-amber-900">N/A item wajib harus beralasan: isi catatan (mis. persetujuan BKI).</p>}
+      {!na && photos && (
+        <div className="pl-8 print:hidden">
+          <FindingPhotos projectId={projectId} findingId={evidenceRef('seatrial', it.key)} defaultPhase="bukti" store={EVIDENCE_STORE} disabled={busy} known={photos} onChange={onPhotos} />
+        </div>
+      )}
     </li>
   );
 }
@@ -177,6 +193,8 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   const [err, setErr] = useState('');
   const [busyKey, setBusyKey] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  // foto bukti per rujukan item; null = tabel nb_evidence_photos belum ada (fitur foto disembunyikan)
+  const [photoMap, setPhotoMap] = useState<Record<string, { phase: PhotoPhase }[]> | null>(null);
   const { prompt } = useDialog();
   const [filter, setFilter] = useState<Filter>('wajib');
   // false bila kolom version belum ada di database: simpan dengan cara lama (tanpa cek edit bersamaan)
@@ -196,6 +214,9 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
     }
     const list = (r.data as SeaRow[]).map((x) => ({ ...x, value: x.value == null ? null : Number(x.value) }));
     setRows(new Map(list.map((x) => [x.item_key, x] as [string, SeaRow])));
+    // jumlah foto bukti per item (hanya baris, tanpa tautan foto); bila tabelnya belum ada, pelacak tetap jalan tanpa foto
+    const ph = await supabase.from('nb_evidence_photos').select('ref,phase').eq('project_id', projectId).like('ref', 'seatrial:%');
+    setPhotoMap(ph.error ? null : groupEvidence((ph.data ?? []) as { ref: string; phase: PhotoPhase }[]));
     setLoaded(true);
   }, [projectId]);
 
@@ -259,9 +280,9 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   /** Tandai N/A semua item yang BELUM diisi dalam satu grup, dengan satu alasan yang dicatat di tiap item. */
   const bulkNa = async (groupKey: string, groupTitle: string) => {
     if (!supabase || bulkBusy) return;
-    const targets = sum.items.filter((r) => r.item.group === groupKey && r.status === 'belum');
+    const targets = seaNaTargets(sum.items, groupKey);
     if (targets.length === 0) return;
-    const wajib = targets.filter((r) => isMandatory(r.item)).length;
+    const wajib = countMandatory(targets, isMandatory);
     const raw = await prompt({
       title: 'Tandai N/A satu grup',
       message: `${targets.length} item yang belum diisi di "${groupTitle}" akan ditandai N/A${wajib > 0 ? ` (${wajib} di antaranya item wajib Class/prosedur)` : ''}. Tulis alasannya; dicatat di tiap item:`,
@@ -269,23 +290,17 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
       confirmText: 'Tandai N/A',
     });
     if (raw === null) return;
-    const reason = raw.trim();
-    if (reason === '') {
+    const reason = normalizeReason(raw);
+    if (reason === null) {
       setErr('Alasan wajib diisi untuk menandai N/A sekaligus.');
       return;
     }
     setBulkBusy(true);
     setErr('');
-    let ok = 0;
-    for (const t of targets) {
+    let conflict = false;
+    const res = await saveUntilFailure(targets, async (t) => {
       const prev = rows.get(t.item.key);
-      const next: SeaRow = {
-        item_key: t.item.key,
-        status: 'tidak_ada',
-        done_date: null,
-        value: prev?.value ?? null,
-        note: prev?.note ? `${prev.note}; ${reason}` : reason,
-      };
+      const next = seaNaRow(t.item, prev, reason);
       const ver = !versioned.current ? undefined : prev ? prev.version : null;
       const r = await saveKeyedRow(supabase as unknown as KeyedClient, 'nb_seatrial_status', projectId, t.item.key, ver, {
         status: next.status,
@@ -295,13 +310,15 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
         updated_at: new Date().toISOString(),
       });
       if (r.status !== 'ok') {
-        if (r.status === 'conflict') await load();
-        setErr(`Berhenti setelah ${ok} dari ${targets.length} item. ${r.message}`);
-        setBulkBusy(false);
-        return;
+        conflict = r.status === 'conflict';
+        return r.message;
       }
-      ok += 1;
       setRows((m) => new Map(m).set(t.item.key, { ...next, version: r.version }));
+      return null;
+    });
+    if (res.stoppedAt) {
+      if (conflict) await load();
+      setErr(stoppedText(res.done, res.total, 'item', res.message));
     }
     setBulkBusy(false);
   };
@@ -431,6 +448,9 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
                         key={r.item.key}
                         r={r}
                         busy={busyKey === r.item.key}
+                        projectId={projectId}
+                        photos={photoMap ? photoMap[evidenceRef('seatrial', r.item.key)] ?? [] : null}
+                        onPhotos={(list) => setPhotoMap((m) => ({ ...(m ?? {}), [evidenceRef('seatrial', r.item.key)]: list }))}
                         onStatus={(s) => setStatus(r.item.key, s)}
                         onDate={(iso) => save(r.item.key, { done_date: iso === '' ? null : iso })}
                         onValue={(v) => setValue(r.item.key, v)}

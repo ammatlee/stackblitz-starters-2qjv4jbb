@@ -34,6 +34,9 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - `lib/uploads.ts`, `lib/fileSniff.ts` — unggah lampiran/gambar; isi file diperiksa, bukan hanya ekstensinya.
 - `lib/newbuildingCertDocs.ts` — daftar dokumen sertifikasi Bangunan Baru (Interim dan Permanent, PKBB) dan penjaga tahap Sertifikasi; SQL-nya `sql/nb_doc_status.sql`. Tautan, revisi, penanggung jawab, dan target tanggal per dokumen memakai `sql/nb_doc_detail.sql` (opsional: tanpa SQL itu halaman Dokumen tetap berfungsi, fitur rincian tersembunyi).
 - `lib/newbuildingDocExport.ts` — ekspor CSV daftar dokumen sertifikasi.
+- `lib/newbuildingActions.ts`, `components/newbuilding/ActionList.tsx` — daftar "Perlu tindakan" di atas Tahapan (dokumen lewat target, uji tangki tidak lulus, angka sea trial di luar acuan, temuan Open, N/A wajib tanpa alasan). Hanya pengingat; fungsi murni, dites di `tests/newbuildingActions.test.ts`.
+- `lib/bulkActions.ts` — logika aksi massal (simpan bergelombang, berhenti di kegagalan pertama, pesan hasil, tandai N/A satu grup sea trial, structural test Tidak perlu). Dipakai Dokumen, Sea trial, dan Uji tangki; dites di `tests/bulkActions.test.ts`.
+- Foto bukti uji (Sea trial dan Uji tangki): komponen `FindingPhotos` dengan `store={EVIDENCE_STORE}`; SQL-nya `sql/nb_evidence_photos.sql` (opsional: tanpa SQL itu bagian foto bukti tersembunyi). Tabel ini dan `nb_seatrial_status` ikut cadangan dan pemulihan.
 - `components/` — UI; `components/classValidity/` untuk modul tab Class Validity.
 - `components/newbuilding/CollapsibleRow.tsx` — baris satu-baris untuk item selesai/N/A di pelacak Bangunan Baru (`useRowCollapse`, `CompactRow`, `CollapseButton`); `NbTabs.tsx` — bar pindah antar pelacak satu proyek. Tes tampilan awalnya di `tests/collapsibleRow.test.tsx` (render server, tanpa DOM).
 - `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.

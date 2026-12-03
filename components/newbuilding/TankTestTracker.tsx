@@ -23,6 +23,9 @@ import {
 import type { LeakMethod, StructStatus, TankTestRow, TestStatus } from '../../lib/newbuildingTankTests';
 import { findingCode, tankFindingDescription, tankFindingText } from '../../lib/newbuildingFindings';
 import { removePhotoFiles } from '../../lib/photoUpload';
+import { STRUCT_NONE_PATCH, saveUntilFailure, stoppedText, structPendingOf } from '../../lib/bulkActions';
+import { EVIDENCE_STORE, evidenceRef, groupEvidence } from '../../lib/newbuildingPhotos';
+import type { PhotoPhase } from '../../lib/newbuildingPhotos';
 import { updateWithVersion } from '../../lib/optimisticLock';
 import type { LockClient } from '../../lib/optimisticLock';
 import { TANK_SIDES, TANK_SIDE_LABEL, catalogGroups, countKind, duplicateTankIds, isOilCarrier, kindOfName, nextTankName, rowsNeedingSide, tankDisplayName } from '../../lib/newbuildingTankCatalog';
@@ -69,7 +72,7 @@ const TONE: Record<string, string> = {
   tidak_lulus: 'border-red-200 bg-red-50/50',
 };
 
-function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup, leakLink, structLink, onPatch, onDelete, onBadHead, onBadCount, onFinding }: { r: TankTestRow; expanded: boolean; onToggle: () => void; busy: boolean; hint: string | null; projectId: string; showSide: boolean; dup: boolean; leakLink: FindingLink | null; structLink: FindingLink | null; onPatch: (p: Patch) => void; onDelete: () => void; onBadHead: () => void; onBadCount: () => void; onFinding: (kind: 'leak' | 'struct') => void }) {
+function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup, leakLink, structLink, onPatch, onDelete, onBadHead, onBadCount, onFinding, evidence, onEvidence }: { evidence: Record<string, { phase: PhotoPhase }[]> | null; onEvidence: (ref: string, rows: { phase: PhotoPhase }[]) => void; r: TankTestRow; expanded: boolean; onToggle: () => void; busy: boolean; hint: string | null; projectId: string; showSide: boolean; dup: boolean; leakLink: FindingLink | null; structLink: FindingLink | null; onPatch: (p: Patch) => void; onDelete: () => void; onBadHead: () => void; onBadCount: () => void; onFinding: (kind: 'leak' | 'struct') => void }) {
   const leakDone = r.leak_status !== 'belum';
   const structDone = r.struct_status === 'lulus' || r.struct_status === 'tidak_lulus';
   const tone = r.leak_status === 'tidak_lulus' || r.struct_status === 'tidak_lulus' ? TONE.tidak_lulus : r.leak_status === 'lulus' && (r.struct_status === 'lulus' || r.struct_status === 'tidak_perlu') ? TONE.lulus : 'border-slate-200 bg-white';
@@ -149,6 +152,11 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
               </Chip>
             ))}
           </div>
+          {evidence && r.leak_status !== 'belum' && (
+            <div className="print:hidden">
+              <FindingPhotos projectId={projectId} findingId={evidenceRef('tank-leak', r.id)} defaultPhase="bukti" store={EVIDENCE_STORE} disabled={busy} known={evidence[evidenceRef('tank-leak', r.id)] ?? []} onChange={(list) => onEvidence(evidenceRef('tank-leak', r.id), list)} />
+            </div>
+          )}
           {r.leak_status === 'tidak_lulus' && (
             <label className="mt-2 block sm:w-1/2">
               <span className="mb-1 block text-xs font-semibold text-slate-600">Jumlah titik bocor (opsional)</span>
@@ -205,6 +213,11 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
               </Chip>
             ))}
           </div>
+          {evidence && structDone && (
+            <div className="print:hidden">
+              <FindingPhotos projectId={projectId} findingId={evidenceRef('tank-struct', r.id)} defaultPhase="bukti" store={EVIDENCE_STORE} disabled={busy} known={evidence[evidenceRef('tank-struct', r.id)] ?? []} onChange={(list) => onEvidence(evidenceRef('tank-struct', r.id), list)} />
+            </div>
+          )}
           {r.struct_status === 'tidak_lulus' && (
             <div className="mt-2">
               <span className="mb-1 block text-xs font-semibold text-slate-600">Yang ditemukan</span>
@@ -270,6 +283,8 @@ function TankItem({ r, expanded, onToggle, projectId, busy, hint, showSide, dup,
 export default function TankTestTracker({ projectId, projectName, vesselType, propelled, onBack }: { projectId: string; projectName: string; vesselType: string | null; propelled: boolean; onBack: () => void }) {
   const { confirm } = useDialog();
   const [links, setLinks] = useState<FindingLink[]>([]);
+  // jumlah foto bukti per rujukan (tank-leak:<id> / tank-struct:<id>); null = tabel nb_evidence_photos belum ada (foto disembunyikan)
+  const [evidence, setEvidence] = useState<Record<string, { phase: PhotoPhase }[]> | null>(null);
   const [rows, setRows] = useState<TankTestRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
@@ -307,6 +322,8 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
     const fl = await supabase.from('nb_findings').select(LINK_COLS).eq('project_id', projectId).not('source_tank_id', 'is', null).order('created_at', { ascending: true });
     if (fl.error) setErr(fl.error.message + ' (sudah menjalankan SQL langkah 1: kolom source_tank_id di nb_findings?)');
     else setLinks((fl.data ?? []) as FindingLink[]);
+    const ev = await supabase.from('nb_evidence_photos').select('ref,phase').eq('project_id', projectId).like('ref', 'tank-%');
+    setEvidence(ev.error ? null : groupEvidence((ev.data ?? []) as { ref: string; phase: PhotoPhase }[]));
     setLoaded(true);
   }, [projectId]);
 
@@ -333,7 +350,7 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
   );
   const visible = shown.slice(0, limit);
   // kompartemen yang tampil dan structural test-nya masih Belum
-  const structPending = useMemo(() => shown.filter((r) => r.struct_status === 'belum'), [shown]);
+  const structPending = useMemo(() => structPendingOf(shown), [shown]);
   const [bulkBusy, setBulkBusy] = useState(false);
 
   /** Tandai structural test "Tidak perlu" untuk semua kompartemen yang sedang tampil dan masih Belum (pakai filter/pencarian untuk memilih). */
@@ -348,18 +365,14 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
     if (!okc) return;
     setBulkBusy(true);
     setInfo('');
-    let n = 0;
-    for (const r of list) {
-      const done = await patch(r.id, { struct_status: 'tidak_perlu', struct_date: null, struct_head: null, struct_leak: false, struct_deform: false });
-      if (!done) {
-        setErr((e) => `Berhenti setelah ${n} dari ${list.length} kompartemen. ${e}`);
-        setBulkBusy(false);
-        return;
-      }
-      n += 1;
-    }
+    // patch() sudah menulis pesan galatnya sendiri (setErr); yang dikembalikan ke sini hanya berhasil atau tidak
+    const res = await saveUntilFailure<TankTestRow>(list, async (r) => ((await patch(r.id, STRUCT_NONE_PATCH)) ? null : ''));
     setBulkBusy(false);
-    setInfo(`${n} kompartemen ditandai Structural test: Tidak perlu.`);
+    if (res.stoppedAt) {
+      setErr((e) => stoppedText(res.done, res.total, 'kompartemen', e));
+      return;
+    }
+    setInfo(`${res.done} kompartemen ditandai Structural test: Tidak perlu.`);
   };
 
   // ganti filter atau pencarian: mulai lagi dari halaman pertama
@@ -531,12 +544,25 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
     if (!(await confirm({ title: 'Hapus dari daftar uji?', message: `Hapus "${tankDisplayName(row.name, row.side)}" dari daftar uji?`, confirmText: 'Hapus', tone: 'danger' }))) return;
     setBusyId(row.id);
     setErr('');
+    // foto bukti tidak punya kunci asing ke uji tangki (rujukannya teks): catat jalurnya, hapus barisnya bersama tangki, lalu berkasnya
+    const refs = [evidenceRef('tank-leak', row.id), evidenceRef('tank-struct', row.id)];
+    const ep = evidence ? await supabase.from('nb_evidence_photos').select('path').eq('project_id', projectId).in('ref', refs) : null;
     const r = await supabase.from('nb_tank_tests').delete().eq('id', row.id);
-    setBusyId('');
     if (r.error) {
+      setBusyId('');
       setErr(r.error.message);
       return;
     }
+    if (evidence) {
+      const d = await supabase.from('nb_evidence_photos').delete().eq('project_id', projectId).in('ref', refs);
+      if (!d.error && ep && !ep.error) await removePhotoFiles(((ep.data ?? []) as { path: string }[]).map((x) => x.path));
+      setEvidence((m) => {
+        const n = { ...(m ?? {}) };
+        refs.forEach((k) => delete n[k]);
+        return n;
+      });
+    }
+    setBusyId('');
     setRows((l) => l.filter((x) => x.id !== row.id));
   };
 
@@ -652,7 +678,7 @@ export default function TankTestTracker({ projectId, projectName, vesselType, pr
           )}
           <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
             {visible.map((r) => (
-            <TankItem key={r.id} expanded={openId === r.id} onToggle={() => setOpenId((id) => (id === r.id ? null : r.id))} r={r} busy={busyId === r.id} hint={kindOfName(r.name)?.hint ?? null} showSide={sideIds.has(r.id)} dup={dupIds.has(r.id)} projectId={projectId} leakLink={openLink(r.id, 'leak')} structLink={openLink(r.id, 'struct')} onPatch={(p) => patchTank(r, p)} onDelete={() => remove(r)} onBadHead={() => setErr('Tinggi uji harus berupa angka dalam meter, mis. 2,4.')} onBadCount={() => setErr('Jumlah titik bocor harus bilangan bulat 0 sampai 999.')} onFinding={(k) => ensureFinding(r, k)} />
+            <TankItem key={r.id} expanded={openId === r.id} onToggle={() => setOpenId((id) => (id === r.id ? null : r.id))} r={r} busy={busyId === r.id} hint={kindOfName(r.name)?.hint ?? null} showSide={sideIds.has(r.id)} dup={dupIds.has(r.id)} projectId={projectId} leakLink={openLink(r.id, 'leak')} structLink={openLink(r.id, 'struct')} onPatch={(p) => patchTank(r, p)} onDelete={() => remove(r)} onBadHead={() => setErr('Tinggi uji harus berupa angka dalam meter, mis. 2,4.')} onBadCount={() => setErr('Jumlah titik bocor harus bilangan bulat 0 sampai 999.')} onFinding={(k) => ensureFinding(r, k)} evidence={evidence} onEvidence={(ref, list) => setEvidence((m) => ({ ...(m ?? {}), [ref]: list }))} />
             ))}
           </ul>
           {shown.length > visible.length && (

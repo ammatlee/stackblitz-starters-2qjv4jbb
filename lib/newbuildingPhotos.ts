@@ -3,8 +3,8 @@
 
    import { findingCode } from './newbuildingFindings';
 
-   /** temuan = kondisi saat ditemukan; perbaikan = setelah diperbaiki. */
-   export type PhotoPhase = 'temuan' | 'perbaikan';
+   /** temuan = kondisi saat ditemukan; perbaikan = setelah diperbaiki; bukti = foto bukti pelaksanaan uji (Sea trial, Uji tangki). */
+   export type PhotoPhase = 'temuan' | 'perbaikan' | 'bukti';
    
    export type FindingPhoto = {
      id: string;
@@ -19,8 +19,10 @@
    
    export const PHOTO_BUCKET = 'newbuilding-photos';
    export const PHOTO_PHASES: PhotoPhase[] = ['temuan', 'perbaikan'];
-   export const PHOTO_PHASE_LABEL: Record<PhotoPhase, string> = { temuan: 'Kondisi temuan', perbaikan: 'Setelah perbaikan' };
-   export const PHOTO_PHASE_SHORT: Record<PhotoPhase, string> = { temuan: 'Temuan', perbaikan: 'Perbaikan' };
+   /** Fase tunggal foto bukti uji. */
+   export const EVIDENCE_PHASES: PhotoPhase[] = ['bukti'];
+   export const PHOTO_PHASE_LABEL: Record<PhotoPhase, string> = { temuan: 'Kondisi temuan', perbaikan: 'Setelah perbaikan', bukti: 'Bukti uji' };
+   export const PHOTO_PHASE_SHORT: Record<PhotoPhase, string> = { temuan: 'Temuan', perbaikan: 'Perbaikan', bukti: 'Bukti' };
    
    /** Batas ukuran hasil akhir (setelah dikecilkan) dan jenis file yang diterima. */
    export const PHOTO_MAX_MB = 5;
@@ -74,9 +76,33 @@
    /** Ringkasan singkat, mis. "3 foto (2 temuan, 1 perbaikan)". Kosong bila tidak ada foto. */
    export function photoSummary(rows: { phase: PhotoPhase }[]): string {
      if (rows.length === 0) return '';
+     // foto bukti uji tidak dibagi per fase
+     if (rows.every((r) => r.phase === 'bukti')) return `${rows.length} foto`;
      const parts = PHOTO_PHASES.map((p) => ({ p, n: rows.filter((r) => r.phase === p).length }))
        .filter((x) => x.n > 0)
        .map((x) => `${x.n} ${PHOTO_PHASE_SHORT[x.p].toLowerCase()}`);
      return `${rows.length} foto (${parts.join(', ')})`;
    }
    
+   /* ---------- foto bukti uji (Sea trial dan Uji tangki) ---------- */
+
+   /** Tempat foto disimpan: foto temuan (bawaan) atau foto bukti uji. keyCol = kolom yang menunjuk ke induk fotonya. */
+   export type PhotoStore = { table: string; keyCol: string; phases: PhotoPhase[]; title: string; removeHint: string };
+
+   export const FINDING_STORE: PhotoStore = { table: 'nb_finding_photos', keyCol: 'finding_id', phases: PHOTO_PHASES, title: 'Foto dokumentasi', removeHint: 'Foto dihapus dari temuan dan dari penyimpanan.' };
+   export const EVIDENCE_STORE: PhotoStore = { table: 'nb_evidence_photos', keyCol: 'ref', phases: EVIDENCE_PHASES, title: 'Foto bukti', removeHint: 'Foto dihapus dari catatan uji dan dari penyimpanan.' };
+
+   export type EvidenceKind = 'seatrial' | 'tank-leak' | 'tank-struct';
+
+   /** Rujukan induk foto bukti: "seatrial:anchor", "tank-leak:<id tangki>". Dipakai sebagai nilai kolom ref. */
+   export const evidenceRef = (kind: EvidenceKind, key: string): string => `${kind}:${key}`;
+
+   /** Bagian rujukan yang aman dipakai sebagai nama folder di Storage (huruf, angka, garis). */
+   export const evidenceFolder = (ref: string): string => ref.replace(/[^A-Za-z0-9_-]/g, '-');
+
+   /** Kelompokkan baris foto bukti (ref, phase) menjadi peta per rujukan. */
+   export function groupEvidence(rows: { ref: string; phase: PhotoPhase }[]): Record<string, { phase: PhotoPhase }[]> {
+     const out: Record<string, { phase: PhotoPhase }[]> = {};
+     for (const r of rows) (out[r.ref] ??= []).push({ phase: r.phase });
+     return out;
+   }

@@ -45,6 +45,10 @@ const backup = () =>
           { project_id: 'p3', item_key: 'x.a', status: 'selesai' }, // proyeknya tidak ada di mana pun
           { project_id: 'p9', item_key: 'x.a', status: 'selesai' }, // sudah ada di server
         ],
+        nb_seatrial_status: [
+          { project_id: 'p1', item_key: 'anchor', status: 'selesai' },
+          { project_id: 'p3', item_key: 'anchor', status: 'selesai' }, // proyeknya tidak ada di mana pun
+        ],
         nb_tank_tests: [{ id: 't1', project_id: 'p1' }],
         nb_findings: [
           { id: 'f1', project_id: 'p1', source_tank_id: 't1' },
@@ -56,13 +60,17 @@ const backup = () =>
           { id: 'ph2', project_id: 'p1', finding_id: 'f2' },
           { id: 'ph3', project_id: 'p1', finding_id: 'f3' },
         ],
+        nb_evidence_photos: [
+          { id: 'ev1', project_id: 'p1', ref: 'seatrial:anchor' },
+          { id: 'ev2', project_id: 'p3', ref: 'seatrial:anchor' }, // proyeknya tidak ada di mana pun
+        ],
       },
     }),
   );
 
 beforeEach(() => {
   h.failIds.clear();
-  for (const t of ['nb_projects', 'nb_stage_status', 'nb_drawing_status', 'nb_material_status', 'nb_doc_status', 'nb_tank_tests', 'nb_findings', 'nb_finding_photos']) h.db[t] = [];
+  for (const t of ['nb_projects', 'nb_stage_status', 'nb_drawing_status', 'nb_material_status', 'nb_doc_status', 'nb_seatrial_status', 'nb_tank_tests', 'nb_findings', 'nb_finding_photos', 'nb_evidence_photos']) h.db[t] = [];
   h.db.nb_projects = [{ id: 'p9', owner: ME }];
   h.db.nb_stage_status = [{ project_id: 'p9', item_key: 'x.a', status: 'belum' }];
 });
@@ -96,6 +104,11 @@ describe('runRestoreNb — urutan induk ke anak', () => {
     expect(r.orphan.nb_findings).toBe(1); // f2
     expect(r.added.nb_finding_photos).toBe(2); // ph1 dan ph3
     expect(r.orphan.nb_finding_photos).toBe(1); // ph2 (temuan f2 dilewati)
+    // status sea trial dikenali dari pasangan (project_id, item_key); foto bukti dari id
+    expect(r.added.nb_seatrial_status).toBe(1);
+    expect(r.orphan.nb_seatrial_status).toBe(1); // proyek p3
+    expect(r.added.nb_evidence_photos).toBe(1);
+    expect(r.orphan.nb_evidence_photos).toBe(1); // proyek p3
     expect(r.failed).toEqual([]);
   });
 

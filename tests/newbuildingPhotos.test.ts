@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHOTO_BUCKET, PHOTO_CAPTION_MAX, checkPhotoFile, normalizeCaption, photoCode, photoPath, photoSummary, photoTitle, sortPhotos, thumbPath } from '../lib/newbuildingPhotos';
+import { EVIDENCE_STORE, FINDING_STORE, PHOTO_BUCKET, PHOTO_CAPTION_MAX, checkPhotoFile, evidenceFolder, evidenceRef, groupEvidence, normalizeCaption, photoCode, photoPath, photoSummary, photoTitle, sortPhotos, thumbPath } from '../lib/newbuildingPhotos';
 
 describe('Foto temuan', () => {
   it('kode foto dan rujukan lengkap', () => {
@@ -50,5 +50,41 @@ describe('Foto temuan', () => {
     expect(photoSummary([{ phase: 'temuan' }])).toBe('1 foto (1 temuan)');
     expect(photoSummary([{ phase: 'temuan' }, { phase: 'perbaikan' }, { phase: 'temuan' }])).toBe('3 foto (2 temuan, 1 perbaikan)');
     expect(photoSummary([{ phase: 'perbaikan' }])).toBe('1 foto (1 perbaikan)');
+  });
+});
+
+describe('Foto bukti uji (Sea trial dan Uji tangki)', () => {
+  it('rujukan induk: jenis lalu kunci; folder Storage hanya berisi huruf, angka, garis', () => {
+    expect(evidenceRef('seatrial', 'anchor')).toBe('seatrial:anchor');
+    expect(evidenceRef('tank-leak', 'a1b2')).toBe('tank-leak:a1b2');
+    expect(evidenceFolder('seatrial:anchor')).toBe('seatrial-anchor');
+    expect(evidenceFolder('tank-struct:3f2c-aa')).toBe('tank-struct-3f2c-aa');
+    // id temuan (uuid) tidak berubah, jadi jalur foto temuan yang lama tetap sama
+    expect(evidenceFolder('3f2c8a10-1b2c-4d5e-8f90-123456789abc')).toBe('3f2c8a10-1b2c-4d5e-8f90-123456789abc');
+    expect(photoPath('u1', 'p1', evidenceFolder('seatrial:anchor'), 'x')).toBe('u1/p1/seatrial-anchor/x.jpg');
+  });
+
+  it('ringkasan foto bukti tanpa pembagian fase', () => {
+    expect(photoSummary([{ phase: 'bukti' }])).toBe('1 foto');
+    expect(photoSummary([{ phase: 'bukti' }, { phase: 'bukti' }, { phase: 'bukti' }])).toBe('3 foto');
+  });
+
+  it('foto bukti hanya satu fase; foto temuan tetap dua', () => {
+    expect(EVIDENCE_STORE.phases).toEqual(['bukti']);
+    expect(EVIDENCE_STORE.table).toBe('nb_evidence_photos');
+    expect(FINDING_STORE.phases).toEqual(['temuan', 'perbaikan']);
+    expect(FINDING_STORE.table).toBe('nb_finding_photos');
+    expect(FINDING_STORE.keyCol).toBe('finding_id');
+  });
+
+  it('mengelompokkan baris per rujukan', () => {
+    const m = groupEvidence([
+      { ref: 'seatrial:anchor', phase: 'bukti' },
+      { ref: 'tank-leak:t1', phase: 'bukti' },
+      { ref: 'seatrial:anchor', phase: 'bukti' },
+    ]);
+    expect(m['seatrial:anchor']).toHaveLength(2);
+    expect(m['tank-leak:t1']).toHaveLength(1);
+    expect(m['seatrial:none']).toBeUndefined();
   });
 });

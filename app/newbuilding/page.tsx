@@ -378,12 +378,15 @@ function Inner() {
       setErr(pp.error.message);
       return;
     }
+    // foto bukti uji (Sea trial dan Uji tangki); bila tabelnya belum dibuat, dilewati
+    const ep = await fetchAllRows((a, b) => supabase!.from('nb_evidence_photos').select('path').eq('project_id', p.id).order('path').range(a, b));
+    const evidencePaths = ep.error ? [] : (ep.data as { path: string }[]).map((x) => x.path);
     const r = await supabase.from('nb_projects').delete().eq('id', p.id);
     if (r.error) {
       setErr(r.error.message);
       return;
     }
-    await removePhotoFiles((pp.data as { path: string }[]).map((x) => x.path));
+    await removePhotoFiles([...(pp.data as { path: string }[]).map((x) => x.path), ...evidencePaths]);
     await load();
   };
 

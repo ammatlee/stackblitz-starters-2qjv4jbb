@@ -11,6 +11,7 @@ import { saveKeyedRow, selectKeyed } from '../../lib/rowLock';
 import type { KeyedClient } from '../../lib/rowLock';
 import type { MatStatus } from '../../lib/materialTracker';
 import type { MatTipe } from '../../lib/materialRules';
+import { extraText, failedText, saveInWaves, summaryText } from '../../lib/bulkActions';
 import { DOC_DETAIL_COLS, DOC_STATUS_LABEL, FORM_GROUP_LABEL, PIHAK_SUGGEST, SECTION_ORDER, SECTION_TITLE, canDefer, daysBetween, defaultPhase, dueState, formGroupOf, isMissing, itemHint, missingListText, phaseItems, planBulk, planBulkMeta, safeLink, summarizeCert, visibleDocs } from '../../lib/newbuildingCertDocs';
 import type { CertCtx, DocRow, DocStatus, DocView, Phase, Prog, Resolved } from '../../lib/newbuildingCertDocs';
 import { BlurInput, INPUT } from './fields';
@@ -463,15 +464,11 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       changes.forEach((c) => n.add(c.item.key));
       return n;
     });
-    const failed: string[] = [];
-    for (let i = 0; i < changes.length; i += BULK_CHUNK) {
-      const part = changes.slice(i, i + BULK_CHUNK);
-      const res = await Promise.all(part.map((c) => save(c.item, c.patch, true)));
-      res.forEach((m, j) => {
-        if (m) failed.push(part[j].item.code ?? part[j].item.label);
-      });
-    }
-    return failed;
+    const res = await saveInWaves(changes, BULK_CHUNK, async (c) => {
+      const m = await save(c.item, c.patch, true);
+      return m === '' ? null : m;
+    });
+    return res.failed.map((f) => f.item.item.code ?? f.item.item.label);
   };
 
   /** Akhir aksi massal: laporkan yang gagal (dan muat ulang), atau bersihkan pilihan dan tampilkan ringkasan. */
@@ -479,7 +476,7 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     setBulkBusy(false);
     if (failed.length > 0) {
       await load(); // tampilkan data terbaru, lalu pesannya
-      setErr(`${failed.length} dari ${total} dokumen gagal disimpan (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ', dst.' : ''}). Tampilan dimuat ulang; ulangi untuk yang gagal.`);
+      setErr(failedText(failed, total));
       return;
     }
     setPicked(new Set());
@@ -497,8 +494,8 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     }
     setBulkBusy(true);
     const failed = await runSaves(plan.changes.map((c) => ({ item: c.item, patch: { status: c.status, recv_date: c.recv_date } })));
-    const extra = [plan.skipped > 0 ? `${plan.skipped} dilewati` : '', plan.unchanged > 0 ? `${plan.unchanged} sudah berstatus itu` : ''].filter(Boolean).join(', ');
-    await finishBulk(failed, plan.changes.length, `${plan.changes.length} dokumen diubah menjadi ${DOC_STATUS_LABEL[status]}${extra ? ` (${extra})` : ''}.`);
+    const extra = extraText([[plan.skipped, 'dilewati'], [plan.unchanged, 'sudah berstatus itu']]);
+    await finishBulk(failed, plan.changes.length, summaryText(`${plan.changes.length} dokumen diubah menjadi ${DOC_STATUS_LABEL[status]}`, extra));
   };
 
   /** Mengatur penanggung jawab atau target tanggal untuk yang dipilih (hanya dokumen yang masih kurang). */
@@ -513,8 +510,8 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     }
     setBulkBusy(true);
     const failed = await runSaves(plan.changes.map((r) => ({ item: r.item, patch })));
-    const extra = [plan.skipped > 0 ? `${plan.skipped} dilewati karena sudah Ada / N/A / otomatis` : '', plan.unchanged > 0 ? `${plan.unchanged} sudah sama` : ''].filter(Boolean).join(', ');
-    await finishBulk(failed, plan.changes.length, `${plan.changes.length} dokumen: ${label} diatur${extra ? ` (${extra})` : ''}.`);
+    const extra = extraText([[plan.skipped, 'dilewati karena sudah Ada / N/A / otomatis'], [plan.unchanged, 'sudah sama']]);
+    await finishBulk(failed, plan.changes.length, summaryText(`${plan.changes.length} dokumen: ${label} diatur`, extra));
   };
 
   const saveLink = (it: Resolved['item'], v: string) => {

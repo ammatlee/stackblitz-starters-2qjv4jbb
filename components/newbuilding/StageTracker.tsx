@@ -11,6 +11,9 @@ import type { MatTipe } from '../../lib/materialRules';
 import { STAGES, STAGE_STATUSES, STAGE_STATUS_LABEL, applicableItems, drawingGate, firstOpenStage, hiddenItemCount, isStageDone, overallProgress, stageItemKey, stageProgress } from '../../lib/newbuildingStages';
 import { criteriaFor, suggestRegime } from '../../lib/newbuildingCriteria';
 import CriteriaFold from './CriteriaFold';
+import ActionList from './ActionList';
+import { actionItems } from '../../lib/newbuildingActions';
+import type { NbView } from '../../lib/newbuildingRoute';
 import { summarizeTankTests, tankSummaryText } from '../../lib/newbuildingTankTests';
 import type { TankSummary } from '../../lib/newbuildingTankTests';
 import { drawingSummary } from '../../lib/newbuildingDrawings';
@@ -376,6 +379,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
   const [matRows, setMatRows] = useState<Map<string, { status: MatStatus }> | null>(null);
   // pelacak sea trial; null = tabelnya belum bisa dibaca
   const [seaRows, setSeaRows] = useState<Map<string, SeaRow> | null>(null);
+  // target tanggal dokumen per kunci butir; null = kolom due_date belum ada / tidak terbaca (SQL nb_doc_detail)
+  const [dueMap, setDueMap] = useState<Map<string, string | null> | null>(null);
 
   const ctx = useMemo(() => ({ tipe, propelled }), [tipe, propelled]);
   const regimeHint = useMemo(() => suggestRegime({ propelled, international, gt }), [propelled, international, gt]);
@@ -383,8 +388,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
   const load = useCallback(async () => {
     if (!supabase) return;
     setErr('');
-    // delapan bacaan berjalan bersamaan; hanya tahapan yang wajib, sisanya bersifat ringkasan
-    const [st, dr, pm, tt, fd, dc, mt, sea] = await Promise.all([
+    // sembilan bacaan berjalan bersamaan; hanya tahapan yang wajib, sisanya bersifat ringkasan
+    const [st, dr, pm, tt, fd, dc, mt, sea, du] = await Promise.all([
       selectKeyed(supabase as unknown as KeyedClient, 'nb_stage_status', 'item_key,status,done_date,note', projectId),
       supabase.from('nb_drawing_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_projects').select('fp_above60,drawing_col').eq('id', projectId).maybeSingle(),
@@ -393,6 +398,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
       supabase.from('nb_doc_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_material_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_seatrial_status').select('item_key,status,note,value').eq('project_id', projectId),
+      supabase.from('nb_doc_status').select('item_key,due_date').eq('project_id', projectId).not('due_date', 'is', null),
     ]);
     const { data, error } = st;
     versioned.current = st.versioned;
@@ -418,6 +424,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     setMatRows(mt.error ? null : new Map(((mt.data ?? []) as { item_key: string; status: MatStatus }[]).map((r) => [r.item_key, { status: r.status }] as [string, { status: MatStatus }])));
     // pelacak sea trial: bila tabelnya belum ada, item Sea trial tetap bisa diubah (hanya pengingat)
     setSeaRows(sea.error ? null : new Map(((sea.data ?? []) as SeaRow[]).map((r) => [r.item_key, { ...r, value: r.value == null ? null : Number(r.value) }] as [string, SeaRow])));
+    // target dokumen: bila kolomnya belum ada, daftar "Perlu tindakan" tampil tanpa butir target
+    setDueMap(du.error ? null : new Map(((du.data ?? []) as { item_key: string; due_date: string | null }[]).map((r) => [r.item_key, r.due_date] as [string, string | null])));
     if (!pm.error && pm.data) {
       const m = pm.data as { fp_above60: boolean | null; drawing_col: string | null };
       setFp(m.fp_above60);
@@ -438,6 +446,17 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     [docRows, matRows, rows, vesselType, propelled, loadLine, tipe],
   );
   const seaSum = useMemo(() => (seaRows ? summarizeSeaTrial(seaRows) : null), [seaRows]);
+  // N/A wajib tanpa alasan dan angka di luar acuan hanya berarti untuk kapal berpenggerak
+  const actions = useMemo(
+    () => actionItems({ cert: certSum, due: dueMap, findings: findSum, tank: tankSum, sea: propelled ? seaSum : null, today: todayIso() }),
+    [certSum, dueMap, findSum, tankSum, seaSum, propelled],
+  );
+  const openView = (v: NbView) => {
+    if (v === 'docs') onOpenDocs();
+    else if (v === 'finding') onOpenFindings();
+    else if (v === 'tank') onOpenTankTests();
+    else if (v === 'seatrial') onOpenSeaTrial();
+  };
   const finalStatus = rows.get('certificate.final')?.status;
   const finalDone = finalStatus === 'selesai' || finalStatus === 'tidak_ada';
   /** Penjaga item: gambar masih Open, temuan masih Open, atau dokumen sertifikasi kurang. null = item boleh diselesaikan. */
@@ -512,6 +531,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
         <span>{total.pct}%</span>
       </div>
       {hidden > 0 && <p className="mt-2 text-xs text-slate-500">{hidden} item tidak berlaku untuk kapal ini dan disembunyikan.</p>}
+      {loaded && <ActionList items={actions} onGo={openView} />}
 
       {!loaded ? (
         <p className="mt-4 text-sm text-slate-500">Memuat…</p>
