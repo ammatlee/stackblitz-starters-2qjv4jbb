@@ -662,7 +662,7 @@ function BulletinInner() {
               {f.remind_on && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">Pengingat {dmy(f.remind_on)}</span>}
             </div>
             <h1 className="mt-3 text-xl font-extrabold tracking-tight">{f.title || <span className="text-slate-400">(judul belum diisi)</span>}</h1>
-            {f.summary && <Notice tone="success" className="mt-3">{f.summary}</Notice>}
+            {f.summary && <Notice tone="success" className="mt-3"><p className="text-xs font-bold uppercase tracking-wide">Ringkasan</p><p className="mt-0.5">{f.summary}</p></Notice>}
             <div className="mt-4">{f.body_html ? <RichView html={f.body_html} /> : <p className="text-sm text-slate-400">(isi masih kosong)</p>}</div>
             {f.attachments.length > 0 && (
               <ul className="mt-5 space-y-1.5">
@@ -823,28 +823,29 @@ function BulletinInner() {
           </div>
           <h1 className="mt-3 text-xl font-extrabold tracking-tight">{cur.title}</h1>
           <p className="mt-1 text-xs text-slate-500">Diperbarui {dmy(cur.updated_at)}</p>
-          {cur.summary && <Notice tone="success" className="mt-3">{cur.summary}</Notice>}
+          {cur.summary && <Notice tone="success" className="mt-3"><p className="text-xs font-bold uppercase tracking-wide">Ringkasan</p><p className="mt-0.5">{cur.summary}</p></Notice>}
           {cur.status === 'rejected' && cur.review_note && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">Alasan penolakan: {cur.review_note}</p>}
+          <div className="mt-4">{cur.body_html ? <RichView html={cur.body_html} /> : <Body text={cur.body} />}</div>
           {(cur.attachments ?? []).length > 0 && (
-            <div className="mt-4">
-              <p className="text-xs font-semibold text-slate-600">Dokumen lengkap</p>
-              <ul className="mt-2 space-y-1.5">
+            <section className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><span aria-hidden="true">📄</span> Materi lengkap</h2>
+              <p className="mt-1 text-xs text-slate-600">Versi lengkap dibuka di penampil dalam aplikasi, tanpa unduhan.</p>
+              <ul className="mt-3 space-y-2">
                 {(cur.attachments ?? []).map((a) => (
                   <li key={a.path}>
                     <button
                       type="button"
                       onClick={() => openAtt(a)}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm text-teal-800 hover:border-teal-500"
+                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-teal-200 bg-white px-3 py-2.5 text-left text-sm font-semibold text-teal-800 hover:border-teal-500"
                     >
-                      <span className="min-w-0 truncate">📖 {a.name}</span>
-                      <span className="shrink-0 text-xs text-slate-500">Baca · {fmtAttachmentMeta(a)}</span>
+                      <span className="min-w-0 truncate">{(cur.attachments ?? []).length === 1 ? 'Baca materi lengkap' : a.name}</span>
+                      <span className="shrink-0 text-xs font-normal text-slate-500">{fmtAttachmentMeta(a)}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
-          <div className="mt-4">{cur.body_html ? <RichView html={cur.body_html} /> : <Body text={cur.body} />}</div>
           {(cur.tags ?? []).length > 0 && (
             <p className="mt-4 text-xs text-slate-500">{cur.tags.map((t) => '#' + t).join('  ')}</p>
           )}

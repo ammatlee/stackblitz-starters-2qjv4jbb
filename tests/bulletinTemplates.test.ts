@@ -13,6 +13,12 @@ describe('template bulletin', () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
     TEMPLATES.forEach((t) => expect(['catatan', 'materi', 'pengingat', undefined]).toContain(t.kind));
   });
+  it('template Materi artikel: jenis materi, memuat dasar aturan dan poin yang dipelajari', () => {
+    const t = TEMPLATES.find((x) => x.id === 'artikel');
+    expect(t?.kind).toBe('materi');
+    expect(t?.text).toContain('Dasar aturan');
+    expect(t?.text).toContain('Yang akan Anda pelajari');
+  });
   it('penanda hilang setelah diisi', () => {
     expect(hasPlaceholder('Ringkasan sudah lengkap')).toBe(false);
     expect(hasPlaceholder('Isi [isi: poin 1] belum')).toBe(true);
