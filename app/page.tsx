@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useAuth } from '../components/AuthProvider';
 import FleetSummary from '../components/fleet/FleetSummary';
+import AttentionPanel from '../components/AttentionPanel';
 
 export default function Home() {
   const { user, configured, approved } = useAuth();
@@ -14,6 +15,7 @@ export default function Home() {
       <h1 className="mt-1 text-3xl font-extrabold text-slate-900">Pilih menu</h1>
 
       {configured && user && approved && <FleetSummary />}
+      {configured && user && approved && <AttentionPanel />}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link href="/fleet" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500">

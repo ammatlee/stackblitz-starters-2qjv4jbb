@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../components/AuthProvider';
 import { useDialog } from '../../components/DialogProvider';
@@ -14,12 +15,15 @@ export default function AdminPage() {
   const { confirm } = useDialog();
   const [rows, setRows] = useState<P[]>([]);
   const [msg, setMsg] = useState('');
+  const [bulletinPending, setBulletinPending] = useState(0);
 
   const load = useCallback(async () => {
     if (!supabase) return;
     const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
     if (error) setMsg('Gagal memuat: ' + error.message + ' (sudah menjalankan SQL persetujuan anggota?)');
     else setRows((data ?? []) as unknown as P[]);
+    const b = await supabase.from('bulletins').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    if (!b.error) setBulletinPending(b.count ?? 0);
   }, []);
 
   useEffect(() => {
@@ -55,6 +59,12 @@ export default function AdminPage() {
       <h1 className="text-2xl font-extrabold tracking-tight">Persetujuan anggota</h1>
       <p className="mt-1 text-sm text-slate-600">{pending > 0 ? `${pending} akun menunggu persetujuan.` : 'Tidak ada akun yang menunggu persetujuan.'}</p>
       {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}
+      {bulletinPending > 0 && (
+        <Link href="/bulletin?tab=pending" className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+          <span>{bulletinPending} entri Bulletin menunggu persetujuan</span>
+          <span aria-hidden="true" className="shrink-0 text-xs">Tinjau →</span>
+        </Link>
+      )}
       <ul className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
         {sorted.map((r) => (
           <li key={r.user_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">

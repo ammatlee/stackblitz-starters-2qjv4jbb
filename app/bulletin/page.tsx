@@ -229,6 +229,10 @@ function BulletinInner() {
   const resumeRef = useRef(false); // buka form dengan draft langsung dipulihkan
   const tokenRef = useRef(0);
   const nav = (url: string, replace = false) => (replace ? router.replace(url) : router.push(url));
+  const tabParam = params?.get('tab') ?? '';
+  useEffect(() => {
+    if (tabParam === 'pending' && isAdmin) setTab('pending'); // tautan dari beranda / halaman admin
+  }, [tabParam, isAdmin]);
 
   const load = useCallback(async () => {
     const sb = supabase;

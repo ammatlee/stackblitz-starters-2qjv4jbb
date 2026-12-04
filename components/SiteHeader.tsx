@@ -32,12 +32,15 @@ export default function SiteHeader() {
   const path = usePathname();
   const [pending, setPending] = useState(0);
 
-  // admin: tampilkan jumlah akun yang menunggu persetujuan
+  // admin: tampilkan jumlah akun dan entri Bulletin yang menunggu persetujuan
   useEffect(() => {
     (async () => {
       if (!supabase || !isAdmin) return setPending(0);
-      const { count } = await supabase.from('profiles').select('user_id', { count: 'exact', head: true }).eq('approved', false);
-      setPending(count ?? 0);
+      const [acc, bul] = await Promise.all([
+        supabase.from('profiles').select('user_id', { count: 'exact', head: true }).eq('approved', false),
+        supabase.from('bulletins').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      ]);
+      setPending((acc.count ?? 0) + (bul.count ?? 0));
     })();
   }, [isAdmin, path]);
 

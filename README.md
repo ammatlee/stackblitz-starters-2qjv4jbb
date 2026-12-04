@@ -39,6 +39,7 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - Foto bukti uji (Sea trial dan Uji tangki): komponen `FindingPhotos` dengan `store={EVIDENCE_STORE}`; SQL-nya `sql/nb_evidence_photos.sql` (opsional: tanpa SQL itu bagian foto bukti tersembunyi). Tabel ini dan `nb_seatrial_status` ikut cadangan dan pemulihan.
 - `components/` — UI; `components/classValidity/` untuk modul tab Class Validity.
 - `components/newbuilding/CollapsibleRow.tsx` — baris satu-baris untuk item selesai/N/A di pelacak Bangunan Baru (`useRowCollapse`, `CompactRow`, `CollapseButton`); `NbTabs.tsx` — bar pindah antar pelacak satu proyek. Tes tampilan awalnya di `tests/collapsibleRow.test.tsx` (render server, tanpa DOM).
+- `lib/attention.ts`, `components/AttentionPanel.tsx` — blok "Perlu perhatian" di beranda: pengingat Bulletin milik pengguna (7 hari ke depan atau terlewat), temuan Open Bangunan Baru (proyek aktif), dan antrean persetujuan untuk admin. Hanya pengingat; tidak tampil bila kosong. Sumber yang gagal dibaca ditulis sebagai catatan, bukan dihitung nol. Dites di `tests/attention.test.ts`.
 - `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.
 
 ## Prinsip yang dijaga
