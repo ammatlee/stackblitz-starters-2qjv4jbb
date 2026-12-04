@@ -1,44 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { loadPdfJs } from '../lib/pdfjs';
 
 // Penampil file di dalam web (tanpa unduhan): PDF dan gambar.
-// pdf.js dimuat dari CDN saat dibutuhkan, jadi tidak perlu memasang paket baru.
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-
-declare global {
-  interface Window {
-    pdfjsLib?: any;
-  }
-}
-
-let loader: Promise<any> | null = null;
-function loadPdfJs(): Promise<any> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('Hanya bisa dijalankan di peramban.'));
-  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  if (!loader) {
-    loader = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = PDFJS + 'pdf.min.js';
-      s.onload = () => {
-        const lib = window.pdfjsLib;
-        if (!lib) {
-          loader = null;
-          rej(new Error('Pustaka PDF gagal dimuat.'));
-          return;
-        }
-        lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
-        res(lib);
-      };
-      s.onerror = () => {
-        loader = null;
-        rej(new Error('Pustaka PDF gagal dimuat. Periksa koneksi internet.'));
-      };
-      document.head.appendChild(s);
-    });
-  }
-  return loader;
-}
+// pdf.js dimuat dari /pdfjs/ (salinan sendiri), dengan CDN sebagai cadangan; lihat lib/pdfjs.ts.
 
 // pola watermark (nama + waktu) yang berulang menutupi halaman
 function wmStyle(label: string): React.CSSProperties {

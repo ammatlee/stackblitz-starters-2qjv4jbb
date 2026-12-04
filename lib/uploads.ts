@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import { contentMatches } from './fileSniff';
+import { countPdfPages } from './pdfjs';
+import { fmtSize } from './attachmentMeta';
 
 export const BUCKET = 'bulletin-files';
 export const MAX_MB = 5;
@@ -7,7 +9,7 @@ export const MAX_MB = 5;
 export const PRIVATE_BUCKET = 'bulletin-private';
 
 // bucket kosong = lampiran lama di bucket publik (pakai url tersimpan); bucket terisi = bucket privat (url dibuat saat dibuka)
-export type Attachment = { name: string; path: string; url: string; size: number; type: string; bucket?: string };
+export type Attachment = { name: string; path: string; url: string; size: number; type: string; bucket?: string; pages?: number };
 
 const MIME_BY_EXT: Record<string, string> = {
   pdf: 'application/pdf',
@@ -92,7 +94,8 @@ export async function uploadAttachment(file: File): Promise<Attachment> {
   const path = uid + '/' + newId() + '/' + safe;
   const { error } = await supabase!.storage.from(PRIVATE_BUCKET).upload(path, blob, { contentType: finalType });
   if (error) throw new Error('Gagal mengunggah ' + file.name + ': ' + error.message + (/not found|bucket/i.test(error.message) ? ' (bucket privat belum dibuat di Supabase)' : ''));
-  return { name: finalName, path, url: '', size: blob.size, type: finalType, bucket: PRIVATE_BUCKET };
+  const pages = type === 'application/pdf' ? await countPdfPages(file) : undefined;
+  return { name: finalName, path, url: '', size: blob.size, type: finalType, bucket: PRIVATE_BUCKET, ...(pages ? { pages } : {}) };
 }
 
 // alamat untuk membuka lampiran: lampiran lama pakai url tersimpan, lampiran baru memakai tautan bertanda waktu (1 jam)
@@ -143,4 +146,4 @@ export function pathsInHtml(html: string | null | undefined): string[] {
   return out;
 }
 
-export const fmtSize = (n: number) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+export { fmtSize }; // dipindah ke attachmentMeta.ts agar bisa dites tanpa Supabase

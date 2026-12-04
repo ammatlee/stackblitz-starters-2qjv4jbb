@@ -12,7 +12,8 @@ import FileViewer from '../../components/FileViewer';
 import TagInput from '../../components/TagInput';
 import { legacyToHtml } from '../../lib/legacyBody';
 import { saveDraft, loadDraft, clearDraft, listDrafts, fmtDraftTime, type Draft } from '../../lib/draft';
-import { uploadAttachment, uploadImage, removeFiles, removeAttachments, attachmentUrl, pathsInHtml, fmtSize, MAX_MB, type Attachment } from '../../lib/uploads';
+import { uploadAttachment, uploadImage, removeFiles, removeAttachments, attachmentUrl, pathsInHtml, MAX_MB, type Attachment } from '../../lib/uploads';
+import { fmtAttachmentMeta } from '../../lib/attachmentMeta';
 
 import { Button, Chip, Notice } from '../../components/Controls';
 import { TEMPLATES, hasPlaceholder, stripImages, type BulletinTemplate } from '../../lib/bulletinTemplates';
@@ -483,6 +484,10 @@ function BulletinInner() {
       const ok = await confirm({ title: 'Template belum terisi semua', message: 'Masih ada bagian bertanda [isi: …] di entri ini. Tetap simpan?', confirmText: 'Tetap simpan', cancelText: 'Kembali mengedit' });
       if (!ok) return;
     }
+    if (f.kind === 'materi' && !f.summary.trim()) {
+      const ok = await confirm({ title: 'Ringkasan belum diisi', message: 'Materi tanpa ringkasan hanya menampilkan cuplikan isi di kartu. Tetap simpan?', confirmText: 'Tetap simpan', cancelText: 'Kembali mengedit' });
+      if (!ok) return;
+    }
     const finalCover = f.cover_url || firstOwnImg(f.body_html);
     setBusy(true);
     setMsg(null);
@@ -611,6 +616,8 @@ function BulletinInner() {
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
 
+  const viewerEl = viewing ? <FileViewer url={viewing.att.url} name={viewing.att.name} type={viewing.att.type} label={viewing.label} onClose={() => setViewing(null)} /> : null;
+
   if (!configured) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-600">Supabase belum dikonfigurasi.</main>;
   if (urlKey && applied !== urlKey && missing !== urlKey) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-500">Memuat…</main>;
 
@@ -660,7 +667,7 @@ function BulletinInner() {
             {f.attachments.length > 0 && (
               <ul className="mt-5 space-y-1.5">
                 {f.attachments.map((a) => (
-                  <li key={a.path} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-teal-800">📖 {a.name} <span className="text-xs text-slate-500">· {fmtSize(a.size)}</span></li>
+                  <li key={a.path} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-teal-800">📖 {a.name} <span className="text-xs text-slate-500">· {fmtAttachmentMeta(a)}</span></li>
                 ))}
               </ul>
             )}
@@ -697,12 +704,21 @@ function BulletinInner() {
             </div>
 
             <div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="b-summary" className="text-xs font-semibold text-slate-600">Ringkasan <span className="font-normal text-slate-400">· tampil di kartu daftar, maks. 300 huruf{f.kind === 'materi' ? ' · disarankan untuk Materi' : ''}</span></label>
+                <button type="button" onClick={() => setF((p) => ({ ...p, summary: autoSummary(p.body) }))} disabled={!f.body.trim()} className="text-xs font-semibold text-teal-700 disabled:opacity-40">Ambil dari paragraf pertama</button>
+              </div>
+              <textarea id="b-summary" className={inp + ' mt-1'} rows={3} maxLength={300} value={f.summary} onChange={set('summary')} placeholder="Poin penting saja. Kosongkan untuk memakai cuplikan isi secara otomatis." />
+              <p className="mt-0.5 text-right text-xs text-slate-400">{f.summary.length}/300</p>
+            </div>
+
+            <div>
               <p className="text-xs font-semibold text-slate-600">Lampiran (PDF atau gambar JPG/PNG/WEBP; maks. {MAX_MB} MB; hanya bisa dibaca di penampil)</p>
               {f.attachments.length > 0 && (
                 <ul className="mt-2 space-y-1.5">
                   {f.attachments.map((a) => (
                     <li key={a.path} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                      <span className="min-w-0 truncate">📎 {a.name} <span className="text-slate-400">({fmtSize(a.size)})</span></span>
+                      <span className="min-w-0 truncate">📎 {a.name} <span className="text-slate-400">({fmtAttachmentMeta(a)})</span></span>
                       <button type="button" onClick={() => dropAtt(a)} className="shrink-0 font-semibold text-red-700">Buang</button>
                     </li>
                   ))}
@@ -719,7 +735,6 @@ function BulletinInner() {
               <summary className="cursor-pointer text-sm font-semibold text-slate-700">
                 Detail: {KINDS.find((k) => k[0] === f.kind)?.[1]} · {f.category || 'tanpa kategori'}
                 {tagList.length > 0 && ` · ${tagList.length} tag`}
-                {f.summary ? ' · ada ringkasan' : ''}
                 {coverShown ? ' · ada sampul' : ''}
               </summary>
               <div className="mt-3 space-y-3">
@@ -730,13 +745,6 @@ function BulletinInner() {
                   <label className="block text-xs font-semibold text-slate-600">Kategori
                     <select className={inp + ' mt-1'} value={f.category} onChange={set('category')}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
                   </label>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="b-summary" className="text-xs font-semibold text-slate-600">Ringkasan (tampil di kartu, maks. 300 huruf)</label>
-                    <button type="button" onClick={() => setF((p) => ({ ...p, summary: autoSummary(p.body) }))} disabled={!f.body.trim()} className="text-xs font-semibold text-teal-700 disabled:opacity-40">Ambil dari paragraf pertama</button>
-                  </div>
-                  <textarea id="b-summary" className={inp + ' mt-1'} rows={3} maxLength={300} value={f.summary} onChange={set('summary')} placeholder="Poin penting saja. Kosongkan untuk memakai cuplikan isi secara otomatis." />
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-slate-600">Foto sampul <span className="font-normal text-slate-400">· kosongkan untuk memakai gambar pertama di isi</span></p>
@@ -798,7 +806,7 @@ function BulletinInner() {
   if (view === 'detail' && cur)
     return (
       <main className="mx-auto max-w-3xl px-4 py-6">
-        {viewing && <FileViewer url={viewing.att.url} name={viewing.att.name} type={viewing.att.type} label={viewing.label} onClose={() => setViewing(null)} />}
+        {viewerEl}
         <button onClick={() => nav('/bulletin')} className="text-sm font-semibold text-teal-700">← Kembali ke daftar</button>
         {msg && <p className={'mt-2 text-sm ' + (msg.k === 'err' ? 'text-red-700' : 'text-emerald-700')}>{msg.t}</p>}
         <article className="mt-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -817,9 +825,8 @@ function BulletinInner() {
           <p className="mt-1 text-xs text-slate-500">Diperbarui {dmy(cur.updated_at)}</p>
           {cur.summary && <Notice tone="success" className="mt-3">{cur.summary}</Notice>}
           {cur.status === 'rejected' && cur.review_note && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">Alasan penolakan: {cur.review_note}</p>}
-          <div className="mt-4">{cur.body_html ? <RichView html={cur.body_html} /> : <Body text={cur.body} />}</div>
           {(cur.attachments ?? []).length > 0 && (
-            <div className="mt-5">
+            <div className="mt-4">
               <p className="text-xs font-semibold text-slate-600">Dokumen lengkap</p>
               <ul className="mt-2 space-y-1.5">
                 {(cur.attachments ?? []).map((a) => (
@@ -830,13 +837,14 @@ function BulletinInner() {
                       className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm text-teal-800 hover:border-teal-500"
                     >
                       <span className="min-w-0 truncate">📖 {a.name}</span>
-                      <span className="shrink-0 text-xs text-slate-500">Baca · {fmtSize(a.size)}</span>
+                      <span className="shrink-0 text-xs text-slate-500">Baca · {fmtAttachmentMeta(a)}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             </div>
           )}
+          <div className="mt-4">{cur.body_html ? <RichView html={cur.body_html} /> : <Body text={cur.body} />}</div>
           {(cur.tags ?? []).length > 0 && (
             <p className="mt-4 text-xs text-slate-500">{cur.tags.map((t) => '#' + t).join('  ')}</p>
           )}
@@ -865,6 +873,7 @@ function BulletinInner() {
   /* ---------------- tampilan daftar ---------------- */
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
+      {viewerEl}
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Bulletin</h1>
         {canWrite && <Button onClick={openNew} variant="primary">+ Tulis baru</Button>}
@@ -926,8 +935,8 @@ function BulletinInner() {
       ) : (
         <ul className="mt-4 space-y-3">
           {shown.map((e) => (
-            <li key={e.id}>
-              <button onClick={() => openDetail(e)} className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm hover:border-teal-500">
+            <li key={e.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-teal-500">
+              <button onClick={() => openDetail(e)} className="block w-full text-left">
                 {e.cover_url && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={e.cover_url} alt="" loading="lazy" className="h-44 w-full object-cover" />
@@ -942,12 +951,21 @@ function BulletinInner() {
                   </div>
                   <p className="mt-2 text-base font-bold text-slate-900">{e.title}</p>
                   <p className="mt-1 line-clamp-3 text-xs text-slate-600">{e.summary || e.body.replace(/[#*•·▪◦‣●○]/g, '').replace(/\s+/g, ' ').slice(0, 200)}</p>
-                  <p className="mt-2 text-xs text-slate-600">
-                    {dmy(e.updated_at)}
-                    {(e.attachments ?? []).length > 0 && <span className="ml-2 font-semibold text-teal-700">📖 Dokumen lengkap</span>}
-                  </p>
+                  <p className="mt-2 text-xs text-slate-600">{dmy(e.updated_at)}</p>
                 </div>
               </button>
+              {(e.attachments ?? []).length > 0 && (
+                <div className="border-t border-slate-100 px-4 py-2">
+                  <button
+                    type="button"
+                    onClick={() => ((e.attachments ?? []).length === 1 ? openAtt((e.attachments ?? [])[0]) : openDetail(e))}
+                    className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold text-teal-800"
+                  >
+                    <span className="min-w-0 truncate">📖 {(e.attachments ?? []).length === 1 ? 'Baca dokumen lengkap' : 'Dokumen lengkap · ' + (e.attachments ?? []).length + ' file'}</span>
+                    <span className="shrink-0 text-xs font-normal text-slate-500">{(e.attachments ?? []).length === 1 ? fmtAttachmentMeta((e.attachments ?? [])[0]) : 'Lihat daftar'}</span>
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

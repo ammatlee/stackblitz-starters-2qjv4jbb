@@ -9,6 +9,7 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "pdfjs:fetch": "node scripts/fetch-pdfjs.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.typecheck.json"
   },
   "dependencies": {
