@@ -53,7 +53,6 @@ const FLAGS: [string, string][] = [
   ['kerja', 'Hari Kerja'],
   ['libur', 'Hari Libur'],
   ['luarjam', 'Diluar Jam Kerja'],
-  ['luardok', 'Luar Dok'],
 ];
 
 // jenis survei default dari lingkup survei yang dipilih (bisa diubah di kolom Jenis survei)

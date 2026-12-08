@@ -18,7 +18,8 @@ describe('buildVisitListHtml', () => {
     expect(h).toContain('DAFTAR KUNJUNGAN SURVEY');
     expect(h).toContain('size:A4 landscape');
     expect(h.match(/class="bx">✓/g)?.length).toBe(1);
-    expect(h.match(/class="bx"><\/span>/g)?.length).toBe(3);
+    expect(h.match(/class="bx"><\/span>/g)?.length).toBe(2);
+    expect(h).not.toContain('Luar Dok');
   });
 
   it('teks di-escape dan logo hanya muncul bila diberikan', () => {

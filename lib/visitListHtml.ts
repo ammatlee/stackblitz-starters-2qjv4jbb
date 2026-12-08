@@ -31,8 +31,9 @@ export function buildVisitListHtml(o: VisitHtmlInput): string {
   ];
   const metaRows = meta
     .map(([label, value], i) => {
-      const [fk, fl] = VISIT_FLAGS[i];
-      return `<tr><td>${esc(label)}</td><td>: ${esc(value)}</td><td>${esc(fl)}</td><td><span class="bx">${o.flags.includes(fk) ? VISIT_CHECK : ''}</span></td></tr>`;
+      const flag = VISIT_FLAGS[i]; // baris ke-4 (No. Laporan) tidak punya kotak pilihan
+      const box = flag ? `<span class="bx">${o.flags.includes(flag[0]) ? VISIT_CHECK : ''}</span>` : '';
+      return `<tr><td>${esc(label)}</td><td>: ${esc(value)}</td><td>${esc(flag ? flag[1] : '')}</td><td>${box}</td></tr>`;
     })
     .join('');
   const THEAD = '<thead><tr><th rowspan="2">No.</th><th rowspan="2">Hari/Tanggal</th><th colspan="2">Jam</th><th rowspan="2">Tempat</th><th rowspan="2">Jenis Survey</th><th rowspan="2">Item Pemeriksaan</th><th rowspan="2">Tanda Tangan<br>OS/Crew</th></tr><tr><th>Mulai</th><th>Selesai</th></tr></thead>';

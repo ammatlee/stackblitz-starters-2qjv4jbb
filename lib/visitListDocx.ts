@@ -1,6 +1,6 @@
 /**
  * Daftar Kunjungan Survey → file Word asli (.docx), mengikuti contoh formulir FQ.088-2014/Rev.0:
- * A4 landscape, logo BKI di kiri judul, kotak Hari Kerja / Hari Libur / Diluar Jam Kerja / Luar Dok,
+ * A4 landscape, logo BKI di kiri judul, kotak Hari Kerja / Hari Libur / Diluar Jam Kerja,
  * tabel 8 kolom (No., Hari/Tanggal, Jam Mulai-Selesai, Tempat, Jenis Survey, Item Pemeriksaan, Tanda Tangan OS/Crew)
  * dan kode formulir di bawah tabel. Library "docx" dimuat hanya saat tombol Unduh ditekan.
  */
@@ -13,7 +13,6 @@ export const VISIT_FLAGS: [string, string][] = [
   ['kerja', 'Hari Kerja'],
   ['libur', 'Hari Libur'],
   ['luarjam', 'Diluar Jam Kerja'],
-  ['luardok', 'Luar Dok'],
 ];
 
 /** Lebar kolom (twip; 1 pt = 20) tabel kunjungan: No., Hari/Tanggal, Mulai, Selesai, Tempat, Jenis Survey, Item Pemeriksaan, TTD. Jumlah 14850. Dipakai Word dan halaman cetak. */
@@ -253,14 +252,14 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
   const afterBox = () => new Paragraph({ spacing: { after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [run('', { size: 2 })] });
 
   const headRows = meta.map(([label, value], i) => {
-    const [fk, fl] = VISIT_FLAGS[i];
-    const checked = o.flags.includes(fk);
+    const flag = VISIT_FLAGS[i]; // baris ke-4 (No. Laporan) tidak punya kotak pilihan
+    const checked = !!flag && o.flags.includes(flag[0]);
     return new TableRow({
       children: [
         hCell(W_HEAD[0], [new Paragraph({ spacing: lineSp, children: [run(label, { size: 22 })] })]),
         hCell(W_HEAD[1], [new Paragraph({ spacing: lineSp, children: [run(': ' + value, { size: 22 })] })]),
-        hCell(W_HEAD[2], [new Paragraph({ spacing: lineSp, children: [run(fl, { size: 22 })] })]),
-        hCell(W_HEAD[3], [checkBox(checked), afterBox()], true),
+        hCell(W_HEAD[2], [new Paragraph({ spacing: lineSp, children: flag ? [run(flag[1], { size: 22 })] : [] })]),
+        hCell(W_HEAD[3], flag ? [checkBox(checked), afterBox()] : [new Paragraph({ spacing: lineSp, children: [] })], true),
       ],
     });
   });

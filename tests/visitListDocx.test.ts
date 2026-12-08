@@ -26,7 +26,7 @@ describe('visitListDocx', () => {
     expect(visitListFileName('KM. Dillah/Samudra VIII')).toBe('Daftar_Kunjungan_Survey_KM_Dillah_Samudra_VIII.docx');
     expect(visitListFileName('')).toBe('Daftar_Kunjungan_Survey_kapal.docx');
     expect(VISIT_FORM_CODE).toBe('FQ.088-2014/Rev.0');
-    expect(VISIT_FLAGS.map((f) => f[1])).toEqual(['Hari Kerja', 'Hari Libur', 'Diluar Jam Kerja', 'Luar Dok']);
+    expect(VISIT_FLAGS.map((f) => f[1])).toEqual(['Hari Kerja', 'Hari Libur', 'Diluar Jam Kerja']);
   });
 
   it('membuat berkas .docx (zip) tanpa logo maupun dengan logo kosong', async () => {
