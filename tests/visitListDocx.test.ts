@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VISIT_FLAGS, VISIT_FORM_CODE, sortVisits, visitDayDate, visitItems, visitListDocxBlob, visitListFileName } from '../lib/visitListDocx';
+import { VISIT_ABOVE_DOCX_TW, VISIT_FLAGS, VISIT_FORM_CODE, VISIT_ROW_MIN_TW, sortVisits, visitDayDate, visitFillTwips, visitItems, visitListDocxBlob, visitListFileName, visitRowTwips, visitWrapLines } from '../lib/visitListDocx';
 
 describe('visitListDocx', () => {
   it('hari/tanggal berformat HARI / dd.mm.yyyy', () => {
@@ -53,5 +53,28 @@ describe('visitDateLines', () => {
     const { visitDateLines } = await import('../lib/visitListDocx');
     expect(visitDateLines({ ds: '2026-12-02', de: '2026-12-02' })).toEqual(['RABU / 02.12.2026']);
     expect(visitDateLines({ ds: '2026-12-04', de: '2026-12-05' })).toEqual(['JUMAT / 04.12.2026', 's/d', 'SABTU / 05.12.2026']);
+  });
+});
+
+describe('tata letak halaman penuh', () => {
+  const v = (act: string, place = 'Manggis') => ({ ds: '2026-12-02', ts: '08:00', de: '2026-12-02', te: '10:00', place, act });
+
+  it('perkiraan baris: kata dibungkus sesuai lebar kolom, minimal satu baris', () => {
+    expect(visitWrapLines('', 3648)).toBe(1);
+    expect(visitWrapLines('- CEK PLAT', 3648)).toBe(1);
+    expect(visitWrapLines('- GENERAL CHECK OF HULL & LOAD LINE', 3648)).toBeGreaterThan(1);
+  });
+
+  it('tinggi baris kunjungan tidak pernah di bawah minimum dan naik bila item banyak', () => {
+    expect(visitRowTwips(v('Cek'), 'AS')).toBe(VISIT_ROW_MIN_TW);
+    expect(visitRowTwips(v('a\nb\nc\nd\ne\nf\ng\nh'), 'AS')).toBeGreaterThan(VISIT_ROW_MIN_TW);
+  });
+
+  it('baris pengisi menyusut saat kunjungan bertambah dan tidak pernah di bawah batas minimum', () => {
+    const few = visitFillTwips([v('Cek')], 'AS', VISIT_ABOVE_DOCX_TW);
+    const more = visitFillTwips([v('Cek'), v('Cek'), v('Cek')], 'AS', VISIT_ABOVE_DOCX_TW);
+    expect(few).toBeGreaterThan(more);
+    const many = Array.from({ length: 40 }, () => v('Cek\nCek\nCek'));
+    expect(visitFillTwips(many, 'AS', VISIT_ABOVE_DOCX_TW)).toBeGreaterThanOrEqual(120);
   });
 });

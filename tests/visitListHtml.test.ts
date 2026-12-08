@@ -26,4 +26,13 @@ describe('buildVisitListHtml', () => {
     expect(buildVisitListHtml(base)).not.toContain('class="lg"');
     expect(buildVisitListHtml({ ...base, logoUrl: 'https://x.test/logo-bki.png' })).toContain('<img class="lg" src="https://x.test/logo-bki.png"');
   });
+
+  it('tabel memenuhi halaman: tanpa garis pemisah antar kunjungan, ada baris pengisi dengan garis bawah', () => {
+    const two = { ...base, visits: [...base.visits, { ds: '2026-12-03', ts: '09:00', de: '2026-12-03', te: '12:00', place: 'Surabaya', act: 'Function test' }] };
+    const h = buildVisitListHtml(two);
+    expect(h).toContain('table.t tbody td{border-top:0;border-bottom:0}');
+    expect(h.match(/<tr class="fill"/g)?.length).toBe(1);
+    expect(h.match(/<tr style="height:/g)?.length).toBe(2);
+    expect(h.indexOf('class="fill"')).toBeGreaterThan(h.lastIndexOf('Function test'));
+  });
 });

@@ -1,14 +1,18 @@
 /**
  * Daftar Kunjungan Survey → halaman HTML siap cetak / simpan PDF (FQ.088-2014/Rev.0).
  * Tata letak dan ukuran kolom sama dengan berkas Word (lib/visitListDocx.ts): A4 landscape,
- * logo di kiri judul, kotak pilihan sejajar dengan identitas kapal, tabel 8 kolom dengan judul kolom diulang.
+ * logo di kiri judul, kotak pilihan sejajar dengan identitas kapal, tabel 8 kolom dengan judul kolom diulang,
+ * tanpa garis pemisah antar kunjungan, dan kolom memanjang penuh satu halaman seperti contoh formulir.
  */
-import { VISIT_CHECK, VISIT_COLS, VISIT_FLAGS, VISIT_FORM_CODE, VISIT_HEAD_COLS, VISIT_TABLE_W, hm, sortVisits, visitDateLines, visitItems } from './visitListDocx';
+import { VISIT_CHECK, VISIT_COLS, VISIT_FLAGS, VISIT_FORM_CODE, VISIT_HEAD_COLS, VISIT_TABLE_W, hm, sortVisits, visitDateLines, visitFillTwips, visitItems, visitRowTwips } from './visitListDocx';
 import type { VisitDocInput } from './visitListDocx';
 
 export type VisitHtmlInput = Omit<VisitDocInput, 'logo'> & { logoUrl?: string };
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Tinggi bagian atas halaman 1 pada halaman cetak (twip): judul, identitas kapal, judul kolom. */
+const ABOVE_HTML_TW = 3500;
+const pt = (tw: number) => (tw / 20).toFixed(1) + 'pt';
 const pct = (w: number) => ((w / VISIT_TABLE_W) * 100).toFixed(3) + '%';
 
 export function buildVisitListHtml(o: VisitHtmlInput): string {
@@ -16,9 +20,11 @@ export function buildVisitListHtml(o: VisitHtmlInput): string {
     .map((v, i) => {
       const tgl = visitDateLines(v).map(esc).join('<br>');
       const items = visitItems(v.act).map(esc).join('<br>');
-      return `<tr><td class="c">${i + 1}.</td><td>${tgl}</td><td class="c">${esc(hm(v.ts))}</td><td class="c">${esc(hm(v.te))}</td><td>${esc(v.place.toUpperCase())}</td><td>${esc(o.jenis)}</td><td>${items}</td><td></td></tr>`;
+      return `<tr style="height:${pt(visitRowTwips(v, o.jenis))}"><td class="c">${i + 1}.</td><td>${tgl}</td><td class="c">${esc(hm(v.ts))}</td><td class="c">${esc(hm(v.te))}</td><td>${esc(v.place.toUpperCase())}</td><td>${esc(o.jenis)}</td><td>${items}</td><td></td></tr>`;
     })
     .join('');
+  // Baris pengisi: kolom tetap memanjang sampai dasar halaman dan tabel ditutup garis bawah (seperti contoh formulir).
+  const fill = `<tr class="fill" style="height:${pt(visitFillTwips(o.visits, o.jenis, ABOVE_HTML_TW))}">${VISIT_COLS.map(() => '<td></td>').join('')}</tr>`;
   const meta: [string, string][] = [
     ['NAMA KAPAL', o.vessel.toUpperCase()],
     ['PEMILIK/PEMOHON', o.owner.toUpperCase()],
@@ -52,6 +58,9 @@ table.t th{text-align:center;font-weight:700;font-size:11pt;line-height:1.15}
 table.t td{font-size:10pt;line-height:1.15}
 table.t thead{display:table-header-group}
 table.t tr{page-break-inside:avoid}
+/* garis mendatar hanya di bawah judul kolom dan di dasar tabel; tidak ada garis pemisah antar kunjungan */
+table.t tbody td{border-top:0;border-bottom:0}
+table.t tbody tr.fill td{border-bottom:.5pt solid #000;padding:0}
 .c{text-align:center}
 .ft{margin:2pt 0 0;font-size:9pt}
 .bar{position:sticky;top:0;background:#0f172a;color:#fff;padding:8px 12px;margin:-12px -12px 12px;display:flex;gap:8px;align-items:center;font-size:13px;font-family:Arial,Helvetica,sans-serif}
@@ -61,7 +70,7 @@ table.t tr{page-break-inside:avoid}
 <div class="bar"><button onclick="window.print()">Cetak / Simpan PDF</button><span>Pilih &quot;Simpan sebagai PDF&quot; di dialog cetak. Atur Orientasi ke Lanskap bila belum.</span></div>
 <div class="hd">${logo}<h1>DAFTAR KUNJUNGAN SURVEY</h1><div class="sub">(LIST OF VISIT SURVEY)</div></div>
 <table class="meta">${cg(VISIT_HEAD_COLS)}${metaRows}</table>
-<table class="t" style="margin-top:8pt">${cg(VISIT_COLS)}<thead><tr><th rowspan="2">No.</th><th rowspan="2">Hari/Tanggal</th><th colspan="2">Jam</th><th rowspan="2">Tempat</th><th rowspan="2">Jenis Survey</th><th rowspan="2">Item Pemeriksaan</th><th rowspan="2">Tanda Tangan<br>OS/Crew</th></tr><tr><th>Mulai</th><th>Selesai</th></tr></thead><tbody>${rows}</tbody></table>
+<table class="t" style="margin-top:8pt">${cg(VISIT_COLS)}<thead><tr><th rowspan="2">No.</th><th rowspan="2">Hari/Tanggal</th><th colspan="2">Jam</th><th rowspan="2">Tempat</th><th rowspan="2">Jenis Survey</th><th rowspan="2">Item Pemeriksaan</th><th rowspan="2">Tanda Tangan<br>OS/Crew</th></tr><tr><th>Mulai</th><th>Selesai</th></tr></thead><tbody>${rows}${fill}</tbody></table>
 <div class="ft">${esc(VISIT_FORM_CODE)}</div>
 </body></html>`;
 }

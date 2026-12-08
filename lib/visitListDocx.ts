@@ -65,6 +65,75 @@ export function visitItems(act: string): string[] {
     .map((x) => '- ' + x.toUpperCase());
 }
 
+/**
+ * Tata letak halaman penuh: seperti contoh formulir, tabel selalu memanjang sampai dasar halaman dan
+ * garis mendatar HANYA ada di bawah judul kolom dan di dasar tabel (tidak ada garis pemisah antar kunjungan).
+ * Caranya: tiap kunjungan satu baris tanpa garis atas/bawah, lalu satu baris pengisi yang tingginya
+ * = sisa halaman. Tinggi dihitung dari perkiraan jumlah baris teks (satuan twip; 1 pt = 20).
+ */
+export const VISIT_LINE_TW = 230; // satu baris Arial 10 pt
+export const VISIT_ROW_PAD_TW = 80; // margin atas + bawah sel
+export const VISIT_ROW_MIN_TW = 1100; // tinggi minimum satu kunjungan (ruang tanda tangan / stempel + jarak antar kunjungan)
+export const VISIT_PAGE_BODY_TW = 9615; // tinggi area isi A4 landscape (11906 - 1440 - 851)
+export const VISIT_HEAD_ROWS_TW = 920; // dua baris judul kolom (diulang di tiap halaman)
+export const VISIT_FOOT_TW = 210; // baris kode formulir di bawah tabel
+export const VISIT_SAFETY_TW = 230; // cadangan satu baris supaya baris pengisi tidak mendorong halaman kosong
+
+/** Perkiraan jumlah baris teks bila `text` dibungkus dalam kolom selebar `colW` twip (huruf besar Arial 10 pt ≈ 6,8 pt per huruf, sengaja dibulatkan ke atas). */
+export function visitWrapLines(text: string, colW: number): number {
+  const perLine = Math.max(1, Math.floor((colW - 216) / 20 / 6.8));
+  let lines = 1;
+  let cur = 0;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    let w = word.length;
+    if (cur > 0 && cur + 1 + w > perLine) {
+      lines++;
+      cur = 0;
+    }
+    while (w > perLine) {
+      lines++;
+      w -= perLine;
+    }
+    cur = cur === 0 ? w : cur + 1 + w;
+  }
+  return lines;
+}
+
+/** Tinggi satu baris kunjungan (twip) = yang tertinggi dari semua kolom, minimal VISIT_ROW_MIN_TW. */
+export function visitRowTwips(v: VisitDocRow, jenis: string): number {
+  const c = VISIT_COLS;
+  const items = visitItems(v.act).reduce((n, t) => n + visitWrapLines(t, c[6]), 0);
+  const lines = Math.max(
+    visitDateLines(v).reduce((n, t) => n + visitWrapLines(t, c[1]), 0),
+    visitWrapLines(v.place.toUpperCase(), c[4]),
+    visitWrapLines(jenis, c[5]),
+    items,
+    1,
+  );
+  return Math.max(VISIT_ROW_MIN_TW, lines * VISIT_LINE_TW + VISIT_ROW_PAD_TW);
+}
+
+/**
+ * Tinggi baris pengisi (twip) supaya kolom tabel memanjang sampai dasar halaman terakhir.
+ * `aboveTw` = tinggi semua yang ada di atas baris kunjungan pertama pada halaman 1 (judul, identitas, judul kolom).
+ * Bila kunjungan lebih dari satu halaman, baris yang tidak muat pindah utuh ke halaman berikut (judul kolom diulang).
+ */
+export function visitFillTwips(visits: VisitDocRow[], jenis: string, aboveTw: number): number {
+  let cap = VISIT_PAGE_BODY_TW - aboveTw;
+  let used = 0;
+  for (const v of sortVisits(visits)) {
+    const h = visitRowTwips(v, jenis);
+    if (used > 0 && used + h > cap) {
+      cap = VISIT_PAGE_BODY_TW - VISIT_HEAD_ROWS_TW;
+      used = 0;
+    }
+    used += h;
+  }
+  return Math.max(120, cap - used - VISIT_FOOT_TW - VISIT_SAFETY_TW);
+}
+/** Tinggi bagian atas halaman 1 di Word: judul, identitas kapal, judul kolom tabel. */
+export const VISIT_ABOVE_DOCX_TW = 3750;
+
 export function visitListFileName(vessel: string): string {
   return `Daftar_Kunjungan_Survey_${(vessel || 'kapal').replace(/[^A-Za-z0-9]+/g, '_')}.docx`;
 }
@@ -192,14 +261,16 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
 
   // ── Tabel kunjungan ───────────────────────────────────────────────────────
   const W = VISIT_COLS;
+  // Sel isi: hanya garis kiri-kanan, tanpa garis atas/bawah, supaya tidak ada garis pemisah antar kunjungan.
+  const SIDES = { top: NONE, bottom: NONE, left: LINE, right: LINE };
   const cell = (
     i: number,
     paras: InstanceType<typeof Paragraph>[],
-    extra: { span?: number; vm?: (typeof VerticalMergeType)[keyof typeof VerticalMergeType]; w?: number } = {},
+    extra: { span?: number; vm?: (typeof VerticalMergeType)[keyof typeof VerticalMergeType]; w?: number; borders?: Record<'top' | 'bottom' | 'left' | 'right', typeof NONE | typeof LINE> } = {},
   ) =>
     new TableCell({
       width: { size: extra.w ?? W[i], type: WidthType.DXA },
-      borders: BOX,
+      borders: extra.borders ?? BOX,
       columnSpan: extra.span,
       verticalMerge: extra.vm,
       margins: { top: 40, bottom: 40, left: 108, right: 108 },
@@ -235,21 +306,30 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
     ],
   });
 
+  const sb = { borders: SIDES };
   const dataRows = sortVisits(o.visits).map((v, i) => {
     const tgl = visitDateLines(v);
     const items = visitItems(v.act);
     return new TableRow({
+      cantSplit: true,
+      height: { value: visitRowTwips(v, o.jenis), rule: HeightRule.ATLEAST },
       children: [
-        cell(0, [P(`${i + 1}.`, { center: true })]),
-        cell(1, tgl.map((t) => P(t))),
-        cell(2, [P(hm(v.ts), { center: true })]),
-        cell(3, [P(hm(v.te), { center: true })]),
-        cell(4, [P(v.place.toUpperCase())]),
-        cell(5, [P(o.jenis)]),
-        cell(6, items.length ? items.map((t) => P(t)) : [P('')]),
-        cell(7, [P('')]),
+        cell(0, [P(`${i + 1}.`, { center: true })], sb),
+        cell(1, tgl.map((t) => P(t)), sb),
+        cell(2, [P(hm(v.ts), { center: true })], sb),
+        cell(3, [P(hm(v.te), { center: true })], sb),
+        cell(4, [P(v.place.toUpperCase())], sb),
+        cell(5, [P(o.jenis)], sb),
+        cell(6, items.length ? items.map((t) => P(t)) : [P('')], sb),
+        cell(7, [P('')], sb),
       ],
     });
+  });
+  // Baris pengisi: menarik garis kolom sampai dasar halaman dan menutup tabel dengan garis bawah.
+  const fillRow = new TableRow({
+    cantSplit: true,
+    height: { value: visitFillTwips(o.visits, o.jenis, VISIT_ABOVE_DOCX_TW), rule: HeightRule.ATLEAST },
+    children: W.map((_, i) => cell(i, [P('')], { borders: { top: NONE, bottom: LINE, left: LINE, right: LINE } })),
   });
 
   const table = new Table({
@@ -257,7 +337,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
     indent: { size: -459, type: WidthType.DXA },
     columnWidths: W,
     layout: TableLayoutType.FIXED,
-    rows: [head1, head2, ...dataRows],
+    rows: [head1, head2, ...dataRows, fillRow],
   });
 
   const doc = new Document({
