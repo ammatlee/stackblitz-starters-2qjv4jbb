@@ -10,6 +10,7 @@ import type { Sel } from '../../lib/classValidity/surveyRules';
 
 import { Button } from '../Controls';
 import { buildVisitListHtml } from '../../lib/visitListHtml';
+import { appendVisitItem, duplicateVisit, nowHM, visitItemSuggestions, visitWarnings } from '../../lib/visitHelpers';
 export type Visit = {
   id: string;
   ds: string; // tanggal mulai (yyyy-mm-dd)
@@ -172,11 +173,14 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
   const add = () => {
     const last = sorted[sorted.length - 1];
     const d = todayISO();
-    setVisits((list) => [...list, { ...VISIT0, id: rid(), ds: d, de: d, place: last?.place ?? '', surveyor: saved || last?.surveyor || '' }]);
+    setVisits((list) => [...list, { ...VISIT0, id: rid(), ds: d, de: d, ts: nowHM(), place: last?.place ?? '', surveyor: saved || last?.surveyor || '' }]);
   };
   const del = async (id: string) => {
     if (await confirm({ title: 'Hapus kunjungan?', message: 'Hapus kunjungan ini dari daftar?', confirmText: 'Hapus', tone: 'danger' })) setVisits((list) => list.filter((v) => v.id !== id));
   };
+
+  const dup = (v: Visit) => setVisits((list) => [...list, duplicateVisit(v, rid(), todayISO())]);
+  const warnings = visitWarnings(visits);
 
   return (
     <>
@@ -253,6 +257,13 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
               <Field label="Tempat"><input className={inputCls} value={v.place} onChange={(e) => upd(v.id, { place: e.target.value })} placeholder="Mis. Pangkal Pinang" /></Field>
               <Field label="Kegiatan / item pemeriksaan" hint="Ketikan bebas, satu baris per item.">
                 <textarea className={cx(inputCls, 'min-h-[6rem]')} value={v.act} onChange={(e) => upd(v.id, { act: e.target.value })} placeholder={'Pemeriksaan plat bottom\nPemeriksaan propeller P/S'} />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {visitItemSuggestions(visits, v.id).map((t) => (
+                    <button key={t} type="button" onClick={() => upd(v.id, { act: appendVisitItem(v.act, t) })} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      + {t}
+                    </button>
+                  ))}
+                </div>
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Stage">
@@ -267,7 +278,10 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
                 <input type="checkbox" className="h-4 w-4 accent-teal-600" checked={v.sent} onChange={(e) => upd(v.id, { sent: e.target.checked })} />
                 Sudah diinput di web BKI
               </label>
-              <button type="button" onClick={() => del(v.id)} className="text-xs font-semibold text-red-700">Hapus kunjungan</button>
+              <div className="flex flex-wrap items-center gap-4">
+                <button type="button" onClick={() => dup(v)} className="text-xs font-semibold text-teal-700">Duplikat ke hari ini</button>
+                <button type="button" onClick={() => del(v.id)} className="text-xs font-semibold text-red-700">Hapus kunjungan</button>
+              </div>
             </div>
           </details>
         ))}
@@ -293,6 +307,16 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
               </label>
             ))}
           </div>
+          {warnings.length > 0 && (
+            <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-bold">Belum lengkap (tetap bisa dicetak):</p>
+              <ul className="mt-1 list-disc pl-4">
+                {warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={downloadDocx} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Unduh Word (.docx)</button>
             <button type="button" onClick={printList} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Buka untuk cetak / simpan PDF</button>
