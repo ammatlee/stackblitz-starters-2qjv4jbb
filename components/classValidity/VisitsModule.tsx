@@ -140,6 +140,7 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
   const saved = String((user?.user_metadata as Record<string, unknown> | undefined)?.surveyor_name ?? '');
   const [nm, setNm] = useState(saved);
   const [nmMsg, setNmMsg] = useState('');
+  const [docMsg, setDocMsg] = useState('');
   useEffect(() => setNm(saved), [saved]);
 
   const saveName = async () => {
@@ -166,15 +167,43 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
   }, [vesselName, user, meta.owner, setMeta]);
 
   const jenisDefault = jenisFromSel(sel);
+  const listSurveyor = () => saved || [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))[0]?.surveyor || '';
   const printList = () => {
     const w = window.open('', '_blank');
     if (!w) {
       void alert({ title: 'Pop-up diblokir', message: 'Izinkan pop-up untuk situs ini, lalu coba lagi.' });
       return;
     }
-    const surveyor = saved || [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))[0]?.surveyor || '';
+    const surveyor = listSurveyor();
     w.document.write(buildVisitListHtml({ vessel: vesselName, owner: meta.owner, surveyor, reportNo: meta.reportNo, jenis: meta.jenis ?? jenisDefault, flags: meta.flags, visits }));
     w.document.close();
+  };
+  const downloadDocx = async () => {
+    try {
+      setDocMsg('Menyiapkan file Word…');
+      const { visitListDocxBlob, loadVisitLogo, visitListFileName } = await import('../../lib/visitListDocx');
+      const blob = await visitListDocxBlob({
+        vessel: vesselName,
+        owner: meta.owner,
+        surveyor: listSurveyor(),
+        reportNo: meta.reportNo,
+        jenis: meta.jenis ?? jenisDefault,
+        flags: meta.flags,
+        visits,
+        logo: await loadVisitLogo(),
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = visitListFileName(vesselName);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setDocMsg('File Word (.docx) diunduh.');
+    } catch {
+      setDocMsg('Gagal membuat file Word. Coba lagi.');
+    }
   };
 
   const sorted = [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts));
@@ -297,7 +326,7 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
       <p className="mt-2 text-xs text-slate-600">Ingat menekan <b>Simpan agenda</b> di tab Status agar kunjungan tersimpan.</p>
     </Fold>
     {visits.length > 0 && (
-      <Card title="Cetak Daftar Kunjungan Survey" sub="Format FQ.088-2014/Rev.0 dari kunjungan di atas; kolom tanda tangan OS/Crew dikosongkan">
+      <Card title="Cetak Daftar Kunjungan Survey" sub="Format FQ.088-2014/Rev.0 (dengan logo) dari kunjungan di atas, bisa diunduh sebagai Word atau dicetak; kolom tanda tangan OS/Crew dikosongkan">
         <div className="space-y-3">
           <Field label="Pemilik / Pemohon" hint="Terisi otomatis dari agenda terakhir kapal ini bila pernah diisi.">
             <input className={inputCls} value={meta.owner} onChange={(e) => setMeta((m) => ({ ...m, owner: e.target.value }))} placeholder="Mis. PT. Pahala Harapan Lestari" />
@@ -314,7 +343,11 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
               </label>
             ))}
           </div>
-          <button type="button" onClick={printList} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Buka untuk cetak / simpan PDF</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={downloadDocx} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Unduh Word (.docx)</button>
+            <button type="button" onClick={printList} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Buka untuk cetak / simpan PDF</button>
+          </div>
+          {docMsg && <p className="text-xs text-slate-600">{docMsg}</p>}
         </div>
       </Card>
     )}
