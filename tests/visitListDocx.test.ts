@@ -47,3 +47,11 @@ describe('visitListDocx', () => {
     }
   });
 });
+
+describe('visitDateLines', () => {
+  it('satu hari: satu baris; lebih dari sehari: mulai, s/d, selesai', async () => {
+    const { visitDateLines } = await import('../lib/visitListDocx');
+    expect(visitDateLines({ ds: '2026-12-02', de: '2026-12-02' })).toEqual(['RABU / 02.12.2026']);
+    expect(visitDateLines({ ds: '2026-12-04', de: '2026-12-05' })).toEqual(['JUMAT / 04.12.2026', 's/d', 'SABTU / 05.12.2026']);
+  });
+});

@@ -16,6 +16,13 @@ export const VISIT_FLAGS: [string, string][] = [
   ['luardok', 'Luar Dok'],
 ];
 
+/** Lebar kolom (twip; 1 pt = 20) tabel kunjungan: No., Hari/Tanggal, Mulai, Selesai, Tempat, Jenis Survey, Item Pemeriksaan, TTD. Jumlah 14850. Dipakai Word dan halaman cetak. */
+export const VISIT_COLS = [675, 2250, 1100, 1100, 1575, 2552, 3648, 1950];
+/** Lebar blok identitas: label, nilai, label kotak, kotak. Jumlah 14850. */
+export const VISIT_HEAD_COLS = [2700, 7600, 3600, 950];
+export const VISIT_TABLE_W = 14850;
+export const VISIT_CHECK = '\u2713'; // tanda centang pada kotak pilihan (Word dan cetak)
+
 export type VisitDocRow = { ds: string; ts: string; de: string; te: string; place: string; act: string };
 export type VisitDocInput = {
   vessel: string;
@@ -38,7 +45,12 @@ export function visitDayDate(iso: string): string {
   return `${DAYS[new Date(y, m - 1, d).getDay()]} / ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
 }
 
-const hm = (t: string) => (t ? t.replace(':', '.') : '');
+/** Baris kolom Hari/Tanggal: satu tanggal, atau "mulai / s/d / selesai" (masing-masing satu baris) bila lebih dari sehari. */
+export function visitDateLines(v: { ds: string; de: string }): string[] {
+  return v.de && v.de !== v.ds ? [visitDayDate(v.ds), 's/d', visitDayDate(v.de)] : [visitDayDate(v.ds)];
+}
+
+export const hm = (t: string) => (t ? t.replace(':', '.') : '');
 
 export function sortVisits<T extends { ds: string; ts: string }>(list: T[]): T[] {
   return [...list].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts));
@@ -72,7 +84,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
   const d = await import('docx');
   const {
     Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ImageRun,
-    VerticalMergeType, TableLayoutType, PageOrientation, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
+    VerticalMergeType, TableLayoutType, PageOrientation, HeightRule, VerticalAlign, LineRuleType, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
   } = d;
 
   const FONT = 'Arial';
@@ -82,13 +94,12 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
   const LINE = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
   const BOX = { top: LINE, bottom: LINE, left: LINE, right: LINE };
 
-  const run = (text: string, p: { bold?: boolean; size?: number; border?: boolean } = {}) =>
+  const run = (text: string, p: { bold?: boolean; size?: number } = {}) =>
     new TextRun({
       text,
       font: FONT,
       bold: p.bold,
       size: p.size,
-      border: p.border ? { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 0 } : undefined,
     });
 
   // ── Judul + logo ──────────────────────────────────────────────────────────
@@ -116,7 +127,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children });
 
   // ── Blok identitas kapal (kiri) + kotak pilihan (kanan) ───────────────────
-  const W_HEAD = [2700, 7600, 3600, 950]; // jumlah 14850, sama dengan lebar tabel utama
+  const W_HEAD = VISIT_HEAD_COLS;
   const meta: [string, string][] = [
     ['NAMA KAPAL', o.vessel.toUpperCase()],
     ['PEMILIK/PEMOHON', o.owner.toUpperCase()],
@@ -124,8 +135,39 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
     ['NO. LAPORAN', o.reportNo],
   ];
   const lineSp = { after: 0, line: 360 };
-  const hCell = (w: number, children: InstanceType<typeof Paragraph>[]) =>
-    new TableCell({ width: { size: w, type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 0, right: 80 }, children });
+  const hCell = (w: number, children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[], vcenter = false) =>
+    new TableCell({
+      width: { size: w, type: WidthType.DXA },
+      borders: NO_BORDERS,
+      verticalAlign: vcenter ? VerticalAlign.CENTER : undefined,
+      margins: { top: 0, bottom: 0, left: 0, right: 80 },
+      children,
+    });
+
+  // Kotak pilihan: tabel kecil berukuran tetap 12 x 12 pt, jadi kotak tercentang dan kosong selalu sama besar.
+  const checkBox = (checked: boolean) =>
+    new Table({
+      width: { size: 240, type: WidthType.DXA },
+      columnWidths: [240],
+      layout: TableLayoutType.FIXED,
+      borders: { ...BOX, insideHorizontal: NONE, insideVertical: NONE },
+      rows: [
+        new TableRow({
+          height: { value: 240, rule: HeightRule.EXACT },
+          children: [
+            new TableCell({
+              width: { size: 240, type: WidthType.DXA },
+              borders: BOX,
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 0, bottom: 0, left: 0, right: 0 },
+              children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0, line: 240 }, children: checked ? [new TextRun({ text: VISIT_CHECK, font: 'Segoe UI Symbol', bold: true, size: 18 })] : [] })],
+            }),
+          ],
+        }),
+      ],
+    });
+  // Word mewajibkan satu paragraf setelah tabel di dalam sel; dibuat setipis mungkin.
+  const afterBox = () => new Paragraph({ spacing: { after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [run('', { size: 2 })] });
 
   const headRows = meta.map(([label, value], i) => {
     const [fk, fl] = VISIT_FLAGS[i];
@@ -135,7 +177,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
         hCell(W_HEAD[0], [new Paragraph({ spacing: lineSp, children: [run(label, { size: 22 })] })]),
         hCell(W_HEAD[1], [new Paragraph({ spacing: lineSp, children: [run(': ' + value, { size: 22 })] })]),
         hCell(W_HEAD[2], [new Paragraph({ spacing: lineSp, children: [run(fl, { size: 22 })] })]),
-        hCell(W_HEAD[3], [new Paragraph({ spacing: lineSp, children: [run(checked ? '\u00A0X\u00A0' : '\u00A0\u00A0\u00A0', { size: 22, bold: true, border: true })] })]),
+        hCell(W_HEAD[3], [checkBox(checked), afterBox()], true),
       ],
     });
   });
@@ -149,7 +191,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
   });
 
   // ── Tabel kunjungan ───────────────────────────────────────────────────────
-  const W = [675, 1735, 1276, 1276, 1275, 2552, 4111, 1950]; // jumlah 14850
+  const W = VISIT_COLS;
   const cell = (
     i: number,
     paras: InstanceType<typeof Paragraph>[],
@@ -194,7 +236,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
   });
 
   const dataRows = sortVisits(o.visits).map((v, i) => {
-    const tgl = v.de && v.de !== v.ds ? [visitDayDate(v.ds), 's/d ' + visitDayDate(v.de)] : [visitDayDate(v.ds)];
+    const tgl = visitDateLines(v);
     const items = visitItems(v.act);
     return new TableRow({
       children: [

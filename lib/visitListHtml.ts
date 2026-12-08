@@ -1,0 +1,67 @@
+/**
+ * Daftar Kunjungan Survey → halaman HTML siap cetak / simpan PDF (FQ.088-2014/Rev.0).
+ * Tata letak dan ukuran kolom sama dengan berkas Word (lib/visitListDocx.ts): A4 landscape,
+ * logo di kiri judul, kotak pilihan sejajar dengan identitas kapal, tabel 8 kolom dengan judul kolom diulang.
+ */
+import { VISIT_CHECK, VISIT_COLS, VISIT_FLAGS, VISIT_FORM_CODE, VISIT_HEAD_COLS, VISIT_TABLE_W, hm, sortVisits, visitDateLines, visitItems } from './visitListDocx';
+import type { VisitDocInput } from './visitListDocx';
+
+export type VisitHtmlInput = Omit<VisitDocInput, 'logo'> & { logoUrl?: string };
+
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pct = (w: number) => ((w / VISIT_TABLE_W) * 100).toFixed(3) + '%';
+
+export function buildVisitListHtml(o: VisitHtmlInput): string {
+  const rows = sortVisits(o.visits)
+    .map((v, i) => {
+      const tgl = visitDateLines(v).map(esc).join('<br>');
+      const items = visitItems(v.act).map(esc).join('<br>');
+      return `<tr><td class="c">${i + 1}.</td><td>${tgl}</td><td class="c">${esc(hm(v.ts))}</td><td class="c">${esc(hm(v.te))}</td><td>${esc(v.place.toUpperCase())}</td><td>${esc(o.jenis)}</td><td>${items}</td><td></td></tr>`;
+    })
+    .join('');
+  const meta: [string, string][] = [
+    ['NAMA KAPAL', o.vessel.toUpperCase()],
+    ['PEMILIK/PEMOHON', o.owner.toUpperCase()],
+    ['NAMA SURVEYOR', o.surveyor.toUpperCase()],
+    ['NO. LAPORAN', o.reportNo],
+  ];
+  const metaRows = meta
+    .map(([label, value], i) => {
+      const [fk, fl] = VISIT_FLAGS[i];
+      return `<tr><td>${esc(label)}</td><td>: ${esc(value)}</td><td>${esc(fl)}</td><td><span class="bx">${o.flags.includes(fk) ? VISIT_CHECK : ''}</span></td></tr>`;
+    })
+    .join('');
+  const cg = (cols: number[]) => `<colgroup>${cols.map((w) => `<col style="width:${pct(w)}">`).join('')}</colgroup>`;
+  const logo = o.logoUrl ? `<img class="lg" src="${esc(o.logoUrl)}" alt="Logo BKI">` : '';
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daftar Kunjungan Survey - ${esc(o.vessel)}</title>
+<style>
+@page{size:A4 landscape;margin:25.4mm 17.8mm 15mm 17.3mm}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Arial,"Liberation Sans",Helvetica,sans-serif;color:#000;font-size:11pt;padding:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hd{position:relative;text-align:center;height:62.5pt;padding-top:6.5pt}
+.hd h1{margin:0;font-size:16pt;line-height:1.15;font-weight:700}
+.hd .sub{margin:0;font-size:11pt;line-height:1.15;font-weight:700}
+.lg{position:absolute;left:0;top:0;width:55.5pt;height:55.5pt}
+table{table-layout:fixed;border-collapse:collapse;width:100%}
+table.meta td{padding:0 4pt 0 0;line-height:1.5;vertical-align:middle;font-size:11pt}
+.bx{display:inline-block;width:12pt;height:12pt;border:.75pt solid #000;text-align:center;font-size:10pt;font-weight:700;line-height:10.5pt;vertical-align:middle;position:relative;top:-1pt}
+table.t{margin-top:8pt}
+table.t th,table.t td{border:.5pt solid #000;padding:2pt 5.4pt;vertical-align:top;overflow-wrap:anywhere}
+table.t th{text-align:center;font-weight:700;font-size:11pt;line-height:1.15}
+table.t td{font-size:10pt;line-height:1.15}
+table.t thead{display:table-header-group}
+table.t tr{page-break-inside:avoid}
+.c{text-align:center}
+.ft{margin:2pt 0 0;font-size:9pt}
+.bar{position:sticky;top:0;background:#0f172a;color:#fff;padding:8px 12px;margin:-12px -12px 12px;display:flex;gap:8px;align-items:center;font-size:13px;font-family:Arial,Helvetica,sans-serif}
+.bar button{background:#14b8a6;border:0;color:#042f2e;font-weight:700;padding:8px 14px;border-radius:8px;font-size:13px}
+@media print{.bar{display:none}body{padding:0}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">Cetak / Simpan PDF</button><span>Pilih &quot;Simpan sebagai PDF&quot; di dialog cetak. Atur Orientasi ke Lanskap bila belum.</span></div>
+<div class="hd">${logo}<h1>DAFTAR KUNJUNGAN SURVEY</h1><div class="sub">(LIST OF VISIT SURVEY)</div></div>
+<table class="meta">${cg(VISIT_HEAD_COLS)}${metaRows}</table>
+<table class="t" style="margin-top:8pt">${cg(VISIT_COLS)}<thead><tr><th rowspan="2">No.</th><th rowspan="2">Hari/Tanggal</th><th colspan="2">Jam</th><th rowspan="2">Tempat</th><th rowspan="2">Jenis Survey</th><th rowspan="2">Item Pemeriksaan</th><th rowspan="2">Tanda Tangan<br>OS/Crew</th></tr><tr><th>Mulai</th><th>Selesai</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="ft">${esc(VISIT_FORM_CODE)}</div>
+</body></html>`;
+}

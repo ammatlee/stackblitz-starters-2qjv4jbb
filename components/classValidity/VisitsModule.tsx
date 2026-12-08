@@ -9,6 +9,7 @@ import { cx } from '../../lib/classValidity/dateUtils';
 import type { Sel } from '../../lib/classValidity/surveyRules';
 
 import { Button } from '../Controls';
+import { buildVisitListHtml } from '../../lib/visitListHtml';
 export type Visit = {
   id: string;
   ds: string; // tanggal mulai (yyyy-mm-dd)
@@ -64,59 +65,6 @@ function jenisFromSel(sel: Sel): string {
   if (sel.D1) out.push('SURVEY PENGEDOKAN');
   if (sel.PS) out.push('SURVEY POROS BALING-BALING');
   return out.join(', ');
-}
-
-const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const DAYS = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
-const dayDate = (iso: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${DAYS[new Date(y, m - 1, d).getDay()]} / ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
-};
-const hm = (t: string) => (t ? t.replace(':', '.') : '');
-
-/** Dokumen HTML Daftar Kunjungan Survey (format FQ.088-2014/Rev.0), siap cetak / simpan PDF. */
-function buildVisitListHtml(o: { vessel: string; owner: string; surveyor: string; reportNo: string; jenis: string; flags: string[]; visits: Visit[]; logo?: string }) {
-  const rows = [...o.visits]
-    .sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))
-    .map((v, i) => {
-      const items = v.act.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => '- ' + esc(x.toUpperCase())).join('<br>');
-      const tgl = v.de && v.de !== v.ds ? `${dayDate(v.ds)}<br>s/d ${dayDate(v.de)}` : dayDate(v.ds);
-      return `<tr><td class="c">${i + 1}.</td><td>${tgl}</td><td class="c">${esc(hm(v.ts))}</td><td class="c">${esc(hm(v.te))}</td><td>${esc(v.place.toUpperCase())}</td><td>${esc(o.jenis)}</td><td>${items}</td><td></td></tr>`;
-    })
-    .join('');
-  const box = (k: string, label: string) => `<div class="fl"><span>${label}</span><span class="bx">${o.flags.includes(k) ? '&#10003;' : ''}</span></div>`;
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daftar Kunjungan Survey - ${esc(o.vessel)}</title>
-<style>
-@page{size:A4 landscape;margin:12mm}
-*{box-sizing:border-box}
-body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:12px;font-size:12px}
-h1{margin:0;text-align:center;font-size:18px;letter-spacing:.5px}
-.sub{text-align:center;font-size:12px;margin:2px 0 12px}
-.hd{position:relative}
-.lg{position:absolute;left:0;top:-4px;width:64px;height:64px}
-.top{display:flex;justify-content:space-between;gap:16px;margin-bottom:10px}
-.meta td{padding:2px 8px 2px 0;vertical-align:top}
-.fl{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:3px}
-.bx{display:inline-block;width:14px;height:14px;border:1.5px solid #111;text-align:center;line-height:12px;font-size:12px}
-table.t{width:100%;border-collapse:collapse}
-table.t th,table.t td{border:1px solid #111;padding:5px 6px;vertical-align:top}
-table.t th{text-align:center;font-weight:700}
-.c{text-align:center}
-.ft{margin-top:6px;font-size:11px}
-.bar{position:sticky;top:0;background:#0f172a;color:#fff;padding:8px 12px;margin:-12px -12px 12px;display:flex;gap:8px;align-items:center;font-size:13px}
-.bar button{background:#14b8a6;border:0;color:#042f2e;font-weight:700;padding:8px 14px;border-radius:8px;font-size:13px}
-@media print{.bar{display:none}body{padding:0}}
-</style></head><body>
-<div class="bar"><button onclick="window.print()">Cetak / Simpan PDF</button><span>Pilih &quot;Simpan sebagai PDF&quot; di dialog cetak untuk membuat file.</span></div>
-<div class="hd">${o.logo ? `<img class="lg" src="${esc(o.logo)}" alt="Logo BKI">` : ''}<h1>DAFTAR KUNJUNGAN SURVEY</h1><div class="sub">(LIST OF VISIT SURVEY)</div></div>
-<div class="top">
-<table class="meta"><tr><td>NAMA KAPAL</td><td>: ${esc(o.vessel.toUpperCase())}</td></tr><tr><td>PEMILIK/PEMOHON</td><td>: ${esc(o.owner.toUpperCase())}</td></tr><tr><td>NAMA SURVEYOR</td><td>: ${esc(o.surveyor.toUpperCase())}</td></tr><tr><td>NO. LAPORAN</td><td>: ${esc(o.reportNo)}</td></tr></table>
-<div style="min-width:190px">${FLAGS.map(([k, l]) => box(k, l)).join('')}</div>
-</div>
-<table class="t"><thead><tr><th rowspan="2" style="width:34px">No.</th><th rowspan="2" style="width:130px">Hari/Tanggal</th><th colspan="2">Jam</th><th rowspan="2" style="width:100px">Tempat</th><th rowspan="2" style="width:170px">Jenis Survey</th><th rowspan="2">Item Pemeriksaan</th><th rowspan="2" style="width:120px">Tanda Tangan OS/Crew</th></tr><tr><th style="width:56px">Mulai</th><th style="width:56px">Selesai</th></tr></thead><tbody>${rows}</tbody></table>
-<div class="ft">FQ.088-2014/Rev.0</div>
-</body></html>`;
 }
 
 export const VISIT0: Visit = { id: '', ds: '', ts: '', de: '', te: '', place: '', act: '', stage: 'On Progress', surveyor: '', sent: false };
@@ -177,7 +125,7 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
       return;
     }
     const surveyor = listSurveyor();
-    w.document.write(buildVisitListHtml({ vessel: vesselName, owner: meta.owner, surveyor, reportNo: meta.reportNo, jenis: meta.jenis ?? jenisDefault, flags: meta.flags, visits, logo: window.location.origin + '/logo-bki.png' }));
+    w.document.write(buildVisitListHtml({ vessel: vesselName, owner: meta.owner, surveyor, reportNo: meta.reportNo, jenis: meta.jenis ?? jenisDefault, flags: meta.flags, visits, logoUrl: window.location.origin + '/logo-bki.png' }));
     w.document.close();
   };
   const saveFile = (blob: Blob, name: string) => {
