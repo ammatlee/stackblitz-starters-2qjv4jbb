@@ -76,7 +76,7 @@ const dayDate = (iso: string) => {
 const hm = (t: string) => (t ? t.replace(':', '.') : '');
 
 /** Dokumen HTML Daftar Kunjungan Survey (format FQ.088-2014/Rev.0), siap cetak / simpan PDF. */
-function buildVisitListHtml(o: { vessel: string; owner: string; surveyor: string; reportNo: string; jenis: string; flags: string[]; visits: Visit[] }) {
+function buildVisitListHtml(o: { vessel: string; owner: string; surveyor: string; reportNo: string; jenis: string; flags: string[]; visits: Visit[]; logo?: string }) {
   const rows = [...o.visits]
     .sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))
     .map((v, i) => {
@@ -93,6 +93,8 @@ function buildVisitListHtml(o: { vessel: string; owner: string; surveyor: string
 body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:12px;font-size:12px}
 h1{margin:0;text-align:center;font-size:18px;letter-spacing:.5px}
 .sub{text-align:center;font-size:12px;margin:2px 0 12px}
+.hd{position:relative}
+.lg{position:absolute;left:0;top:-4px;width:64px;height:64px}
 .top{display:flex;justify-content:space-between;gap:16px;margin-bottom:10px}
 .meta td{padding:2px 8px 2px 0;vertical-align:top}
 .fl{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:3px}
@@ -107,7 +109,7 @@ table.t th{text-align:center;font-weight:700}
 @media print{.bar{display:none}body{padding:0}}
 </style></head><body>
 <div class="bar"><button onclick="window.print()">Cetak / Simpan PDF</button><span>Pilih &quot;Simpan sebagai PDF&quot; di dialog cetak untuk membuat file.</span></div>
-<h1>DAFTAR KUNJUNGAN SURVEY</h1><div class="sub">(LIST OF VISIT SURVEY)</div>
+<div class="hd">${o.logo ? `<img class="lg" src="${esc(o.logo)}" alt="Logo BKI">` : ''}<h1>DAFTAR KUNJUNGAN SURVEY</h1><div class="sub">(LIST OF VISIT SURVEY)</div></div>
 <div class="top">
 <table class="meta"><tr><td>NAMA KAPAL</td><td>: ${esc(o.vessel.toUpperCase())}</td></tr><tr><td>PEMILIK/PEMOHON</td><td>: ${esc(o.owner.toUpperCase())}</td></tr><tr><td>NAMA SURVEYOR</td><td>: ${esc(o.surveyor.toUpperCase())}</td></tr><tr><td>NO. LAPORAN</td><td>: ${esc(o.reportNo)}</td></tr></table>
 <div style="min-width:190px">${FLAGS.map(([k, l]) => box(k, l)).join('')}</div>
@@ -175,37 +177,38 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
       return;
     }
     const surveyor = listSurveyor();
-    w.document.write(buildVisitListHtml({ vessel: vesselName, owner: meta.owner, surveyor, reportNo: meta.reportNo, jenis: meta.jenis ?? jenisDefault, flags: meta.flags, visits }));
+    w.document.write(buildVisitListHtml({ vessel: vesselName, owner: meta.owner, surveyor, reportNo: meta.reportNo, jenis: meta.jenis ?? jenisDefault, flags: meta.flags, visits, logo: window.location.origin + '/logo-bki.png' }));
     w.document.close();
   };
+  const saveFile = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const listInput = () => ({
+    vessel: vesselName,
+    owner: meta.owner,
+    surveyor: listSurveyor(),
+    reportNo: meta.reportNo,
+    jenis: meta.jenis ?? jenisDefault,
+    flags: meta.flags,
+    visits,
+  });
   const downloadDocx = async () => {
     try {
       setDocMsg('Menyiapkan file Word…');
       const { visitListDocxBlob, loadVisitLogo, visitListFileName } = await import('../../lib/visitListDocx');
-      const blob = await visitListDocxBlob({
-        vessel: vesselName,
-        owner: meta.owner,
-        surveyor: listSurveyor(),
-        reportNo: meta.reportNo,
-        jenis: meta.jenis ?? jenisDefault,
-        flags: meta.flags,
-        visits,
-        logo: await loadVisitLogo(),
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = visitListFileName(vesselName);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile(await visitListDocxBlob({ ...listInput(), logo: await loadVisitLogo() }), visitListFileName(vesselName));
       setDocMsg('File Word (.docx) diunduh.');
     } catch {
       setDocMsg('Gagal membuat file Word. Coba lagi.');
     }
   };
-
   const sorted = [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts));
   const pending = visits.filter((v) => !v.sent).length;
 
@@ -326,7 +329,7 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
       <p className="mt-2 text-xs text-slate-600">Ingat menekan <b>Simpan agenda</b> di tab Status agar kunjungan tersimpan.</p>
     </Fold>
     {visits.length > 0 && (
-      <Card title="Cetak Daftar Kunjungan Survey" sub="Format FQ.088-2014/Rev.0 (dengan logo) dari kunjungan di atas, bisa diunduh sebagai Word atau dicetak; kolom tanda tangan OS/Crew dikosongkan">
+      <Card title="Cetak Daftar Kunjungan Survey" sub="Format FQ.088-2014/Rev.0 (dengan logo) dari kunjungan di atas, bisa diunduh sebagai Word atau dicetak / disimpan sebagai PDF; kolom tanda tangan OS/Crew dikosongkan">
         <div className="space-y-3">
           <Field label="Pemilik / Pemohon" hint="Terisi otomatis dari agenda terakhir kapal ini bila pernah diisi.">
             <input className={inputCls} value={meta.owner} onChange={(e) => setMeta((m) => ({ ...m, owner: e.target.value }))} placeholder="Mis. PT. Pahala Harapan Lestari" />
