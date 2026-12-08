@@ -68,16 +68,19 @@ export function visitItems(act: string): string[] {
 /**
  * Tata letak halaman penuh: seperti contoh formulir, tabel selalu memanjang sampai dasar halaman dan
  * garis mendatar HANYA ada di bawah judul kolom dan di dasar tabel (tidak ada garis pemisah antar kunjungan).
- * Caranya: tiap kunjungan satu baris tanpa garis atas/bawah, lalu satu baris pengisi yang tingginya
- * = sisa halaman. Tinggi dihitung dari perkiraan jumlah baris teks (satuan twip; 1 pt = 20).
+ * Pembagian halaman ditentukan di sini (bukan oleh Word/peramban): tiap halaman = satu tabel sendiri dengan judul kolom,
+ * baris kunjungan tanpa garis atas/bawah, dan satu baris pengisi yang tingginya = sisa halaman, sehingga garis bawah
+ * selalu ada di dasar SETIAP halaman. Satuan twip (1 pt = 20).
  */
 export const VISIT_LINE_TW = 230; // satu baris Arial 10 pt
-export const VISIT_ROW_PAD_TW = 80; // margin atas + bawah sel
-export const VISIT_ROW_MIN_TW = 1100; // tinggi minimum satu kunjungan (ruang tanda tangan / stempel + jarak antar kunjungan)
+export const VISIT_ROW_PAD_TW = 80; // margin atas + bawah sel; Word menambahkannya di luar tinggi minimum baris
+export const VISIT_ROW_MIN_TW = 1000; // tinggi minimum satu kunjungan (ruang tanda tangan / stempel + jarak antar kunjungan)
 export const VISIT_PAGE_BODY_TW = 9615; // tinggi area isi A4 landscape (11906 - 1440 - 851)
-export const VISIT_HEAD_ROWS_TW = 920; // dua baris judul kolom (diulang di tiap halaman)
-export const VISIT_FOOT_TW = 210; // baris kode formulir di bawah tabel
-export const VISIT_SAFETY_TW = 230; // cadangan satu baris supaya baris pengisi tidak mendorong halaman kosong
+export const VISIT_HEAD_ROWS_TW = 720; // dua baris judul kolom (diulang di tiap halaman)
+export const VISIT_SAFETY_TW = 230; // cadangan satu baris supaya halaman tidak meluber
+export const VISIT_BREAK_TW = 40; // paragraf pemisah halaman (setipis mungkin) di awal halaman ke-2 dst.
+/** Tinggi bagian atas halaman 1 di Word: judul, identitas kapal, judul kolom tabel. */
+export const VISIT_ABOVE_DOCX_TW = 3750;
 
 /** Perkiraan jumlah baris teks bila `text` dibungkus dalam kolom selebar `colW` twip (huruf besar Arial 10 pt ≈ 6,8 pt per huruf, sengaja dibulatkan ke atas). */
 export function visitWrapLines(text: string, colW: number): number {
@@ -99,7 +102,7 @@ export function visitWrapLines(text: string, colW: number): number {
   return lines;
 }
 
-/** Tinggi satu baris kunjungan (twip) = yang tertinggi dari semua kolom, minimal VISIT_ROW_MIN_TW. */
+/** Tinggi satu baris kunjungan (twip) = yang tertinggi dari semua kolom, minimal VISIT_ROW_MIN_TW. Dipakai sebagai tinggi minimum baris. */
 export function visitRowTwips(v: VisitDocRow, jenis: string): number {
   const c = VISIT_COLS;
   const items = visitItems(v.act).reduce((n, t) => n + visitWrapLines(t, c[6]), 0);
@@ -110,29 +113,40 @@ export function visitRowTwips(v: VisitDocRow, jenis: string): number {
     items,
     1,
   );
-  return Math.max(VISIT_ROW_MIN_TW, lines * VISIT_LINE_TW + VISIT_ROW_PAD_TW);
+  return Math.max(VISIT_ROW_MIN_TW, lines * VISIT_LINE_TW);
 }
 
+export type VisitPage = { rows: { v: VisitDocRow; no: number }[]; fill: number };
+
 /**
- * Tinggi baris pengisi (twip) supaya kolom tabel memanjang sampai dasar halaman terakhir.
- * `aboveTw` = tinggi semua yang ada di atas baris kunjungan pertama pada halaman 1 (judul, identitas, judul kolom).
- * Bila kunjungan lebih dari satu halaman, baris yang tidak muat pindah utuh ke halaman berikut (judul kolom diulang).
+ * Membagi kunjungan (urut tanggal) ke halaman. Baris yang tidak muat pindah utuh ke halaman berikut.
+ * `aboveTw` = tinggi semua yang ada di atas baris kunjungan pertama di halaman 1 (judul, identitas, judul kolom);
+ * `footTw` = tinggi kode formulir bila ada di dalam area isi (0 bila dipasang sebagai footer halaman).
+ * `fill` = tinggi baris pengisi tiap halaman, tidak pernah di bawah 120.
  */
-export function visitFillTwips(visits: VisitDocRow[], jenis: string, aboveTw: number): number {
+export function visitPages(visits: VisitDocRow[], jenis: string, aboveTw: number, footTw = 0): VisitPage[] {
+  const pages: VisitPage[] = [];
   let cap = VISIT_PAGE_BODY_TW - aboveTw;
   let used = 0;
-  for (const v of sortVisits(visits)) {
-    const h = visitRowTwips(v, jenis);
-    if (used > 0 && used + h > cap) {
-      cap = VISIT_PAGE_BODY_TW - VISIT_HEAD_ROWS_TW;
+  let cur: VisitPage = { rows: [], fill: 0 };
+  const close = () => {
+    cur.fill = Math.max(120, cap - used - footTw - VISIT_SAFETY_TW);
+    pages.push(cur);
+  };
+  sortVisits(visits).forEach((v, i) => {
+    const h = visitRowTwips(v, jenis) + VISIT_ROW_PAD_TW;
+    if (cur.rows.length > 0 && used + h > cap) {
+      close();
+      cur = { rows: [], fill: 0 };
+      cap = VISIT_PAGE_BODY_TW - VISIT_HEAD_ROWS_TW - VISIT_BREAK_TW;
       used = 0;
     }
+    cur.rows.push({ v, no: i + 1 });
     used += h;
-  }
-  return Math.max(120, cap - used - VISIT_FOOT_TW - VISIT_SAFETY_TW);
+  });
+  close();
+  return pages;
 }
-/** Tinggi bagian atas halaman 1 di Word: judul, identitas kapal, judul kolom tabel. */
-export const VISIT_ABOVE_DOCX_TW = 3750;
 
 export function visitListFileName(vessel: string): string {
   return `Daftar_Kunjungan_Survey_${(vessel || 'kapal').replace(/[^A-Za-z0-9]+/g, '_')}.docx`;
@@ -152,7 +166,7 @@ export async function loadVisitLogo(): Promise<Uint8Array | null> {
 export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
   const d = await import('docx');
   const {
-    Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ImageRun,
+    Document, Packer, Footer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ImageRun,
     VerticalMergeType, TableLayoutType, PageOrientation, HeightRule, VerticalAlign, LineRuleType, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
   } = d;
 
@@ -280,6 +294,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
     new Paragraph({ alignment: p.center ? AlignmentType.CENTER : undefined, spacing: { after: 0, line: 240 }, children: [run(text, { bold: p.bold, size: p.size ?? BODY })] });
   const H = (text: string) => P(text, { bold: true, center: true, size: 22 });
 
+  const headRowsFn = () => {
   const head1 = new TableRow({
     tableHeader: true,
     children: [
@@ -305,40 +320,47 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
       cell(7, [P('')], { vm: VerticalMergeType.CONTINUE }),
     ],
   });
+  return [head1, head2];
+  };
 
   const sb = { borders: SIDES };
-  const dataRows = sortVisits(o.visits).map((v, i) => {
-    const tgl = visitDateLines(v);
-    const items = visitItems(v.act);
-    return new TableRow({
-      cantSplit: true,
-      height: { value: visitRowTwips(v, o.jenis), rule: HeightRule.ATLEAST },
-      children: [
-        cell(0, [P(`${i + 1}.`, { center: true })], sb),
-        cell(1, tgl.map((t) => P(t)), sb),
-        cell(2, [P(hm(v.ts), { center: true })], sb),
-        cell(3, [P(hm(v.te), { center: true })], sb),
-        cell(4, [P(v.place.toUpperCase())], sb),
-        cell(5, [P(o.jenis)], sb),
-        cell(6, items.length ? items.map((t) => P(t)) : [P('')], sb),
-        cell(7, [P('')], sb),
-      ],
+  const pages = visitPages(o.visits, o.jenis, VISIT_ABOVE_DOCX_TW);
+  const tableOf = (pg: VisitPage) => {
+    const dataRows = pg.rows.map(({ v, no }) => {
+      const tgl = visitDateLines(v);
+      const items = visitItems(v.act);
+      return new TableRow({
+        cantSplit: true,
+        height: { value: visitRowTwips(v, o.jenis), rule: HeightRule.ATLEAST },
+        children: [
+          cell(0, [P(`${no}.`, { center: true })], sb),
+          cell(1, tgl.map((t) => P(t)), sb),
+          cell(2, [P(hm(v.ts), { center: true })], sb),
+          cell(3, [P(hm(v.te), { center: true })], sb),
+          cell(4, [P(v.place.toUpperCase())], sb),
+          cell(5, [P(o.jenis)], sb),
+          cell(6, items.length ? items.map((t) => P(t)) : [P('')], sb),
+          cell(7, [P('')], sb),
+        ],
+      });
     });
-  });
-  // Baris pengisi: menarik garis kolom sampai dasar halaman dan menutup tabel dengan garis bawah.
-  const fillRow = new TableRow({
-    cantSplit: true,
-    height: { value: visitFillTwips(o.visits, o.jenis, VISIT_ABOVE_DOCX_TW), rule: HeightRule.ATLEAST },
-    children: W.map((_, i) => cell(i, [P('')], { borders: { top: NONE, bottom: LINE, left: LINE, right: LINE } })),
-  });
-
-  const table = new Table({
-    width: { size: 14850, type: WidthType.DXA },
-    indent: { size: -459, type: WidthType.DXA },
-    columnWidths: W,
-    layout: TableLayoutType.FIXED,
-    rows: [head1, head2, ...dataRows, fillRow],
-  });
+    // Baris pengisi: menarik garis kolom sampai dasar halaman dan menutup tabel dengan garis bawah.
+    const fillRow = new TableRow({
+      cantSplit: true,
+      height: { value: pg.fill, rule: HeightRule.ATLEAST },
+      children: W.map((_, i) => cell(i, [P('')], { borders: { top: NONE, bottom: LINE, left: LINE, right: LINE } })),
+    });
+    return new Table({
+      width: { size: 14850, type: WidthType.DXA },
+      indent: { size: -459, type: WidthType.DXA },
+      columnWidths: W,
+      layout: TableLayoutType.FIXED,
+      rows: [...headRowsFn(), ...dataRows, fillRow],
+    });
+  };
+  // Halaman ke-2 dst.: paragraf pemisah setipis mungkin dengan "page break before", lalu tabel halaman itu.
+  const pageBreak = () => new Paragraph({ pageBreakBefore: true, spacing: { after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [run('', { size: 2 })] });
+  const tableBlocks = pages.flatMap((pg, i) => (i === 0 ? [tableOf(pg)] : [pageBreak(), tableOf(pg)]));
 
   const doc = new Document({
     creator: o.surveyor || 'Surveyor BKI',
@@ -351,8 +373,12 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
           page: {
             // A4: lebar & tinggi diberikan portrait; docx menukarnya sendiri untuk landscape
             size: { width: 11906, height: 16838, orientation: PageOrientation.LANDSCAPE },
-            margin: { top: 1440, right: 1440, bottom: 851, left: 1440, header: 709, footer: 709 },
+            margin: { top: 1440, right: 1440, bottom: 851, left: 1440, header: 709, footer: 400 },
           },
+        },
+        footers: {
+          // Kode formulir sebagai footer: tetap di dasar setiap halaman dan tidak ikut bergeser / mendorong halaman kosong.
+          default: new Footer({ children: [new Paragraph({ spacing: { after: 0 }, indent: { left: -567 }, children: [run(VISIT_FORM_CODE, { size: 18 })] })] }),
         },
         children: [
           centered(titleKids),
@@ -361,8 +387,7 @@ export async function visitListDocxBlob(o: VisitDocInput): Promise<Blob> {
           new Paragraph({ spacing: { after: 0 }, children: [] }),
           headTable,
           new Paragraph({ spacing: { after: 0 }, children: [run('', { size: 16 })] }),
-          table,
-          new Paragraph({ spacing: { after: 0 }, indent: { left: -567 }, children: [run(VISIT_FORM_CODE, { size: 18 })] }),
+          ...tableBlocks,
         ],
       },
     ],

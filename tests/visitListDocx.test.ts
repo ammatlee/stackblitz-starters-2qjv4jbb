@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VISIT_ABOVE_DOCX_TW, VISIT_FLAGS, VISIT_FORM_CODE, VISIT_ROW_MIN_TW, sortVisits, visitDayDate, visitFillTwips, visitItems, visitListDocxBlob, visitListFileName, visitRowTwips, visitWrapLines } from '../lib/visitListDocx';
+import { VISIT_ABOVE_DOCX_TW, VISIT_FLAGS, VISIT_FORM_CODE, VISIT_ROW_MIN_TW, sortVisits, visitDayDate, visitPages, visitItems, visitListDocxBlob, visitListFileName, visitRowTwips, visitWrapLines } from '../lib/visitListDocx';
 
 describe('visitListDocx', () => {
   it('hari/tanggal berformat HARI / dd.mm.yyyy', () => {
@@ -70,11 +70,22 @@ describe('tata letak halaman penuh', () => {
     expect(visitRowTwips(v('a\nb\nc\nd\ne\nf\ng\nh'), 'AS')).toBeGreaterThan(VISIT_ROW_MIN_TW);
   });
 
-  it('baris pengisi menyusut saat kunjungan bertambah dan tidak pernah di bawah batas minimum', () => {
-    const few = visitFillTwips([v('Cek')], 'AS', VISIT_ABOVE_DOCX_TW);
-    const more = visitFillTwips([v('Cek'), v('Cek'), v('Cek')], 'AS', VISIT_ABOVE_DOCX_TW);
-    expect(few).toBeGreaterThan(more);
-    const many = Array.from({ length: 40 }, () => v('Cek\nCek\nCek'));
-    expect(visitFillTwips(many, 'AS', VISIT_ABOVE_DOCX_TW)).toBeGreaterThanOrEqual(120);
+  it('pembagian halaman: kunjungan sedikit = satu halaman, banyak = beberapa halaman dengan nomor lanjut dan tiap halaman punya baris pengisi', () => {
+    const one = visitPages([v('Cek')], 'AS', VISIT_ABOVE_DOCX_TW);
+    expect(one).toHaveLength(1);
+    expect(one[0].fill).toBeGreaterThan(1000);
+
+    const many = visitPages(Array.from({ length: 12 }, () => v('')), 'AS', VISIT_ABOVE_DOCX_TW);
+    expect(many.length).toBeGreaterThan(1);
+    expect(many.flatMap((p) => p.rows.map((r) => r.no))).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    many.forEach((p) => expect(p.fill).toBeGreaterThanOrEqual(120));
+    // satu halaman tidak pernah melebihi tinggi area isi
+    expect(one[0].rows.length * (VISIT_ROW_MIN_TW + 80) + one[0].fill).toBeLessThan(9615 - VISIT_ABOVE_DOCX_TW);
+  });
+
+  it('daftar kosong tetap menghasilkan satu halaman kosong berbaris pengisi', () => {
+    const p = visitPages([], 'AS', VISIT_ABOVE_DOCX_TW);
+    expect(p).toHaveLength(1);
+    expect(p[0].rows).toHaveLength(0);
   });
 });
