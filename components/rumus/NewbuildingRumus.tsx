@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Chip, Notice } from '../Controls';
 import { Fold, Badge, dateIn } from '../classValidity/ui';
 import CriteriaFold from '../newbuilding/CriteriaFold';
+import MaterialRequirements from './MaterialRequirements';
 import { num } from '../../lib/classValidity/dateUtils';
 import { PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead, suggestRegime, CRITERIA } from '../../lib/newbuildingCriteria';
 import type { Regime } from '../../lib/newbuildingCriteria';
@@ -91,6 +92,7 @@ function MaterialPanel() {
           {apps ? 'Circular berlaku untuk permohonan ini.' : `Circular tidak berlaku: permohonan sebelum ${CIRCULAR_185_START.split('-').reverse().join('.')}.`}
         </div>
       )}
+      {tipe && <MaterialRequirements tipe={tipe} />}
     </Block>
   );
 }

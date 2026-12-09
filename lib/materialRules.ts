@@ -316,3 +316,46 @@ export function hiddenByVessel(it: MatItem, c: VesselCtx): boolean {
   if (profile === 'barge' && (HIDE_BARGE.has(it.no) || HIDE_BARGE_KIND.has(key))) return true;
   return false;
 }
+
+/** Nama pendek kolom syarat, untuk tampilan ringkas. */
+export const COL_SHORT: Record<'MP' | 'TA' | 'PC', string> = {
+  MP: 'Proses pembuatan',
+  TA: 'Type approval',
+  PC: 'Sertifikat produk',
+};
+
+/** Siapa yang menerbitkan menurut kode sel. */
+export const CODE_WHO: Record<'V' | 'X' | 'M', string> = {
+  V: 'BKI',
+  X: 'BKI / IACS',
+  M: 'Sertifikat manufaktur',
+};
+
+/** Satu syarat yang terbaca dari satu item: kolom (null untuk tipe D dan pengelasan), kode, penerbit/teks, dan nomor catatan. */
+export type ReqLine = { col: 'MP' | 'TA' | 'PC' | null; code: 'V' | 'X' | 'M' | null; who: string; notes: number[] };
+
+/**
+ * Syarat sebuah item untuk satu tipe, dalam bahasa biasa. Kosong bila tidak disyaratkan.
+ * Tipe A–C: satu baris per kolom yang terisi (MP/TA/PC). Tipe D: satu baris (teks syarat). Item pengelasan: penyetujunya.
+ */
+export function requirementLines(it: MatItem, tipe: MatTipe): ReqLine[] {
+  if (it.welding) {
+    const a = WELDING[it.welding][tipe];
+    return a ? [{ col: null, code: null, who: `Disetujui ${a}`, notes: [] }] : [];
+  }
+  const c = cellsFor(it, tipe);
+  if (typeof c === 'string') {
+    if (c === '-') return [];
+    const p = parseCell(c);
+    return [{ col: null, code: p?.code ?? null, who: p ? CODE_WHO[p.code] : c, notes: p?.notes ?? [] }];
+  }
+  const cols = ['MP', 'TA', 'PC'] as const;
+  const out: ReqLine[] = [];
+  cols.forEach((col, i) => {
+    const raw = c[i];
+    if (raw === '-') return;
+    const p = parseCell(raw);
+    out.push({ col, code: p?.code ?? null, who: p ? CODE_WHO[p.code] : raw, notes: p?.notes ?? [] });
+  });
+  return out;
+}
