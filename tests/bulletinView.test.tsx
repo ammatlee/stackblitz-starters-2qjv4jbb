@@ -64,11 +64,12 @@ describe('RelatedEntries', () => {
 describe('ShareBar (render di server)', () => {
   it('Salin tautan dan WhatsApp selalu ada; menu bagikan bawaan baru muncul di browser yang mendukung', () => {
     const html = renderToStaticMarkup(<ShareBar id="abc" title="Judul & Isi" onCopy={noop} />);
-    expect(html).toContain('Salin tautan');
-    expect(html).toContain('WhatsApp');
+    expect(html).toContain('aria-label="Salin tautan"');
+    expect(html).toContain('aria-label="Kirim lewat WhatsApp"');
     expect(html).toContain('https://wa.me/?text=');
     expect(html).toContain('rel="noopener noreferrer"');
-    expect(html).not.toContain('Bagikan…');
+    expect(html.match(/<svg/g)?.length).toBe(2); // hanya ikon: tautan dan WhatsApp
+    expect(html).not.toContain('Bagikan lewat aplikasi lain');
   });
 });
 
