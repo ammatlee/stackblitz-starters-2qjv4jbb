@@ -55,13 +55,25 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 
 ## Pengingat email mingguan
 
-`lib/reminderDigest.ts` (isi email, fungsi murni, dites di `tests/reminderDigest.test.ts`) dan `scripts/send-reminders.ts` (membaca data, mengirim lewat Resend).
-Dijalankan GitHub Actions `.github/workflows/reminders.yml` setiap Senin 08.00 WIB; bisa dijalankan manual (Actions → Pengingat email → Run workflow, **dry_run** aktif secara bawaan).
+`lib/reminderDigest.ts` (isi email dan hitungan tenggat laporan, fungsi murni, dites di `tests/reminderDigest.test.ts` dan `tests/reportDigest.test.ts`), `lib/smtpMail.ts` (pengirim SMTP tanpa paket tambahan) dan `scripts/send-reminders.ts` (membaca data, memilih isi, mengirim).
+Dijalankan GitHub Actions `.github/workflows/reminders.yml` setiap Senin 08.00 WIB; bisa dijalankan manual (Actions → Pengingat email → Run workflow). Isian manual: **dry_run** (aktif secara bawaan; hanya mencetak) dan **test_to** (mode tes: semua email dialihkan ke alamat itu, maksimal 3, dan saklar utama Admin diabaikan).
 
-Satu email per pemilik data berisi: survei lewat batas, survei yang batasnya dalam 30 hari, dan pengingat Bulletin (7 hari ke depan atau terlewat). Tidak ada isi, tidak ada email.
-Hanya akun yang disetujui dan punya email di `profiles` yang menerima; kapal milik akun lain tidak pernah masuk ke email seseorang. Bila kapal, agenda selesai, atau pembaruan manual gagal dibaca, tidak ada email yang dikirim.
+**Saklar di halaman Admin** (tabel `app_settings`, hanya admin yang bisa membaca dan mengubah):
+- `email_reminders` = `on` / `off`: saklar utama. Tidak ada baris = mati. Bila bukan `on`, atau pengaturan gagal dibaca, tidak ada email yang dikirim.
+- `email_reminders_reports` dan `email_reminders_surveys` = `on` / `off`: isi email (laporan, survei). Tidak ada baris = aktif. Keduanya mati = tidak ada email.
 
-Secret yang perlu diisi (GitHub → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (kunci service role, **jangan** ditaruh di variabel `NEXT_PUBLIC_*` atau di repo), `RESEND_API_KEY`, `MAIL_FROM`, dan opsional `APP_URL`.
+Satu email per pemilik data berisi, laporan lebih dulu:
+- **Laporan** yang belum selesai: batas = tanggal inspeksi selesai + 7 hari (sama dengan aplikasi). Agenda lama tanpa kunjungan dan lewat batas lebih dari 30 hari dianggap sudah dilaporkan.
+- **Survei** yang lewat batas atau batasnya dalam 30 hari. Yang lewat batas lebih dari 1 tahun diringkas menjadi satu baris.
+- Tiap bagian menampilkan maksimal 10 baris. Pengingat Bulletin tidak ikut email.
+
+Tidak ada isi, tidak ada email. Hanya akun yang disetujui dan punya email di `profiles` yang menerima; data akun lain tidak pernah masuk ke email seseorang. Bila kapal, agenda selesai, pembaruan manual, atau data laporan gagal dibaca, tidak ada email yang dikirim.
+
+Cara kirim (pilih satu; bila `SMTP_USER` dan `SMTP_PASS` terisi, SMTP yang dipakai):
+- **Gmail/SMTP:** secret `SMTP_USER` (alamat Gmail) dan `SMTP_PASS` (App Password, bukan kata sandi Gmail). Opsional `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`.
+- **Resend:** secret `RESEND_API_KEY` dan `MAIL_FROM`. Tanpa domain terverifikasi, Resend hanya mengirim ke email pemilik akunnya.
+
+Secret lain (GitHub → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (kunci service role, **jangan** ditaruh di variabel `NEXT_PUBLIC_*` atau di repo), dan opsional `APP_URL` (tautan "Buka aplikasi", mis. `https://domain-anda`).
 Belum ada pengaturan berhenti berlangganan per akun; bila dibutuhkan, tambahkan kolom di `profiles` dan saring di `digestsByOwner`.
 
 ## Antrean offline (rencana)
