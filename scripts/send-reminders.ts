@@ -12,6 +12,7 @@
  *   DRY_RUN=1                                  hanya mencetak ringkasan, tidak mengirim
  *   TEST_TO=email@anda                         mode tes: semua email dialihkan ke alamat ini (maks. 3), saklar Admin diabaikan
  * Saklar di halaman Admin (tabel app_settings, kunci email_reminders): bila bukan 'on', atau gagal dibaca, TIDAK ada email yang dikirim.
+ * Isi email bisa dipilih di Admin: email_reminders_reports (laporan) dan email_reminders_surveys (survei); bila barisnya tidak ada, dianggap aktif. Pengingat Bulletin selalu ikut.
  * Prinsip yang sama dengan aplikasi: bila kapal, agenda selesai, atau pembaruan manual gagal dibaca, TIDAK ada email yang dikirim
  * (status dari data kosong menyesatkan).
  */
@@ -51,11 +52,14 @@ async function main() {
   const dry = process.env.DRY_RUN === '1';
   const testTo = (process.env.TEST_TO ?? '').trim();
   const sb = createClient(need('SUPABASE_URL'), need('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
-  const setting = await sb.from('app_settings').select('value').eq('key', 'email_reminders').maybeSingle();
+  const setting = await sb.from('app_settings').select('key,value').in('key', ['email_reminders', 'email_reminders_reports', 'email_reminders_surveys']);
+  const setVal = (k: string) => (setting.data as { key: string; value: string }[] | null)?.find((r) => r.key === k)?.value;
+  const inclReports = setVal('email_reminders_reports') !== 'off';
+  const inclSurveys = setVal('email_reminders_surveys') !== 'off';
   if (setting.error) throw new Error(`Gagal membaca pengaturan pengingat: ${setting.error.message}. Tidak ada email yang dikirim.`);
   if (testTo) {
-    console.log(`MODE TES: semua email dialihkan ke ${testTo} (maks. 3 email; saklar Admin diabaikan).`);
-  } else if (setting.data?.value !== 'on') {
+    console.log(`MODE TES: semua email dialihkan ke ${testTo} (maks. 3 email; saklar utama Admin diabaikan, pilihan isi email tetap dipakai).`);
+  } else if (setVal('email_reminders') !== 'on') {
     console.log('Pengingat email dinonaktifkan di halaman Admin.');
     if (!dry) return;
     console.log('(dry run tetap dilanjutkan sebagai pratinjau; tidak ada email yang dikirim)');
@@ -78,7 +82,7 @@ async function main() {
 
   const vessels = v.data as unknown as VesselInput[];
   const ags = withPlans(a.data as unknown as AgInput[], (pl.error ? [] : pl.data) as unknown as PlanRow[]);
-  const items = buildFleet(vessels, ags, m.data as unknown as EvInput[], today);
+  const items = inclSurveys ? buildFleet(vessels, ags, m.data as unknown as EvInput[], today) : [];
 
   const emails: Record<string, string> = {};
   for (const r of p.data as { user_id: string; email: string | null; approved: boolean }[]) if (r.approved && r.email) emails[r.user_id] = r.email;
@@ -98,10 +102,11 @@ async function main() {
   const reportsByOwner: Record<string, ReportLine[]> = {};
   for (const owner of new Set(repRows.map((r) => r.owner))) {
     const lines = pendingReports(repRows.filter((r) => r.owner === owner), todayIso);
-    if (lines.length) reportsByOwner[owner] = lines;
+    if (inclReports && lines.length) reportsByOwner[owner] = lines;
   }
 
   const { mails, skipped } = digestsByOwner(items, rem, emails, todayIso, { appUrl: process.env.APP_URL, reportsByOwner });
+  console.log(`Isi email: laporan ${inclReports ? 'ya' : 'tidak'}, survei ${inclSurveys ? 'ya' : 'tidak'}.`);
   console.log(`${items.length} kapal dihitung; ${mails.length} email akan dikirim; ${skipped.length} pemilik dilewati (tanpa email atau belum disetujui).`);
 
   let failed = 0;
