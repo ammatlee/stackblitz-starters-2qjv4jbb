@@ -13,6 +13,7 @@ const R = (o: Partial<PunchRow> & { id: string }): PunchRow => ({
   item_key: 'fabrication.fitup', description: 'Gap terlalu besar', location: 'Frame 12', status: 'open', found_date: '2026-11-03', closed_date: null, note: null, seq: 1, ...o,
 });
 const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+const jpg2 = new Uint8Array([0xff, 0xd8, 0x01, 0x02, 0xff, 0xd9]); // byte berbeda agar tidak digabung (dedup) oleh docx
 
 async function build(rows: PunchRow[], photos: Record<string, DocPhoto[]> = {}, name = 'KM. Contoh') {
   const groups = groupPunchlist(rows, true);
@@ -108,7 +109,7 @@ describe('punchlistDocxBlob — dengan foto', () => {
   const photos: Record<string, DocPhoto[]> = {
     a: [
       { id: 'p1', seq: 1, phase: 'temuan', caption: 'Kondisi awal', image: { data: jpg, width: 228, height: 171 } },
-      { id: 'p2', seq: 2, phase: 'perbaikan', caption: null, image: { data: jpg, width: 228, height: 171 } },
+      { id: 'p2', seq: 2, phase: 'perbaikan', caption: null, image: { data: jpg2, width: 228, height: 171 } },
     ],
     b: [{ id: 'p3', seq: 3, phase: 'temuan', caption: null, image: null }],
   };
