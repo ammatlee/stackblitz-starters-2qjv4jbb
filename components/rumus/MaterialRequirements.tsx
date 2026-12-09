@@ -10,44 +10,61 @@ const CTX: Record<Exclude<Profile, 'all'>, VesselCtx> = {
   tug: { vesselType: 'Tugboat', propelled: true },
   barge: { vesselType: 'Tongkang', propelled: false },
 };
-const CODE_TONE: Record<string, string> = { V: 'text-teal-800', X: 'text-sky-700', M: 'text-amber-700' };
-const KIND_MAX = 32;
+const PILL_TONE: Record<string, string> = {
+  V: 'bg-teal-50 text-teal-900',
+  X: 'bg-sky-50 text-sky-900',
+  M: 'bg-amber-50 text-amber-900',
+  none: 'bg-slate-100 text-slate-800',
+};
+/** Kelompok sebesar ini atau lebih kecil langsung terbuka; yang lebih besar dilipat. */
+const OPEN_MAX = 4;
 
-/** Satu kelompok: syaratnya ditulis sekali, lalu daftar produk yang memakai syarat itu. */
-function Group({ g }: { g: ReqGroup }) {
+/** Satu kelompok: syarat (selalu terlihat, termasuk catatannya), lalu daftar produk yang bisa dilipat. */
+function Group({ g, forceOpen }: { g: ReqGroup; forceOpen: boolean }) {
   const notes = Array.from(new Set(g.lines.flatMap((l) => l.notes)));
   return (
-    <li className="px-3 py-2.5">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        {g.lines.map((l, i) => (
-          <span key={i} className="text-xs text-slate-700" title={l.col ? COL_LEGEND[l.col] : undefined}>
-            {l.col && <span className="text-slate-500">{COL_SHORT[l.col]}: </span>}
-            <b className={l.code ? CODE_TONE[l.code] : 'text-teal-800'}>{l.who}</b>
-            {l.notes.length > 0 && <span className="text-slate-500"> (cat. {l.notes.join(', ')})</span>}
-          </span>
-        ))}
-        <span className="ml-auto text-[11px] text-slate-400">{g.items.length} item</span>
-      </div>
-      <p className="mt-1 text-sm leading-snug text-slate-900">
-        {g.items.map((it, i) => (
-          <React.Fragment key={`${it.no}|${it.kind ?? ''}`}>
-            {i > 0 && <span className="text-slate-300"> · </span>}
-            <span title={it.kind ? `${it.product} (${it.kind})` : it.product}>
-              <span className="tabular-nums text-slate-400">{it.no}</span> {it.product}
-              {it.kind && it.kind.length <= KIND_MAX && <span className="text-slate-500"> ({it.kind})</span>}
+    <li>
+      <details open={forceOpen || g.items.length <= OPEN_MAX} className="group">
+        <summary className="flex cursor-pointer list-none items-start gap-3 px-3 py-3 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap gap-1.5">
+              {g.lines.map((l, i) => (
+                <span key={i} className={`rounded-md px-2 py-1 text-xs leading-snug ${PILL_TONE[l.code ?? 'none']}`} title={l.col ? COL_LEGEND[l.col] : undefined}>
+                  {l.col && <span className="opacity-70">{COL_SHORT[l.col]} · </span>}
+                  <b>{l.who}</b>
+                  {l.notes.length > 0 && <span className="opacity-70"> (cat. {l.notes.join(', ')})</span>}
+                </span>
+              ))}
             </span>
-          </React.Fragment>
-        ))}
-      </p>
-      {notes.length > 0 && (
-        <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-500">
-          {notes.map((n) => (
-            <li key={n}>
-              <b>Cat. {n}</b>: {NOTES[n]}
+            {notes.length > 0 && (
+              <span className="mt-1.5 block space-y-0.5 text-[11px] leading-snug text-slate-500">
+                {notes.map((n) => (
+                  <span key={n} className="block">
+                    <b>Cat. {n}</b>: {NOTES[n]}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 pt-1 text-xs font-semibold text-slate-600">
+            {g.items.length} item
+            <span aria-hidden className="text-[10px] text-slate-400 transition group-open:rotate-180">
+              ▼
+            </span>
+          </span>
+        </summary>
+        <ul className="space-y-1 border-t border-slate-100 bg-slate-50/60 px-3 py-2.5">
+          {g.items.map((it) => (
+            <li key={`${it.no}|${it.kind ?? ''}`} className="flex gap-2 text-sm leading-snug text-slate-900">
+              <span className="w-6 shrink-0 text-right tabular-nums text-slate-400">{it.no}</span>
+              <span className="min-w-0">
+                {it.product}
+                {it.kind && <span className="text-xs text-slate-500"> · {it.kind}</span>}
+              </span>
             </li>
           ))}
         </ul>
-      )}
+      </details>
     </li>
   );
 }
@@ -108,7 +125,7 @@ export default function MaterialRequirements({ tipe }: { tipe: MatTipe }) {
       ) : (
         <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {groups.map((g) => (
-            <Group key={g.key} g={g} />
+            <Group key={g.key} g={g} forceOpen={q.trim() !== ''} />
           ))}
         </ul>
       )}
