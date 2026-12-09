@@ -6,191 +6,19 @@ import { supabase } from '../../lib/supabase';
 import { fetchAllRows } from '../../lib/fetchAll';
 import { useAuth } from '../../components/AuthProvider';
 import { useDialog } from '../../components/DialogProvider';
-import DateInput from '../../components/DateInput';
-import RichEditor, { RichView } from '../../components/RichEditor';
 import FileViewer from '../../components/FileViewer';
-import TagInput from '../../components/TagInput';
 import { legacyToHtml } from '../../lib/legacyBody';
-import { saveDraft, loadDraft, clearDraft, listDrafts, fmtDraftTime, type Draft } from '../../lib/draft';
-import { uploadAttachment, uploadImage, removeFiles, removeAttachments, attachmentUrl, pathsInHtml, MAX_MB, type Attachment } from '../../lib/uploads';
-import { fmtAttachmentMeta } from '../../lib/attachmentMeta';
+import { saveDraft, loadDraft, clearDraft, listDrafts, type Draft } from '../../lib/draft';
+import { uploadAttachment, uploadImage, removeFiles, removeAttachments, attachmentUrl, pathsInHtml, type Attachment } from '../../lib/uploads';
+import { hasPlaceholder, stripImages, type BulletinTemplate } from '../../lib/bulletinTemplates';
+import { entryUrl, relatedEntries } from '../../lib/bulletinMeta';
+import BulletinList from '../../components/bulletin/BulletinList';
+import BulletinDetail from '../../components/bulletin/BulletinDetail';
+import BulletinForm from '../../components/bulletin/BulletinForm';
+import { EMPTY, LIST_COLS, firstOwnImg, type Entry, type Form } from '../../components/bulletin/shared';
 
-import { Button, Chip, Notice } from '../../components/Controls';
-import { TEMPLATES, hasPlaceholder, stripImages, type BulletinTemplate } from '../../lib/bulletinTemplates';
-type Visibility = 'private' | 'members' | 'public';
-type Status = 'pending' | 'approved' | 'rejected';
-type Entry = {
-  id: string;
-  owner: string;
-  title: string;
-  kind: string;
-  category: string | null;
-  tags: string[];
-  body: string;
-  body_html?: string | null; // tidak ikut dimuat di daftar; diambil saat entri dibuka (undefined = belum diambil)
-  summary: string | null;
-  cover_url: string | null;
-  attachments: Attachment[] | null;
-  visibility: Visibility;
-  remind_on: string | null;
-  pinned: boolean;
-  status: Status;
-  review_note: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-// kolom untuk daftar: tanpa body_html (kolom terberat); isi lengkap diambil saat entri dibuka atau diubah
-const LIST_COLS = 'id,owner,title,kind,category,tags,body,summary,cover_url,attachments,visibility,remind_on,pinned,status,review_note,created_at,updated_at';
-
-const KINDS: [string, string][] = [['catatan', 'Catatan'], ['materi', 'Materi'], ['pengingat', 'Pengingat']];
-const CATS = ['Umum', 'Annual', 'Intermediate', 'Renewal', 'Docking', 'Clearance', 'Regulasi', 'Keselamatan'];
-const VIS: [Visibility, string][] = [['private', 'Hanya saya'], ['members', 'Anggota (login)'], ['public', 'Publik']];
-const VIS_TONE: Record<Visibility, string> = {
-  private: 'bg-slate-100 text-slate-700',
-  members: 'bg-sky-100 text-sky-800',
-  public: 'bg-emerald-100 text-emerald-800',
-};
-const STATUS_LABEL: Record<Status, string> = { pending: 'Menunggu persetujuan', approved: 'Disetujui', rejected: 'Ditolak' };
-const STATUS_TONE: Record<Status, string> = { pending: 'bg-amber-100 text-amber-900', approved: 'bg-emerald-100 text-emerald-800', rejected: 'bg-rose-100 text-rose-800' };
-// hanya alamat http(s) yang boleh jadi tautan lampiran (mencegah alamat berbahaya dari data yang dibuat manual)
-const EMPTY = { title: '', kind: 'catatan', category: 'Umum', tags: '', body: '', body_html: '', summary: '', cover_url: '', attachments: [] as Attachment[], visibility: 'private' as Visibility, remind_on: '', pinned: false };
-
-const inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/25';
-const dmy = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '');
-type Form = typeof EMPTY;
-
-// gambar pertama di isi yang tersimpan di bucket kita: dipakai sebagai sampul bila sampul tidak diisi
-const firstOwnImg = (html: string): string => {
-  const re = /<img[^>]+src="([^"]+)"/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html || ''))) if (pathsInHtml(m[1]).length > 0) return m[1].replace(/&amp;/g, '&');
-  return '';
-};
-// ringkasan otomatis: paragraf pertama yang cukup panjang (maks. 300 huruf)
-const autoSummary = (text: string): string => {
-  const lines = (text || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const line = lines.find((l) => l.length >= 40) || lines[0] || '';
-  return line.length > 300 ? line.slice(0, 297).replace(/\s+\S*$/, '') + '…' : line;
-};
-
-/* ---------- penampil isi: judul (# / ##), poin (- * • ◦ ▪ –), nomor (1. / 1)), tabel (| a | b | atau tab), **tebal**, paragraf ---------- */
-function Inline({ t }: { t: string }) {
-  return (
-    <>
-      {t.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
-        p.length > 4 && p.startsWith('**') && p.endsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : <React.Fragment key={i}>{p}</React.Fragment>
-      )}
-    </>
-  );
-}
-const BULLET = /^(\s*)([-*•·▪◦‣●○–—])\s+(.*)$/;
-const NUMBERED = /^(\s*)(\d+)[.)]\s+(.*)$/;
-const isPipe = (ln: string) => /^\s*\|.*\|\s*$/.test(ln);
-const isTab = (ln: string) => ln.includes('\t') && ln.trim() !== '';
-type ListState = { ordered: boolean; items: { t: string; lvl: number }[] };
-
-function Table({ rows }: { rows: string[][] }) {
-  const w = Math.max(...rows.map((r) => r.length));
-  return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full border-collapse text-xs">
-        <tbody>
-          {rows.map((r, ri) => (
-            <tr key={ri} className={ri === 0 ? 'bg-slate-100 font-semibold' : ''}>
-              {Array.from({ length: w }, (_, ci) => (
-                <td key={ci} className="border border-slate-300 px-2 py-1 align-top"><Inline t={r[ci] ?? ''} /></td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function Body({ text }: { text: string }) {
-  const out: React.ReactNode[] = [];
-  let para: string[] = [];
-  let list: ListState | null = null;
-  const lvlOf = (indent: string) => Math.min(2, Math.floor(indent.replace(/\t/g, '  ').length / 2));
-
-  const flushPara = (k: number) => {
-    if (para.length) {
-      out.push(<p key={'p' + k} className="whitespace-pre-line"><Inline t={para.join('\n')} /></p>);
-      para = [];
-    }
-  };
-  const flushList = (k: number) => {
-    if (!list) return;
-    const L: ListState = list;
-    const items = L.items.map((it, i) => (
-      <li key={i} style={{ marginLeft: it.lvl * 16 }} className="pl-1"><Inline t={it.t} /></li>
-    ));
-    out.push(
-      L.ordered ? (
-        <ol key={'l' + k} className="ml-5 list-decimal space-y-1">{items}</ol>
-      ) : (
-        <ul key={'l' + k} className="ml-5 list-disc space-y-1">{items}</ul>
-      )
-    );
-    list = null;
-  };
-
-  const lines = text.replace(/\r/g, '').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i];
-
-    // tabel: baris "| a | b |" atau baris bertab (hasil salin dari Word/Excel)
-    if (isPipe(ln) || isTab(ln)) {
-      const pipe = isPipe(ln);
-      const block: string[] = [];
-      while (i < lines.length && (pipe ? isPipe(lines[i]) : isTab(lines[i]))) {
-        block.push(lines[i]);
-        i++;
-      }
-      i--;
-      flushPara(i);
-      flushList(i);
-      const rows = block
-        .map((l) => (pipe ? l.trim().replace(/^\||\|$/g, '').split('|') : l.split('\t')).map((c) => c.trim()))
-        .filter((r) => !r.every((c) => c === '' || /^:?-{2,}:?$/.test(c)));
-      if (rows.length) out.push(<Table key={'t' + i} rows={rows} />);
-      continue;
-    }
-
-    const b = ln.match(BULLET);
-    const n = ln.match(NUMBERED);
-    if (b || n) {
-      flushPara(i);
-      const ordered = !!n && !b;
-      const t = (b ? b[3] : n![3]).trim();
-      const lvl = lvlOf(b ? b[1] : n![1]);
-      if (list && list.ordered !== ordered) flushList(i);
-      if (!list) list = { ordered, items: [] };
-      list.items.push({ t, lvl });
-      continue;
-    }
-    if (ln.trim() === '') {
-      flushPara(i);
-      flushList(i);
-      continue;
-    }
-    flushList(i);
-    if (ln.startsWith('## ')) {
-      flushPara(i);
-      out.push(<h4 key={i} className="pt-1 text-sm font-bold">{ln.slice(3)}</h4>);
-    } else if (ln.startsWith('# ')) {
-      flushPara(i);
-      out.push(<h3 key={i} className="pt-1 text-base font-bold">{ln.slice(2)}</h3>);
-    } else {
-      para.push(ln);
-    }
-  }
-  flushPara(lines.length);
-  flushList(lines.length);
-  return <div className="space-y-3 text-sm leading-relaxed text-slate-800">{out}</div>;
-}
+/* Halaman Bulletin: memegang keadaan, pemuatan data, dan aksi (simpan, hapus, setujui, draft).
+   Tampilan dipisah ke components/bulletin/: BulletinList (daftar), BulletinDetail (baca), BulletinForm (tulis/ubah). */
 
 function BulletinInner() {
   const { user, configured, loading, approved, isAdmin } = useAuth();
@@ -346,6 +174,9 @@ function BulletinInner() {
 
   const pendingCount = useMemo(() => entries.filter((e) => e.status === 'pending').length, [entries]);
 
+  // entri yang mirip dengan yang sedang dibaca (hanya dihitung di tampilan baca)
+  const related = useMemo(() => (view === 'detail' && cur ? relatedEntries(cur, entries, { canSeeMembers: !!user }) : []), [view, cur, entries, user]);
+
   const tagHints = useMemo(() => {
     const n = new Map<string, number>();
     entries.forEach((e) => (e.tags ?? []).forEach((t) => n.set(t, (n.get(t) ?? 0) + 1)));
@@ -472,7 +303,7 @@ function BulletinInner() {
     nav('/bulletin?e=' + e.id);
   };
   const copyLink = async (e: Entry) => {
-    const url = window.location.origin + '/bulletin?e=' + e.id;
+    const url = entryUrl(window.location.origin, e.id);
     try {
       await navigator.clipboard.writeText(url);
       setMsg({ k: 'ok', t: 'Tautan disalin.' });
@@ -625,357 +456,83 @@ function BulletinInner() {
   if (!configured) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-600">Supabase belum dikonfigurasi.</main>;
   if (urlKey && applied !== urlKey && missing !== urlKey) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-500">Memuat…</main>;
 
-  /* ---------------- tampilan edit ---------------- */
-  if (view === 'edit') {
-    const coverShown = f.cover_url || firstOwnImg(f.body_html);
-    const tagList = f.tags.split(',').map((t) => t.trim()).filter(Boolean);
-    const stale = pending && cur && pending.baseUpdated && pending.baseUpdated !== cur.updated_at;
+  if (view === 'edit')
     return (
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <div className="flex items-center justify-between gap-2">
-          <button onClick={leaveEdit} className="text-sm font-semibold text-teal-700">← Kembali</button>
-          <div className="flex items-center gap-3">
-            {draftAt && !pending && <span className="text-xs text-slate-500">Draft tersimpan di perangkat ini · {fmtDraftTime(draftAt)}</span>}
-            <Button size="sm" variant={preview ? 'primary' : 'secondary'} onClick={() => setPreview((v) => !v)}>
-              {preview ? '← Lanjut menulis' : 'Pratinjau'}
-            </Button>
-          </div>
-        </div>
-
-        {pending && (
-          <Notice tone="warn" className="mt-3">
-            <p className="font-semibold">Ada draft di perangkat ini{pending.form.title ? ` ("${pending.form.title}")` : ''}, disimpan {fmtDraftTime(pending.savedAt)}.</p>
-            {stale && <p className="mt-1 text-xs">Perhatian: entri ini sudah diubah sejak draft dibuat. Memulihkan draft akan menimpa perubahan tersebut saat Anda menyimpan.</p>}
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" onClick={restorePending}>Pulihkan draft</Button>
-              <Button size="sm" onClick={dropPending}>Buang draft</Button>
-            </div>
-          </Notice>
-        )}
-
-        {preview && (
-          <article className="mt-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <Notice tone="info" size="xs" className="mb-4">Pratinjau: begini tampilan entri setelah disimpan. Belum ada yang tersimpan.</Notice>
-            {coverShown && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverShown} alt="" className="mb-4 h-52 w-full rounded-xl object-cover" />
-            )}
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">{KINDS.find((k) => k[0] === f.kind)?.[1]}</span>
-              {f.category && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">{f.category}</span>}
-              {f.remind_on && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">Pengingat {dmy(f.remind_on)}</span>}
-            </div>
-            <h1 className="mt-3 text-xl font-extrabold tracking-tight">{f.title || <span className="text-slate-400">(judul belum diisi)</span>}</h1>
-            {f.summary && <Notice tone="success" className="mt-3"><p className="text-xs font-bold uppercase tracking-wide">Ringkasan</p><p className="mt-0.5">{f.summary}</p></Notice>}
-            <div className="mt-4">{f.body_html ? <RichView html={f.body_html} /> : <p className="text-sm text-slate-400">(isi masih kosong)</p>}</div>
-            {f.attachments.length > 0 && (
-              <ul className="mt-5 space-y-1.5">
-                {f.attachments.map((a) => (
-                  <li key={a.path} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-teal-800">📖 {a.name} <span className="text-xs text-slate-500">· {fmtAttachmentMeta(a)}</span></li>
-                ))}
-              </ul>
-            )}
-            {tagList.length > 0 && <p className="mt-4 text-xs text-slate-500">{tagList.map((t) => '#' + t).join('  ')}</p>}
-          </article>
-        )}
-
-        <div className={'mt-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ' + (preview ? 'hidden' : '')}>
-          <h1 className="text-lg font-bold">{cur ? 'Ubah entri' : 'Tulis baru'}</h1>
-          <div className="mt-4 space-y-4">
-            {!cur && !f.body_html && !pending && (
-              <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3">
-                <p className="text-xs font-semibold text-teal-900">Mulai dari template <span className="font-normal text-teal-800">(opsional, kerangka tinggal diisi)</span></p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {TEMPLATES.map((t) => (
-                    <Chip key={t.id} selected={false} title={t.hint} onClick={() => applyTemplate(t)}>{t.label}</Chip>
-                  ))}
-                </div>
-              </div>
-            )}
-            <label className="block text-xs font-semibold text-slate-600">Judul
-              <input className={inp + ' mt-1 text-base font-semibold'} value={f.title} onChange={set('title')} placeholder="Judul entri" />
-            </label>
-
-            <div>
-              <p className="mb-1 text-xs font-semibold text-slate-600">Isi <span className="font-normal text-slate-400">· ketik ## lalu spasi untuk judul, - lalu spasi untuk poin; tempel dari Word atau tombol Impor Word</span></p>
-              <RichEditor
-                key={(cur ? cur.id : 'baru') + '-' + editorKey}
-                value={f.body_html}
-                titleEmpty={!f.title.trim()}
-                onTitle={(t) => setF((p) => (p.title.trim() ? p : { ...p, title: t }))}
-                onChange={(html, text) => setF((p) => ({ ...p, body_html: html, body: text }))}
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="b-summary" className="text-xs font-semibold text-slate-600">Ringkasan <span className="font-normal text-slate-400">· tampil di kartu daftar, maks. 300 huruf{f.kind === 'materi' ? ' · disarankan untuk Materi' : ''}</span></label>
-                <button type="button" onClick={() => setF((p) => ({ ...p, summary: autoSummary(p.body) }))} disabled={!f.body.trim()} className="text-xs font-semibold text-teal-700 disabled:opacity-40">Ambil dari paragraf pertama</button>
-              </div>
-              <textarea id="b-summary" className={inp + ' mt-1'} rows={3} maxLength={300} value={f.summary} onChange={set('summary')} placeholder="Poin penting saja. Kosongkan untuk memakai cuplikan isi secara otomatis." />
-              <p className="mt-0.5 text-right text-xs text-slate-400">{f.summary.length}/300</p>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-slate-600">Lampiran (PDF atau gambar JPG/PNG/WEBP; maks. {MAX_MB} MB; hanya bisa dibaca di penampil)</p>
-              {f.attachments.length > 0 && (
-                <ul className="mt-2 space-y-1.5">
-                  {f.attachments.map((a) => (
-                    <li key={a.path} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                      <span className="min-w-0 truncate">📎 {a.name} <span className="text-slate-400">({fmtAttachmentMeta(a)})</span></span>
-                      <button type="button" onClick={() => dropAtt(a)} className="shrink-0 font-semibold text-red-700">Buang</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <label className="mt-2 inline-block cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
-                {upBusy ? 'Mengunggah…' : '+ Tambah file'}
-                <input type="file" multiple disabled={upBusy} className="hidden" onChange={addFiles}
-                  accept=".pdf,.jpg,.jpeg,.png,.webp" />
-              </label>
-            </div>
-
-            <details className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-slate-700">
-                Detail: {KINDS.find((k) => k[0] === f.kind)?.[1]} · {f.category || 'tanpa kategori'}
-                {tagList.length > 0 && ` · ${tagList.length} tag`}
-                {coverShown ? ' · ada sampul' : ''}
-              </summary>
-              <div className="mt-3 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block text-xs font-semibold text-slate-600">Jenis
-                    <select className={inp + ' mt-1'} value={f.kind} onChange={set('kind')}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                  </label>
-                  <label className="block text-xs font-semibold text-slate-600">Kategori
-                    <select className={inp + ' mt-1'} value={f.category} onChange={set('category')}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
-                  </label>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-600">Foto sampul <span className="font-normal text-slate-400">· kosongkan untuk memakai gambar pertama di isi</span></p>
-                  {coverShown && (
-                    <div className="mt-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={coverShown} alt="" className="h-40 w-full rounded-lg object-cover" />
-                      {f.cover_url ? (
-                        <button type="button" onClick={dropCover} className="mt-1 text-xs font-semibold text-red-700">Buang foto sampul</button>
-                      ) : (
-                        <p className="mt-1 text-xs text-slate-500">Otomatis dari gambar pertama di isi.</p>
-                      )}
-                    </div>
-                  )}
-                  <label className="mt-2 inline-block cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
-                    {upBusy ? 'Mengunggah…' : f.cover_url ? 'Ganti foto' : '+ Pilih foto'}
-                    <input type="file" accept=".jpg,.jpeg,.png,.webp" disabled={upBusy} className="hidden" onChange={addCover} />
-                  </label>
-                </div>
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-slate-600">Tag</p>
-                  <TagInput value={f.tags} onChange={(v) => setF((p) => ({ ...p, tags: v }))} suggestions={tagHints} />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {isAdmin && (
-                    <label className="block text-xs font-semibold text-slate-600">Siapa yang boleh baca
-                      <select className={inp + ' mt-1'} value={f.visibility} onChange={set('visibility')}>{VIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                    </label>
-                  )}
-                  <label className="block text-xs font-semibold text-slate-600">Tanggal pengingat (opsional)
-                    <div className="mt-1"><DateInput className={inp} value={f.remind_on} onChange={(iso) => setF({ ...f, remind_on: iso })} /></div>
-                  </label>
-                </div>
-                {isAdmin && (
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                    <input type="checkbox" className="h-4 w-4 accent-teal-600" checked={f.pinned} onChange={(e) => setF({ ...f, pinned: e.target.checked })} />
-                    Sematkan di atas daftar
-                  </label>
-                )}
-              </div>
-            </details>
-
-            {!isAdmin && (
-              <Notice tone="warn" size="xs">
-                Entri ini akan tampil untuk umum setelah disetujui admin.{cur && cur.status === 'approved' ? ' Perubahan akan dikirim ulang untuk persetujuan, dan entri disembunyikan sampai disetujui.' : ''} Selama belum dikirim, tulisan Anda tersimpan otomatis sebagai draft di perangkat ini.
-              </Notice>
-            )}
-          </div>
-          {msg && <p className={'mt-3 text-sm ' + (msg.k === 'err' ? 'text-red-700' : 'text-emerald-700')}>{msg.t}</p>}
-          <Button disabled={busy || upBusy} onClick={save} variant="primary" className="mt-4 w-full">
-            {busy ? 'Menyimpan…' : isAdmin ? 'Simpan' : 'Kirim untuk persetujuan'}
-          </Button>
-        </div>
-      </main>
+      <BulletinForm
+        cur={cur}
+        f={f}
+        setF={setF}
+        set={set}
+        pending={pending}
+        draftAt={draftAt}
+        preview={preview}
+        setPreview={setPreview}
+        editorKey={editorKey}
+        upBusy={upBusy}
+        busy={busy}
+        isAdmin={isAdmin}
+        msg={msg}
+        tagHints={tagHints}
+        leaveEdit={leaveEdit}
+        restorePending={restorePending}
+        dropPending={dropPending}
+        applyTemplate={applyTemplate}
+        addFiles={addFiles}
+        dropAtt={dropAtt}
+        addCover={addCover}
+        dropCover={dropCover}
+        save={save}
+      />
     );
-  }
 
-  /* ---------------- tampilan detail ---------------- */
   if (view === 'detail' && cur)
     return (
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        {viewerEl}
-        <button onClick={() => nav('/bulletin')} className="text-sm font-semibold text-teal-700">← Kembali ke daftar</button>
-        {msg && <p className={'mt-2 text-sm ' + (msg.k === 'err' ? 'text-red-700' : 'text-emerald-700')}>{msg.t}</p>}
-        <article className="mt-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          {cur.cover_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cur.cover_url} alt="" className="mb-4 h-52 w-full rounded-xl object-cover" />
-          )}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            {cur.status !== 'approved' && <span className={'rounded-full px-2.5 py-0.5 ' + STATUS_TONE[cur.status]}>{STATUS_LABEL[cur.status]}</span>}
-            <span className={'rounded-full px-2.5 py-0.5 ' + VIS_TONE[cur.visibility]}>{VIS.find((v) => v[0] === cur.visibility)?.[1]}</span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">{KINDS.find((k) => k[0] === cur.kind)?.[1]}</span>
-            {cur.category && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">{cur.category}</span>}
-            {cur.remind_on && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">Pengingat {dmy(cur.remind_on)}</span>}
-          </div>
-          <h1 className="mt-3 text-xl font-extrabold tracking-tight">{cur.title}</h1>
-          <p className="mt-1 text-xs text-slate-500">Diperbarui {dmy(cur.updated_at)}</p>
-          {cur.summary && <Notice tone="success" className="mt-3"><p className="text-xs font-bold uppercase tracking-wide">Ringkasan</p><p className="mt-0.5">{cur.summary}</p></Notice>}
-          {cur.status === 'rejected' && cur.review_note && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">Alasan penolakan: {cur.review_note}</p>}
-          <div className="mt-4">{cur.body_html ? <RichView html={cur.body_html} /> : <Body text={cur.body} />}</div>
-          {(cur.attachments ?? []).length > 0 && (
-            <section className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><span aria-hidden="true">📄</span> Materi lengkap</h2>
-              <p className="mt-1 text-xs text-slate-600">Versi lengkap dibuka di penampil dalam aplikasi, tanpa unduhan.</p>
-              <ul className="mt-3 space-y-2">
-                {(cur.attachments ?? []).map((a) => (
-                  <li key={a.path}>
-                    <button
-                      type="button"
-                      onClick={() => openAtt(a)}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-teal-200 bg-white px-3 py-2.5 text-left text-sm font-semibold text-teal-800 hover:border-teal-500"
-                    >
-                      <span className="min-w-0 truncate">{(cur.attachments ?? []).length === 1 ? 'Baca materi lengkap' : a.name}</span>
-                      <span className="shrink-0 text-xs font-normal text-slate-500">{fmtAttachmentMeta(a)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {(cur.tags ?? []).length > 0 && (
-            <p className="mt-4 text-xs text-slate-500">{cur.tags.map((t) => '#' + t).join('  ')}</p>
-          )}
-          {((cur.status === 'approved' && cur.visibility === 'public') || canWrite) && (
-            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-teal-700">
-              {cur.status === 'approved' && cur.visibility === 'public' && (
-                <button type="button" onClick={() => copyLink(cur)}>🔗 Salin tautan entri ini</button>
-              )}
-              {canWrite && (
-                <button type="button" onClick={() => nav('/bulletin?new=1&from=' + cur.id)} title="Buat entri baru dengan isi yang sama (tanpa gambar dan lampiran)">⧉ Duplikat sebagai entri baru</button>
-              )}
-            </div>
-          )}
-          {user && (isAdmin || (canWrite && cur.owner === user.id)) && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {isAdmin && cur.status !== 'approved' && <Button onClick={() => review(cur, 'approved')} variant="primary">Setujui</Button>}
-              {isAdmin && cur.status === 'pending' && <button onClick={() => review(cur, 'rejected')} className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Tolak</button>}
-              <Button onClick={() => openEdit(cur)}>Ubah</Button>
-              <button onClick={() => remove(cur)} className="rounded-lg px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Hapus</button>
-            </div>
-          )}
-        </article>
-      </main>
+      <BulletinDetail
+        cur={cur}
+        user={user}
+        approved={approved}
+        isAdmin={isAdmin}
+        canWrite={canWrite}
+        msg={msg}
+        related={related}
+        viewer={viewerEl}
+        onBack={() => nav('/bulletin')}
+        onOpenAtt={openAtt}
+        onCopyLink={copyLink}
+        onDuplicate={(e) => nav('/bulletin?new=1&from=' + e.id)}
+        onEdit={openEdit}
+        onRemove={remove}
+        onReview={review}
+        onOpenEntry={openDetail}
+      />
     );
 
-  /* ---------------- tampilan daftar ---------------- */
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      {viewerEl}
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Bulletin</h1>
-        {canWrite && <Button onClick={openNew} variant="primary">+ Tulis baru</Button>}
-      </div>
-      <p className="mt-1 text-sm text-slate-600">Catatan, materi, dan pengingat.{!user && ' Masuk untuk melihat entri anggota.'}</p>
-      {msg && <p className={'mt-2 text-sm ' + (msg.k === 'err' ? 'text-red-700' : 'text-emerald-700')}>{msg.t}</p>}
-
-      {drafts.length > 0 && (
-        <section className="mt-4 rounded-2xl border border-teal-300 bg-teal-50 p-4">
-          <h2 className="text-sm font-bold text-teal-900">Draft di perangkat ini</h2>
-          <p className="mt-0.5 text-xs text-teal-800">Tersimpan otomatis, belum dikirim. Hanya ada di perangkat dan browser ini.</p>
-          <ul className="mt-2 space-y-1.5">
-            {drafts.map((d) => (
-              <li key={d.entryId ?? 'new'} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
-                <span className="min-w-0 truncate"><b>{d.title || '(tanpa judul)'}</b> <span className="text-xs text-slate-500">· {d.entryId ? 'perubahan entri' : 'entri baru'} · {fmtDraftTime(d.savedAt)}</span></span>
-                <span className="flex shrink-0 gap-3 text-xs font-semibold">
-                  <button type="button" onClick={() => resumeDraft(d)} className="text-teal-700">Lanjutkan</button>
-                  <button type="button" onClick={async () => { if (await askDiscard(d, d.title)) setDrafts((x) => x.filter((y) => y !== d)); }} className="text-red-700">Buang</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {reminders.length > 0 && (
-        <section className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">
-          <h2 className="text-sm font-bold text-amber-900">Pengingat (7 hari ke depan atau terlewat)</h2>
-          <ul className="mt-2 space-y-1">
-            {reminders.map((e) => (
-              <li key={e.id}>
-                <button onClick={() => openDetail(e)} className="text-left text-sm text-amber-950 underline">{dmy(e.remind_on)} — {e.title}</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {canWrite && (
-        <div className="mt-4 flex gap-2 text-xs font-semibold">
-          {([['all', 'Semua'], ...(isAdmin ? [['pending', `Menunggu persetujuan${pendingCount ? ` (${pendingCount})` : ''}`]] : []), ['mine', 'Milik saya']] as [string, string][]).map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k as 'all' | 'pending' | 'mine')} className={'rounded-full px-3 py-1.5 ' + (tab === k ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')}>{l}</button>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-4 flex gap-2">
-        <input className={inp} placeholder="Cari judul, isi, atau tag…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={inp + ' max-w-[9rem]'} value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">Semua</option>
-          {CATS.map((c) => <option key={c}>{c}</option>)}
-        </select>
-      </div>
-
-      {fetching ? (
-        <p className="mt-6 text-sm text-slate-500">Memuat…</p>
-      ) : shown.length === 0 ? (
-        <p className="mt-6 text-sm text-slate-500">{entries.length === 0 ? 'Belum ada entri.' : 'Tidak ada entri yang cocok.'}</p>
-      ) : (
-        <ul className="mt-4 space-y-3">
-          {shown.map((e) => (
-            <li key={e.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-teal-500">
-              <button onClick={() => openDetail(e)} className="block w-full text-left">
-                {e.cover_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={e.cover_url} alt="" loading="lazy" className="h-44 w-full object-cover" />
-                )}
-                <div className="p-4">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                    {e.pinned && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">📌 Disematkan</span>}
-                    {e.status !== 'approved' && <span className={'rounded-full px-2.5 py-0.5 ' + STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</span>}
-                    <span className={'rounded-full px-2.5 py-0.5 ' + VIS_TONE[e.visibility]}>{VIS.find((v) => v[0] === e.visibility)?.[1]}</span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">{KINDS.find((k) => k[0] === e.kind)?.[1]}</span>
-                    {e.category && <span className="text-slate-500">{e.category}</span>}
-                  </div>
-                  <p className="mt-2 text-base font-bold text-slate-900">{e.title}</p>
-                  <p className="mt-1 line-clamp-3 text-xs text-slate-600">{e.summary || e.body.replace(/[#*•·▪◦‣●○]/g, '').replace(/\s+/g, ' ').slice(0, 200)}</p>
-                  <p className="mt-2 text-xs text-slate-600">{dmy(e.updated_at)}</p>
-                </div>
-              </button>
-              {(e.attachments ?? []).length > 0 && (
-                <div className="border-t border-slate-100 px-4 py-2">
-                  <button
-                    type="button"
-                    onClick={() => ((e.attachments ?? []).length === 1 ? openAtt((e.attachments ?? [])[0]) : openDetail(e))}
-                    className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold text-teal-800"
-                  >
-                    <span className="min-w-0 truncate">📖 {(e.attachments ?? []).length === 1 ? 'Baca dokumen lengkap' : 'Dokumen lengkap · ' + (e.attachments ?? []).length + ' file'}</span>
-                    <span className="shrink-0 text-xs font-normal text-slate-500">{(e.attachments ?? []).length === 1 ? fmtAttachmentMeta((e.attachments ?? [])[0]) : 'Lihat daftar'}</span>
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+    <BulletinList
+      viewer={viewerEl}
+      user={user}
+      canWrite={canWrite}
+      isAdmin={isAdmin}
+      msg={msg}
+      drafts={drafts}
+      setDrafts={setDrafts}
+      askDiscard={askDiscard}
+      resumeDraft={resumeDraft}
+      reminders={reminders}
+      tab={tab}
+      setTab={setTab}
+      pendingCount={pendingCount}
+      q={q}
+      setQ={setQ}
+      cat={cat}
+      setCat={setCat}
+      fetching={fetching}
+      shown={shown}
+      totalCount={entries.length}
+      openNew={openNew}
+      openDetail={openDetail}
+      openAtt={openAtt}
+    />
   );
 }
 
