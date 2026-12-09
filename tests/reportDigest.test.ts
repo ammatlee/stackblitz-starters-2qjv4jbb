@@ -46,3 +46,26 @@ describe('laporan di email', () => {
     expect(mails.find((m) => m.to === 'b@x.id')!.digest.text).toContain('KM B');
   });
 });
+
+describe('tata letak email', () => {
+  const F = (name: string, days: number) => ({ id: name, owner: 'u1', name, type: 'Tug', expiry: null, pending: [{ kind: 'Annual 1', urgency: 'OVERDUE' as const, days, deadline: new Date('2026-12-01T00:00:00Z'), windowStart: null }], next: null });
+  it('laporan tampil sebelum survei; ada baris ringkasan di atas; tanggal laporan memakai titik', () => {
+    const reports = pendingReports([R({ id: '1', completion: '2026-11-28' })], TODAY);
+    const d = buildDigest([F('KM A', -5)], [], TODAY, { reports })!;
+    expect(d.text.indexOf('Laporan lewat batas')).toBeLessThan(d.text.indexOf('Survei lewat batas'));
+    expect(d.text).toContain('1 laporan lewat batas · 1 survei lewat batas');
+    expect(d.text).toContain('(batas 05.12.2026)');
+  });
+  it('survei lewat batas > 1 tahun diringkas jadi satu baris; yang baru tetap dirinci', () => {
+    const d = buildDigest([F('KM LAMA', -900), F('KM LAMA2', -500), F('KM BARU', -10)], [], TODAY)!;
+    expect(d.counts.overdue).toBe(3);
+    expect(d.text).toContain('KM BARU — Annual 1');
+    expect(d.text).not.toContain('KM LAMA — Annual 1');
+    expect(d.text).toContain('2 survei lewat batas lebih dari 1 tahun (KM LAMA, KM LAMA2)');
+  });
+  it('baris "dan N lainnya" mengajak membuka aplikasi bila APP_URL ada', () => {
+    const many = Array.from({ length: 12 }, (_, i) => R({ id: String(i), completion: '2026-11-28', vessel: 'KM ' + i }));
+    const d = buildDigest([], [], TODAY, { reports: pendingReports(many, TODAY), appUrl: 'https://rdk.example' })!;
+    expect(d.text).toContain('...dan 2 lainnya (lihat semua di aplikasi)');
+  });
+});

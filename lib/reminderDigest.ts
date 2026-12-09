@@ -28,6 +28,10 @@ export const REPORT_STALE_DAYS = 30;
 export type ReportRow = { id: string; owner: string; agendaNo: string; vessel: string; completion: string | null; reportDone: string | null; visits: number };
 export type ReportLine = { id: string; vessel: string; agendaNo: string; days: number; dueISO: string };
 
+/** Survei yang lewat batas lebih lama dari ini diringkas jadi satu baris (biasanya data lama atau contoh). */
+export const ANCIENT_DAYS = 365;
+const dotted = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const utcMs = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -60,7 +64,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 export function buildDigest(items: FleetItem[], reminders: DigestReminder[], today: string, opts: DigestOpts = {}): Digest | null {
   const windowDays = opts.windowDays ?? 30;
-  const maxRows = opts.maxRows ?? 40;
+  const maxRows = opts.maxRows ?? 10;
   const appUrl = (opts.appUrl ?? '').replace(/\/$/, '');
 
   const overdue: Line[] = [];
@@ -80,7 +84,7 @@ export function buildDigest(items: FleetItem[], reminders: DigestReminder[], tod
     .filter((r): r is DigestReminder & { remind_on: string } => !!r.remind_on && r.remind_on.slice(0, 10) <= limit)
     .sort((a, b) => a.remind_on.localeCompare(b.remind_on));
 
-  const toLine = (r: ReportLine): Line => ({ vessel: r.vessel, kind: `Laporan agenda ${r.agendaNo}`, days: r.days, deadline: fmtDateId(r.dueISO) });
+  const toLine = (r: ReportLine): Line => ({ vessel: r.vessel, kind: `Laporan agenda ${r.agendaNo}`, days: r.days, deadline: dotted(r.dueISO) });
   const repOver = (opts.reports ?? []).filter((r) => r.days < 0).map(toLine);
   const repOpen = (opts.reports ?? []).filter((r) => r.days >= 0).map(toLine);
 
@@ -89,33 +93,46 @@ export function buildDigest(items: FleetItem[], reminders: DigestReminder[], tod
   const counts: Digest['counts'] = { overdue: overdue.length, soon: soon.length, reminders: rems.length };
   if (repOver.length + repOpen.length) counts.reports = repOver.length + repOpen.length;
   const parts: string[] = [];
-  if (counts.overdue) parts.push(`${counts.overdue} survei lewat batas`);
-  if (counts.soon) parts.push(`${counts.soon} survei dalam ${windowDays} hari`);
   if (repOver.length) parts.push(`${repOver.length} laporan lewat batas`);
   if (repOpen.length) parts.push(`${repOpen.length} laporan belum selesai`);
+  if (counts.overdue) parts.push(`${counts.overdue} survei lewat batas`);
+  if (counts.soon) parts.push(`${counts.soon} survei dalam ${windowDays} hari`);
   if (counts.reminders) parts.push(`${counts.reminders} pengingat`);
   const subject = `RDK: ${parts.join(', ')}`;
+
+  const recentOverdue = overdue.filter((l) => l.days >= -ANCIENT_DAYS);
+  const ancient = overdue.filter((l) => l.days < -ANCIENT_DAYS);
+  const ancientNames = Array.from(new Set(ancient.map((l) => l.vessel))).sort();
+  const ancientNote = ancient.length
+    ? `${ancient.length} survei lewat batas lebih dari 1 tahun (${ancientNames.slice(0, 5).join(', ')}${ancientNames.length > 5 ? ', dll' : ''}): periksa apakah datanya masih berlaku.`
+    : '';
 
   const cut = <T,>(a: T[]) => ({ shown: a.slice(0, maxRows), more: Math.max(0, a.length - maxRows) });
   const lineText = (l: Line) => `- ${l.vessel} — ${l.kind}: ${daysLabel(l.days)} (batas ${l.deadline})`;
 
-  const text: string[] = ['Ringkasan pengingat RDK', `Per ${fmtDateId(today)}`, ''];
-  const html: string[] = [`<h2 style="margin:0 0 4px">Ringkasan pengingat RDK</h2><p style="margin:0 0 12px;color:#475569">Per ${esc(fmtDateId(today))}</p>`];
-  const section = (title: string, lines: Line[], color: string) => {
-    if (!lines.length) return;
+  const summary = parts.join(' · ');
+  const text: string[] = ['Ringkasan pengingat RDK', `Per ${fmtDateId(today)}`, summary, ''];
+  const html: string[] = [
+    `<h2 style="margin:0 0 4px">Ringkasan pengingat RDK</h2><p style="margin:0 0 4px;color:#475569">Per ${esc(fmtDateId(today))}</p><p style="margin:0 0 12px;font-weight:600">${esc(summary)}</p>`,
+  ];
+  const moreText = (n: number) => `dan ${n} lainnya${appUrl ? ' (lihat semua di aplikasi)' : ''}`;
+  const section = (title: string, lines: Line[], color: string, note = '') => {
+    if (!lines.length && !note) return;
     const { shown, more } = cut(lines);
-    text.push(title, ...shown.map(lineText), ...(more ? [`...dan ${more} lainnya`] : []), '');
+    text.push(title, ...shown.map(lineText), ...(more ? [`...${moreText(more)}`] : []), ...(note ? [`- ${note}`] : []), '');
     html.push(
       `<h3 style="margin:16px 0 6px;color:${color}">${esc(title)}</h3><ul style="margin:0;padding-left:18px">` +
         shown.map((l) => `<li><b>${esc(l.vessel)}</b> — ${esc(l.kind)}: ${esc(daysLabel(l.days))} (batas ${esc(l.deadline)})</li>`).join('') +
-        (more ? `<li>…dan ${more} lainnya</li>` : '') +
+        (more ? `<li>…${esc(moreText(more))}</li>` : '') +
+        (note ? `<li style="color:#64748b">${esc(note)}</li>` : '') +
         '</ul>'
     );
   };
-  section(`Lewat batas (${overdue.length})`, overdue, '#b91c1c');
-  section(`Batas dalam ${windowDays} hari (${soon.length})`, soon, '#b45309');
+  // laporan lebih dulu: tenggatnya pendek dan bisa langsung ditindak
   section(`Laporan lewat batas (${repOver.length})`, repOver, '#b91c1c');
   section(`Laporan belum selesai, batas dalam ${REPORT_DAYS} hari (${repOpen.length})`, repOpen, '#b45309');
+  section(`Survei lewat batas (${overdue.length})`, recentOverdue, '#b91c1c', ancientNote);
+  section(`Survei batas dalam ${windowDays} hari (${soon.length})`, soon, '#b45309');
   if (rems.length) {
     const { shown, more } = cut(rems);
     text.push(`Pengingat Bulletin (${rems.length})`, ...shown.map((r) => `- ${fmtDateId(r.remind_on)} — ${r.title}`), ...(more ? [`...dan ${more} lainnya`] : []), '');
