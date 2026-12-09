@@ -80,8 +80,10 @@ export function describeAudit(r: AuditRow): { title: string; lines: ChangeLine[]
   const T: Record<string, [string, string, string]> = {
     vessels: ['Kapal dibuat', 'Data kapal diubah', 'Kapal dihapus'],
     agendas: ['Agenda dibuat', 'Agenda diubah', 'Agenda dihapus'],
+    vessel_events: ['Pembaruan manual ditambahkan', 'Pembaruan manual diubah', 'Pembaruan manual dihapus'],
   };
-  const t = T[r.tbl] ?? ['Pembaruan manual ditambahkan', 'Pembaruan manual diubah', 'Pembaruan manual dihapus'];
+  // tabel yang belum dikenal tidak boleh diberi label "pembaruan manual": tampilkan nama tabelnya apa adanya
+  const t = T[r.tbl] ?? [`Data ditambahkan (${r.tbl})`, `Data diubah (${r.tbl})`, `Data dihapus (${r.tbl})`];
   const title = r.op === 'INSERT' ? t[0] : r.op === 'DELETE' ? t[2] : t[1];
 
   const keys = (d: Record<string, unknown> | null) => Object.keys(d ?? {}).filter((k) => !HIDDEN.has(k));

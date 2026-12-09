@@ -7,7 +7,10 @@ import { useAuth } from '../../components/AuthProvider';
 import { useDialog } from '../../components/DialogProvider';
 
 import { Button } from '../../components/Controls';
-type P = { user_id: string; email: string | null; approved: boolean; created_at: string };
+import { countAccounts, filterAccounts } from '../../lib/adminAccounts';
+import type { Account, AccountFilter } from '../../lib/adminAccounts';
+
+type P = Account;
 const dmy = (s: string) => s.slice(0, 10).split('-').reverse().join('.');
 
 export default function AdminPage() {
@@ -16,6 +19,8 @@ export default function AdminPage() {
   const [rows, setRows] = useState<P[]>([]);
   const [msg, setMsg] = useState('');
   const [bulletinPending, setBulletinPending] = useState(0);
+  const [filter, setFilter] = useState<AccountFilter>('semua');
+  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -51,8 +56,9 @@ export default function AdminPage() {
   if (loading) return <p className="p-10 text-center text-sm text-slate-500">Memuat…</p>;
   if (!user || !isAdmin) return <main className="mx-auto max-w-md px-4 py-10 text-sm text-slate-600">Halaman ini khusus admin.</main>;
 
-  const sorted = [...rows].sort((a, b) => Number(a.approved) - Number(b.approved));
-  const pending = rows.filter((r) => !r.approved).length;
+  const shown = filterAccounts(rows, filter, query);
+  const counts = countAccounts(rows);
+  const pending = counts.menunggu;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
@@ -65,8 +71,27 @@ export default function AdminPage() {
           <span aria-hidden="true" className="shrink-0 text-xs">Tinjau →</span>
         </Link>
       )}
-      <ul className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {sorted.map((r) => (
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {(['semua', 'menunggu', 'disetujui'] as AccountFilter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            aria-pressed={filter === f}
+            className={'rounded-full px-3 py-1 text-xs font-semibold ' + (filter === f ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
+          >
+            {f === 'semua' ? 'Semua' : f === 'menunggu' ? 'Menunggu' : 'Disetujui'} ({counts[f]})
+          </button>
+        ))}
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari email…"
+          aria-label="Cari akun menurut email"
+          className="min-w-[10rem] flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+        />
+      </div>
+      <ul className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {shown.map((r) => (
           <li key={r.user_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <div>
               <p className="text-sm font-semibold">{r.email ?? r.user_id}</p>
@@ -86,6 +111,7 @@ export default function AdminPage() {
           </li>
         ))}
         {rows.length === 0 && <li className="px-4 py-6 text-sm text-slate-500">Belum ada akun terdaftar.</li>}
+        {rows.length > 0 && shown.length === 0 && <li className="px-4 py-6 text-sm text-slate-500">Tidak ada akun yang cocok.</li>}
       </ul>
     </main>
   );

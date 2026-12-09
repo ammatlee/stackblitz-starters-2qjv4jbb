@@ -19,6 +19,10 @@ const EXTRA: { table: string; order: string[] }[] = [
   { table: 'report_na', order: ['owner', 'vessel_type', 'col', 'item'] },
   { table: 'vessel_types_custom', order: ['owner', 'name'] },
   { table: 'audit_log', order: ['id'] },
+  { table: 'bulletin_comments', order: ['id'] },
+  // Akun: hanya arsip (tidak dipulihkan dari aplikasi, karena terkait akun Supabase Auth). Admin membaca semua baris, akun biasa hanya miliknya.
+  { table: 'profiles', order: ['user_id'] },
+  { table: 'admins', order: ['user_id'] },
   // Bangunan Baru. Tabel status per item tidak punya id: urutannya memakai pasangan (project_id, item_key).
   { table: 'nb_projects', order: ['id'] },
   { table: 'nb_stage_status', order: ['project_id', 'item_key'] },
@@ -46,7 +50,7 @@ export type BackupResult = { counts: Record<string, number>; skipped: string[] }
 
 /**
  * Mengunduh data kapal, agenda, pembaruan status, bulletin, pengaturan laporan, jenis kapal sendiri, riwayat perubahan,
- * dan data Bangunan Baru (proyek, tahapan, gambar, material, dokumen sertifikasi, sea trial, uji tangki, temuan, data foto temuan dan foto bukti uji)
+ * komentar Bulletin, daftar akun dan admin (arsip saja), dan data Bangunan Baru (proyek, tahapan, gambar, material, dokumen sertifikasi, sea trial, uji tangki, temuan, data foto temuan dan foto bukti uji)
  * sebagai satu file JSON (hanya data yang boleh dibaca akun ini; admin = semua akun).
  * Catatan: file lampiran/gambar di Storage (termasuk foto temuan) tidak ikut; yang tersimpan hanya tautannya.
  */

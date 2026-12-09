@@ -12,7 +12,8 @@ import { NB_TABLES } from './restoreNbTables';
  *  - urutan: kapal dulu, baru agenda dan pembaruan manual (keduanya bergantung pada kapal);
  *  - agenda dengan nomor agenda yang sudah dipakai akun ini dilewati (bentrok), bukan ditimpa.
  * Tabel yang dipulihkan di sini: vessels, agendas, vessel_events. Data Bangunan Baru dipulihkan oleh lib/restoreNb.ts.
- * Bulletin, pengaturan laporan, dan riwayat perubahan belum ikut (lampiran di Storage memang tidak ada di file cadangan).
+ * Bulletin, komentar Bulletin, pengaturan laporan, jenis kapal sendiri, riwayat perubahan, profiles, dan admins ada di file cadangan
+ * tetapi BELUM bisa dipulihkan dari aplikasi (pulihkan manual dari JSON). Lampiran di Storage memang tidak ada di file cadangan.
  */
 
 type Row = Record<string, unknown>;

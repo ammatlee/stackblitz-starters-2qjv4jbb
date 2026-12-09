@@ -42,6 +42,7 @@ describe('describeAudit', () => {
     expect(describeAudit(row({ op: 'DELETE' })).title).toBe('Kapal dihapus');
     expect(describeAudit(row({ tbl: 'agendas', op: 'INSERT' })).title).toBe('Agenda dibuat');
     expect(describeAudit(row({ tbl: 'vessel_events', op: 'DELETE' })).title).toBe('Pembaruan manual dihapus');
+    expect(describeAudit(row({ tbl: 'nb_findings', op: 'INSERT' })).title).toBe('Data ditambahkan (nb_findings)');
   });
   it('UPDATE: setiap isian yang berubah tampil dengan nilai lama dan baru, kolom teknis disembunyikan', () => {
     const r = describeAudit(row({ old_data: { cert_expiry: '2026-12-01', id: 'x', updated_at: '2026-01-01' }, new_data: { cert_expiry: '2027-12-01', id: 'x', updated_at: '2026-02-02' } }));

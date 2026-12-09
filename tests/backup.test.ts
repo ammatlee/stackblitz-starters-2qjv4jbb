@@ -93,7 +93,7 @@ describe('cadangan JSON', () => {
   it('semua tabel inti, bulletin, riwayat, dan seluruh tabel Bangunan Baru ikut dicadangkan', async () => {
     await downloadBackup();
     const keys = Object.keys((await saved()).tables);
-    for (const t of ['vessels', 'agendas', 'vessel_events', 'bulletins', 'audit_log', 'report_na', 'vessel_types_custom']) expect(keys).toContain(t);
+    for (const t of ['vessels', 'agendas', 'vessel_events', 'bulletins', 'bulletin_comments', 'audit_log', 'report_na', 'vessel_types_custom', 'profiles', 'admins']) expect(keys).toContain(t);
     // tabel yang dipulihkan (NB_TABLES) harus semuanya ikut dicadangkan; kalau tidak, cadangan tidak bisa memulihkan penuh
     for (const t of NB_TABLES) expect(keys).toContain(t);
   });
@@ -134,6 +134,9 @@ describe('cadangan JSON', () => {
     expect(h.orders.report_na).toEqual(['owner', 'vessel_type', 'col', 'item']);
     expect(h.orders.nb_stage_status).toEqual(['project_id', 'item_key']);
     expect(h.orders.vessel_types_custom).toEqual(['owner', 'name']);
+    expect(h.orders.bulletin_comments).toEqual(['id']);
+    expect(h.orders.profiles).toEqual(['user_id']);
+    expect(h.orders.admins).toEqual(['user_id']);
   });
 });
 

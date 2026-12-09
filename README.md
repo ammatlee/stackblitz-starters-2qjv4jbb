@@ -45,6 +45,12 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - `lib/bulletinComments.ts`, `components/bulletin/BulletinComments.tsx` — komentar per entri; SQL-nya `sql/bulletin_comments.sql` (opsional: tanpa SQL itu bagian komentar tersembunyi). Hanya pengguna login yang melihat; hanya akun disetujui atau admin yang menulis; hapus oleh penulis atau admin; tidak ada edit. Komentar ikut terhapus bila entrinya dihapus, dan belum ikut cadangan JSON. Dites di `tests/bulletinComments.test.ts`.
 - `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.
 
+## Cadangan dan pemulihan
+
+- **Ikut cadangan (JSON):** kapal, agenda, pembaruan manual, Bulletin, komentar Bulletin, pengaturan laporan, jenis kapal sendiri, riwayat perubahan, semua tabel Bangunan Baru, serta daftar akun (`profiles`) dan `admins` sebagai arsip.
+- **Bisa dipulihkan dari aplikasi:** kapal, agenda, pembaruan manual, dan tabel Bangunan Baru. Yang lain hanya ada di file JSON dan dipulihkan manual.
+- **Tidak ikut:** berkas di Storage (`bulletin-files`, `bulletin-private`, `newbuilding-photos`); yang tersimpan hanya tautannya.
+
 ## Prinsip yang dijaga
 
 1. **Data tidak lengkap tidak boleh menghasilkan status survei.** Bila kapal, agenda selesai, atau pembaruan manual gagal dibaca,
