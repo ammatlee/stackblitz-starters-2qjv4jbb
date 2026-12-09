@@ -7,6 +7,8 @@
  *   RESEND_API_KEY, MAIL_FROM                  pengirim email lewat Resend (mis. "RDK <rdk@domain-anda.id>")
  *   APP_URL                                    (opsional) tautan "Buka aplikasi"
  *   DRY_RUN=1                                  hanya mencetak ringkasan, tidak mengirim
+ *   TEST_TO=email@anda                         mode tes: semua email dialihkan ke alamat ini (maks. 3), saklar Admin diabaikan
+ * Saklar di halaman Admin (tabel app_settings, kunci email_reminders): bila bukan 'on', atau gagal dibaca, TIDAK ada email yang dikirim.
  * Prinsip yang sama dengan aplikasi: bila kapal, agenda selesai, atau pembaruan manual gagal dibaca, TIDAK ada email yang dikirim
  * (status dari data kosong menyesatkan).
  */
@@ -36,7 +38,17 @@ async function send(to: string, subject: string, text: string, html: string): Pr
 
 async function main() {
   const dry = process.env.DRY_RUN === '1';
+  const testTo = (process.env.TEST_TO ?? '').trim();
   const sb = createClient(need('SUPABASE_URL'), need('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  const setting = await sb.from('app_settings').select('value').eq('key', 'email_reminders').maybeSingle();
+  if (setting.error) throw new Error(`Gagal membaca pengaturan pengingat: ${setting.error.message}. Tidak ada email yang dikirim.`);
+  if (testTo) {
+    console.log(`MODE TES: semua email dialihkan ke ${testTo} (maks. 3 email; saklar Admin diabaikan).`);
+  } else if (setting.data?.value !== 'on') {
+    console.log('Pengingat email dinonaktifkan di halaman Admin.');
+    if (!dry) return;
+    console.log('(dry run tetap dilanjutkan sebagai pratinjau; tidak ada email yang dikirim)');
+  }
   const now = new Date();
   const todayIso = now.toISOString().slice(0, 10);
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -65,17 +77,25 @@ async function main() {
   console.log(`${items.length} kapal dihitung; ${mails.length} email akan dikirim; ${skipped.length} pemilik dilewati (tanpa email atau belum disetujui).`);
 
   let failed = 0;
+  let attempted = 0;
   for (const mail of mails) {
     if (dry) {
       console.log(`[DRY_RUN] ${mail.to}: ${mail.digest.subject}`);
       continue;
     }
+    if (testTo && attempted >= 3) {
+      console.log('Mode tes: berhenti di 3 email.');
+      break;
+    }
+    attempted += 1;
+    const to = testTo || mail.to;
+    const subject = testTo ? `[TES untuk ${mail.to}] ${mail.digest.subject}` : mail.digest.subject;
     try {
-      await send(mail.to, mail.digest.subject, mail.digest.text, mail.digest.html);
-      console.log(`Terkirim: ${mail.to}`);
+      await send(to, subject, mail.digest.text, mail.digest.html);
+      console.log(`Terkirim: ${to}${testTo ? ` (seharusnya ${mail.to})` : ''}`);
     } catch (e) {
       failed += 1;
-      console.error(`Gagal kirim ke ${mail.to}: ${e instanceof Error ? e.message : String(e)}`);
+      console.error(`Gagal kirim ke ${to}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   if (failed) process.exitCode = 1;

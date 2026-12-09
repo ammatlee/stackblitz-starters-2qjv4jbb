@@ -10,6 +10,10 @@ on:
         description: 'Hanya cetak ringkasan (tanpa kirim email)'
         type: boolean
         default: true
+      test_to:
+        description: 'Mode tes: isi email Anda; semua email dialihkan ke sini (maks. 3). Kosongkan untuk pengiriman normal.'
+        type: string
+        default: ''
 
 jobs:
   send:
@@ -31,4 +35,5 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           APP_URL: ${{ secrets.APP_URL }}
+          TEST_TO: ${{ inputs.test_to }}
           DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '0' }}
