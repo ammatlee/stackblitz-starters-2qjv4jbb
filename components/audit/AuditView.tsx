@@ -193,4 +193,3 @@ export default function AuditView({ rows, vesselFilterName, isAdmin = false, use
     </div>
   );
 }
-s
