@@ -43,6 +43,8 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - `app/bulletin/page.tsx` — halaman Bulletin: hanya keadaan, pemuatan data, dan aksi (simpan, hapus, setujui, draft). Tampilannya dipecah ke `components/bulletin/`: `BulletinList` (daftar), `BulletinDetail` (baca: hero, isi, lampiran, bagikan, komentar, entri terkait), `BulletinForm` (tulis/ubah + pratinjau), `EntryHero`, `ShareBar`, `RelatedEntries`, `BulletinComments`, `BodyText` (teks lama), `shared.ts` (tipe dan konstanta).
 - `lib/bulletinMeta.ts` — estimasi waktu baca (200 kata/menit), entri terkait (tag sama = 2, kategori sama selain "Umum" = 1; hanya entri disetujui dan bukan "Hanya saya"), tautan bagikan (hanya entri publik). Dites di `tests/bulletinMeta.test.ts` dan `tests/bulletinView.test.tsx`.
 - `lib/bulletinComments.ts`, `components/bulletin/BulletinComments.tsx` — komentar per entri; SQL-nya `sql/bulletin_comments.sql` (opsional: tanpa SQL itu bagian komentar tersembunyi). Hanya pengguna login yang melihat; hanya akun disetujui atau admin yang menulis; hapus oleh penulis atau admin; tidak ada edit. Komentar ikut terhapus bila entrinya dihapus, dan belum ikut cadangan JSON. Dites di `tests/bulletinComments.test.ts`.
+- `lib/restoreExtra.ts` — pemulihan Bulletin, komentar Bulletin, pengaturan laporan, dan jenis kapal sendiri (aturan sama dengan `restore.ts`: hanya menambah, hanya milik akun sendiri). Dites di `tests/restoreExtra.test.ts`.
+- `lib/offlineQueue.ts`, `lib/offlineQueueStore.ts` — mesin antrean perubahan offline (tambah dengan id buatan klien, ubah dengan version dasar, hapus; peleburan per baris; konflik tidak pernah menimpa). **Belum disambungkan ke layar mana pun**: lihat bagian "Antrean offline" di bawah. Dites di `tests/offlineQueue.test.ts`.
 - `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.
 
 ## Cadangan dan pemulihan
@@ -50,6 +52,27 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - **Ikut cadangan (JSON):** kapal, agenda, pembaruan manual, Bulletin, komentar Bulletin, pengaturan laporan, jenis kapal sendiri, riwayat perubahan, semua tabel Bangunan Baru, serta daftar akun (`profiles`) dan `admins` sebagai arsip.
 - **Bisa dipulihkan dari aplikasi:** kapal, agenda, pembaruan manual, dan tabel Bangunan Baru. Yang lain hanya ada di file JSON dan dipulihkan manual.
 - **Tidak ikut:** berkas di Storage (`bulletin-files`, `bulletin-private`, `newbuilding-photos`); yang tersimpan hanya tautannya.
+
+## Pengingat email mingguan
+
+`lib/reminderDigest.ts` (isi email, fungsi murni, dites di `tests/reminderDigest.test.ts`) dan `scripts/send-reminders.ts` (membaca data, mengirim lewat Resend).
+Dijalankan GitHub Actions `.github/workflows/reminders.yml` setiap Senin 08.00 WIB; bisa dijalankan manual (Actions → Pengingat email → Run workflow, **dry_run** aktif secara bawaan).
+
+Satu email per pemilik data berisi: survei lewat batas, survei yang batasnya dalam 30 hari, dan pengingat Bulletin (7 hari ke depan atau terlewat). Tidak ada isi, tidak ada email.
+Hanya akun yang disetujui dan punya email di `profiles` yang menerima; kapal milik akun lain tidak pernah masuk ke email seseorang. Bila kapal, agenda selesai, atau pembaruan manual gagal dibaca, tidak ada email yang dikirim.
+
+Secret yang perlu diisi (GitHub → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (kunci service role, **jangan** ditaruh di variabel `NEXT_PUBLIC_*` atau di repo), `RESEND_API_KEY`, `MAIL_FROM`, dan opsional `APP_URL`.
+Belum ada pengaturan berhenti berlangganan per akun; bila dibutuhkan, tambahkan kolom di `profiles` dan saring di `digestsByOwner`.
+
+## Antrean offline (rencana)
+
+Mesin antrean sudah ada dan dites, tetapi **belum dipakai**. Selama belum disambungkan, aturan lama berlaku: menyimpan perubahan butuh sinyal.
+Menyambungkannya mengubah prinsip itu, jadi lakukan satu modul dulu (mis. temuan Bangunan Baru):
+
+1. Tambah/ubah/hapus lewat `enqueue(...)` dan tampilkan hasilnya secara optimistis; kirim dengan `flushQueue(...)` saat online dan di awal aplikasi.
+2. Tampilkan penanda "N menunggu dikirim" dan daftar item `konflik`/`gagal` dengan tombol Ulangi, Timpa, dan Buang (`retryItem`, `discardItem`).
+3. Tambah baris memakai id buatan klien (`crypto.randomUUID()`); pastikan kolom `id` tabelnya menerima nilai dari klien.
+4. Kosongkan antrean saat keluar akun hanya bila sudah kosong; bila masih ada isi, beri peringatan.
 
 ## Prinsip yang dijaga
 

@@ -1,0 +1,111 @@
+/**
+ * Ringkasan pengingat untuk email mingguan (fungsi murni; pengiriman ada di scripts/send-reminders.ts).
+ * Isinya: survei yang sudah lewat batas, survei yang batasnya dalam N hari ke depan, dan pengingat Bulletin milik penerima.
+ * Hanya pengingat; tidak mengubah data. Mengembalikan null bila tidak ada yang perlu disampaikan (email tidak dikirim).
+ */
+import { daysLabel, dmy } from './fleet';
+import type { FleetItem } from './fleet';
+import { addDaysIso, REMINDER_DAYS } from './attention';
+import { fmtDateId } from './dateFmt';
+
+export type DigestReminder = { id: string; title: string; remind_on: string | null };
+export type DigestOpts = { windowDays?: number; maxRows?: number; appUrl?: string };
+export type Digest = { subject: string; text: string; html: string; counts: { overdue: number; soon: number; reminders: number } };
+
+type Line = { vessel: string; kind: string; days: number; deadline: string };
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function buildDigest(items: FleetItem[], reminders: DigestReminder[], today: string, opts: DigestOpts = {}): Digest | null {
+  const windowDays = opts.windowDays ?? 30;
+  const maxRows = opts.maxRows ?? 40;
+  const appUrl = (opts.appUrl ?? '').replace(/\/$/, '');
+
+  const overdue: Line[] = [];
+  const soon: Line[] = [];
+  for (const it of items) {
+    for (const p of it.pending) {
+      const line = { vessel: it.name || '(tanpa nama)', kind: p.kind, days: p.days, deadline: dmy(p.deadline) };
+      if (p.urgency === 'OVERDUE' || p.days < 0) overdue.push(line);
+      else if (p.days <= windowDays) soon.push(line);
+    }
+  }
+  overdue.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
+  soon.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
+
+  const limit = addDaysIso(today, REMINDER_DAYS);
+  const rems = reminders
+    .filter((r): r is DigestReminder & { remind_on: string } => !!r.remind_on && r.remind_on.slice(0, 10) <= limit)
+    .sort((a, b) => a.remind_on.localeCompare(b.remind_on));
+
+  if (overdue.length + soon.length + rems.length === 0) return null;
+
+  const counts = { overdue: overdue.length, soon: soon.length, reminders: rems.length };
+  const parts: string[] = [];
+  if (counts.overdue) parts.push(`${counts.overdue} survei lewat batas`);
+  if (counts.soon) parts.push(`${counts.soon} survei dalam ${windowDays} hari`);
+  if (counts.reminders) parts.push(`${counts.reminders} pengingat`);
+  const subject = `RDK: ${parts.join(', ')}`;
+
+  const cut = <T,>(a: T[]) => ({ shown: a.slice(0, maxRows), more: Math.max(0, a.length - maxRows) });
+  const lineText = (l: Line) => `- ${l.vessel} — ${l.kind}: ${daysLabel(l.days)} (batas ${l.deadline})`;
+
+  const text: string[] = ['Ringkasan pengingat RDK', `Per ${fmtDateId(today)}`, ''];
+  const html: string[] = [`<h2 style="margin:0 0 4px">Ringkasan pengingat RDK</h2><p style="margin:0 0 12px;color:#475569">Per ${esc(fmtDateId(today))}</p>`];
+  const section = (title: string, lines: Line[], color: string) => {
+    if (!lines.length) return;
+    const { shown, more } = cut(lines);
+    text.push(title, ...shown.map(lineText), ...(more ? [`...dan ${more} lainnya`] : []), '');
+    html.push(
+      `<h3 style="margin:16px 0 6px;color:${color}">${esc(title)}</h3><ul style="margin:0;padding-left:18px">` +
+        shown.map((l) => `<li><b>${esc(l.vessel)}</b> — ${esc(l.kind)}: ${esc(daysLabel(l.days))} (batas ${esc(l.deadline)})</li>`).join('') +
+        (more ? `<li>…dan ${more} lainnya</li>` : '') +
+        '</ul>'
+    );
+  };
+  section(`Lewat batas (${overdue.length})`, overdue, '#b91c1c');
+  section(`Batas dalam ${windowDays} hari (${soon.length})`, soon, '#b45309');
+  if (rems.length) {
+    const { shown, more } = cut(rems);
+    text.push(`Pengingat Bulletin (${rems.length})`, ...shown.map((r) => `- ${fmtDateId(r.remind_on)} — ${r.title}`), ...(more ? [`...dan ${more} lainnya`] : []), '');
+    html.push(
+      `<h3 style="margin:16px 0 6px">Pengingat Bulletin (${rems.length})</h3><ul style="margin:0;padding-left:18px">` +
+        shown.map((r) => `<li>${esc(fmtDateId(r.remind_on))} — ${esc(r.title)}</li>`).join('') +
+        (more ? `<li>…dan ${more} lainnya</li>` : '') +
+        '</ul>'
+    );
+  }
+  if (appUrl) {
+    text.push(`Buka aplikasi: ${appUrl}`);
+    html.push(`<p style="margin-top:16px"><a href="${esc(appUrl)}">Buka aplikasi</a></p>`);
+  }
+  text.push('', 'Email ini hanya pengingat; periksa status resmi di aplikasi.');
+  html.push('<p style="margin-top:16px;color:#64748b;font-size:12px">Email ini hanya pengingat; periksa status resmi di aplikasi.</p>');
+  return { subject, text: text.join('\n'), html: `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#0f172a">${html.join('')}</div>`, counts };
+}
+
+export type OwnerMail = { owner: string; to: string; digest: Digest };
+
+/**
+ * Satu email per pemilik data. Hanya akun yang punya alamat email dan disetujui (emails berisi hanya akun itu);
+ * kapal/pengingat milik akun tanpa alamat dilewati dan dilaporkan di `skipped`, bukan dikirim ke orang lain.
+ */
+export function digestsByOwner(
+  items: FleetItem[],
+  remindersByOwner: Record<string, DigestReminder[]>,
+  emails: Record<string, string>,
+  today: string,
+  opts: DigestOpts = {}
+): { mails: OwnerMail[]; skipped: string[] } {
+  const owners = Array.from(new Set([...items.map((i) => i.owner), ...Object.keys(remindersByOwner)].filter(Boolean))).sort();
+  const mails: OwnerMail[] = [];
+  const skipped: string[] = [];
+  for (const owner of owners) {
+    const d = buildDigest(items.filter((i) => i.owner === owner), remindersByOwner[owner] ?? [], today, opts);
+    if (!d) continue;
+    const to = emails[owner];
+    if (to) mails.push({ owner, to, digest: d });
+    else skipped.push(owner);
+  }
+  return { mails, skipped };
+}

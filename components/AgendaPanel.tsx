@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { downloadBackup } from '../lib/backup';
 import { parseBackup, planRestore, runRestore, RESTORE_TABLES, TABLE_LABEL } from '../lib/restore';
 import { planRestoreNb, runRestoreNb } from '../lib/restoreNb';
+import { EXTRA_LABEL, EXTRA_TABLES, planRestoreExtra, runRestoreExtra } from '../lib/restoreExtra';
 import { NB_LABEL, NB_TABLES } from '../lib/restoreNbTables';
 import { updateWithVersion } from '../lib/optimisticLock';
 import type { LockClient } from '../lib/optimisticLock';
@@ -243,12 +244,15 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
       const b = parseBackup(await file.text());
       const plan = await planRestore(b, user.id);
       const nb = await planRestoreNb(b, user.id);
+      const ex = await planRestoreExtra(b, user.id);
       const sum = (o: Record<string, number>) => RESTORE_TABLES.reduce((n, t) => n + o[t], 0);
       const sumNb = (o: Record<string, number>) => NB_TABLES.reduce((n, t) => n + o[t], 0);
-      const toAdd = RESTORE_TABLES.reduce((n, t) => n + plan.toAdd[t].length, 0) + NB_TABLES.reduce((n, t) => n + nb.toAdd[t].length, 0);
+      const sumEx = (o: Record<string, number>) => EXTRA_TABLES.reduce((n, t) => n + o[t], 0);
+      const toAdd = RESTORE_TABLES.reduce((n, t) => n + plan.toAdd[t].length, 0) + NB_TABLES.reduce((n, t) => n + nb.toAdd[t].length, 0) + EXTRA_TABLES.reduce((n, t) => n + ex.toAdd[t].length, 0);
       const skip = [
-        sum(plan.exists) + sumNb(nb.exists) ? `${sum(plan.exists) + sumNb(nb.exists)} sudah ada di server` : '',
-        sum(plan.notMine) + sumNb(nb.notMine) ? `${sum(plan.notMine) + sumNb(nb.notMine)} milik akun lain` : '',
+        sum(plan.exists) + sumNb(nb.exists) + sumEx(ex.exists) ? `${sum(plan.exists) + sumNb(nb.exists) + sumEx(ex.exists)} sudah ada di server` : '',
+        sum(plan.notMine) + sumNb(nb.notMine) + sumEx(ex.notMine) ? `${sum(plan.notMine) + sumNb(nb.notMine) + sumEx(ex.notMine)} milik akun lain` : '',
+        ex.unreadable.length ? `tabel tidak terbaca di server: ${ex.unreadable.map((u) => u.table).join(', ')}` : '',
         plan.conflict ? `${plan.conflict} agenda bentrok nomor` : '',
       ].filter(Boolean).join(', ');
       if (toAdd === 0) {
@@ -257,6 +261,7 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
         const list = [
           ...RESTORE_TABLES.map((t) => `${plan.toAdd[t].length} ${TABLE_LABEL[t]}`),
           ...NB_TABLES.filter((t) => nb.toAdd[t].length > 0).map((t) => `${nb.toAdd[t].length} ${NB_LABEL[t]}`),
+          ...EXTRA_TABLES.filter((t) => ex.toAdd[t].length > 0).map((t) => `${ex.toAdd[t].length} ${EXTRA_LABEL[t]}`),
         ].join(', ');
         const yes = await confirm({
           title: 'Pulihkan dari cadangan?',
@@ -266,15 +271,17 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
         if (yes) {
           const r = await runRestore(plan);
           const rn = await runRestoreNb(nb);
+          const re = await runRestoreExtra(ex);
           const done = [
             ...RESTORE_TABLES.map((t) => `${r.added[t]} ${TABLE_LABEL[t]}`),
             ...NB_TABLES.filter((t) => rn.added[t] > 0).map((t) => `${rn.added[t]} ${NB_LABEL[t]}`),
+            ...EXTRA_TABLES.filter((t) => re.added[t] > 0).map((t) => `${re.added[t]} ${EXTRA_LABEL[t]}`),
           ].join(', ');
-          const bad = [...r.failed.map((f) => `${f.count} ${TABLE_LABEL[f.table]} gagal (${f.message})`), ...rn.failed.map((f) => `${f.count} ${NB_LABEL[f.table]} gagal (${f.message})`)].join('; ');
-          const orphan = RESTORE_TABLES.reduce((n, t) => n + r.orphan[t], 0) + NB_TABLES.reduce((n, t) => n + rn.orphan[t], 0);
+          const bad = [...r.failed.map((f) => `${f.count} ${TABLE_LABEL[f.table]} gagal (${f.message})`), ...rn.failed.map((f) => `${f.count} ${NB_LABEL[f.table]} gagal (${f.message})`), ...re.failed.map((f) => `${f.count} ${EXTRA_LABEL[f.table]} gagal (${f.message})`)].join('; ');
+          const orphan = RESTORE_TABLES.reduce((n, t) => n + r.orphan[t], 0) + NB_TABLES.reduce((n, t) => n + rn.orphan[t], 0) + EXTRA_TABLES.reduce((n, t) => n + re.orphan[t], 0);
           setRsMsg({
-            k: r.failed.length || orphan ? 'err' : 'ok',
-            t: `Dipulihkan: ${done}.` + (bad ? ` ${bad}.` : '') + (orphan ? ` ${orphan} data dilewati karena kapal atau proyek induknya tidak ada.` : ''),
+            k: r.failed.length || rn.failed.length || re.failed.length || orphan ? 'err' : 'ok',
+            t: `Dipulihkan: ${done}.` + (bad ? ` ${bad}.` : '') + (orphan ? ` ${orphan} data dilewati karena kapal, proyek, atau Bulletin induknya tidak ada.` : ''),
           });
           load();
           onSaved?.();

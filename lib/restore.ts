@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { fetchAllRows } from './fetchAll';
 import { NB_TABLES } from './restoreNbTables';
+import { EXTRA_TABLES } from './restoreExtra';
 
 /**
  * Memulihkan data dari file cadangan (rdk-cadangan-*.json buatan lib/backup.ts).
@@ -12,8 +13,8 @@ import { NB_TABLES } from './restoreNbTables';
  *  - urutan: kapal dulu, baru agenda dan pembaruan manual (keduanya bergantung pada kapal);
  *  - agenda dengan nomor agenda yang sudah dipakai akun ini dilewati (bentrok), bukan ditimpa.
  * Tabel yang dipulihkan di sini: vessels, agendas, vessel_events. Data Bangunan Baru dipulihkan oleh lib/restoreNb.ts.
- * Bulletin, komentar Bulletin, pengaturan laporan, jenis kapal sendiri, riwayat perubahan, profiles, dan admins ada di file cadangan
- * tetapi BELUM bisa dipulihkan dari aplikasi (pulihkan manual dari JSON). Lampiran di Storage memang tidak ada di file cadangan.
+ * Bulletin, komentar Bulletin, pengaturan laporan, dan jenis kapal sendiri dipulihkan oleh lib/restoreExtra.ts.
+ * Riwayat perubahan, profiles, dan admins ada di file cadangan tetapi sengaja tidak dipulihkan dari aplikasi. Lampiran di Storage memang tidak ada di file cadangan.
  */
 
 type Row = Record<string, unknown>;
@@ -43,7 +44,7 @@ export function parseBackup(text: string): Backup {
   if (b.format !== 2) throw new Error(`Versi format cadangan (${String(b.format)}) tidak dikenali oleh aplikasi ini.`);
   const tables: Record<string, Row[]> = {};
   // tabel Bangunan Baru ikut dibaca di sini, dipulihkan oleh lib/restoreNb.ts
-  for (const t of [...RESTORE_TABLES, ...NB_TABLES]) {
+  for (const t of [...RESTORE_TABLES, ...NB_TABLES, ...EXTRA_TABLES]) {
     const v = (b.tables as Record<string, unknown>)[t];
     tables[t] = Array.isArray(v) ? (v as Row[]).filter((r) => r && typeof r === 'object') : [];
   }
