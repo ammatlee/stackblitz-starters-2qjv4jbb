@@ -1,5 +1,5 @@
 /**
- * Mengirim email pengingat mingguan: satu email per pemilik data (survei lewat batas / segera jatuh tempo + pengingat Bulletin).
+ * Mengirim email pengingat mingguan: satu email per pemilik data (laporan belum selesai + survei lewat batas / segera jatuh tempo).
  * Dijalankan oleh .github/workflows/reminders.yml (jadwal mingguan) atau manual. Tidak dipakai oleh aplikasi web.
  *
  * Variabel lingkungan (di GitHub: Settings → Secrets and variables → Actions):
@@ -12,7 +12,7 @@
  *   DRY_RUN=1                                  hanya mencetak ringkasan, tidak mengirim
  *   TEST_TO=email@anda                         mode tes: semua email dialihkan ke alamat ini (maks. 3), saklar Admin diabaikan
  * Saklar di halaman Admin (tabel app_settings, kunci email_reminders): bila bukan 'on', atau gagal dibaca, TIDAK ada email yang dikirim.
- * Isi email bisa dipilih di Admin: email_reminders_reports (laporan) dan email_reminders_surveys (survei); bila barisnya tidak ada, dianggap aktif. Pengingat Bulletin selalu ikut.
+ * Isi email bisa dipilih di Admin: email_reminders_reports (laporan) dan email_reminders_surveys (survei); bila barisnya tidak ada, dianggap aktif. Pengingat Bulletin tidak ikut email.
  * Prinsip yang sama dengan aplikasi: bila kapal, agenda selesai, atau pembaruan manual gagal dibaca, TIDAK ada email yang dikirim
  * (status dari data kosong menyesatkan).
  */
@@ -68,16 +68,15 @@ async function main() {
   const todayIso = now.toISOString().slice(0, 10);
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-  const [v, a, m, pl, p, b, rp] = await Promise.all([
+  const [v, a, m, pl, p, rp] = await Promise.all([
     fetchAllRows((f, t) => sb.from('vessels').select('*').order('name').order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('agendas').select('vessel_id,agenda_no,surveys,inspection_start,inspection_completion,scenario,finished_at').eq('finished', true).order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('vessel_events').select('*').order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('agendas').select(plansQuery).eq('finished', true).order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('profiles').select('user_id,email,approved').order('user_id').range(f, t)),
-    fetchAllRows((f, t) => sb.from('bulletins').select('id,owner,title,remind_on').not('remind_on', 'is', null).order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('agendas').select('id,owner,agenda_no,inspection_completion,report_done:data->>reportDone,visits:data->visits,vessels(name)').eq('finished', true).not('inspection_completion', 'is', null).order('id').range(f, t)),
   ]);
-  const bad = v.error ? ['kapal', v.error] : a.error ? ['agenda selesai', a.error] : m.error ? ['pembaruan manual', m.error] : p.error ? ['profil', p.error] : b.error ? ['Bulletin', b.error] : rp.error ? ['laporan', rp.error] : null;
+  const bad = v.error ? ['kapal', v.error] : a.error ? ['agenda selesai', a.error] : m.error ? ['pembaruan manual', m.error] : p.error ? ['profil', p.error] : rp.error ? ['laporan', rp.error] : null;
   if (bad) throw new Error(`Gagal membaca ${bad[0]}: ${(bad[1] as { message: string }).message}. Tidak ada email yang dikirim.`);
 
   const vessels = v.data as unknown as VesselInput[];
@@ -86,8 +85,8 @@ async function main() {
 
   const emails: Record<string, string> = {};
   for (const r of p.data as { user_id: string; email: string | null; approved: boolean }[]) if (r.approved && r.email) emails[r.user_id] = r.email;
+  // Pengingat Bulletin sengaja tidak ikut email (tetap ada di aplikasi).
   const rem: Record<string, DigestReminder[]> = {};
-  for (const r of b.data as (DigestReminder & { owner: string })[]) (rem[r.owner] ??= []).push(r);
 
   type RawReport = { id: string; owner: string; agenda_no: string; inspection_completion: string | null; report_done: string | null; visits: unknown; vessels: { name: string } | { name: string }[] | null };
   const repRows: ReportRow[] = (rp.data as unknown as RawReport[]).map((r) => ({

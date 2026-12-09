@@ -9,7 +9,6 @@ import { useDialog } from '../DialogProvider';
  *   email_reminders          'on' / 'off'  (saklar utama; tidak ada baris = mati)
  *   email_reminders_reports  'on' / 'off'  (laporan; tidak ada baris = aktif)
  *   email_reminders_surveys  'on' / 'off'  (survei lewat batas / segera jatuh tempo; tidak ada baris = aktif)
- * Pengingat Bulletin selalu ikut bila saklar utama aktif.
  */
 const KEYS = ['email_reminders', 'email_reminders_reports', 'email_reminders_surveys'] as const;
 type Key = (typeof KEYS)[number];
@@ -79,7 +78,7 @@ export default function EmailReminderSwitch() {
   const toggleMain = async () => {
     if (!vals) return;
     if (!vals.email_reminders) {
-      const isi = [vals.email_reminders_reports && 'laporan', vals.email_reminders_surveys && 'survei', 'pengingat Bulletin'].filter(Boolean).join(', ');
+      const isi = [vals.email_reminders_reports && 'laporan', vals.email_reminders_surveys && 'survei'].filter(Boolean).join(', ') || '(tidak ada, kedua pilihan mati)';
       const yes = await confirm({
         title: 'Aktifkan pengingat email?',
         message: `Setiap Senin 08.00 WIB, semua akun yang disetujui dan punya email akan menerima ringkasan dari data di aplikasi ini.\n\nIsi email: ${isi}.\n\nPastikan datanya bukan data contoh.`,
@@ -114,7 +113,7 @@ export default function EmailReminderSwitch() {
       </div>
       {sub('email_reminders_reports', 'Laporan', 'Laporan yang belum selesai atau lewat batas (inspeksi selesai + 7 hari).')}
       {sub('email_reminders_surveys', 'Survei', 'Survei yang lewat batas atau segera jatuh tempo (Annual, Intermediate, Docking, Special, Propeller Shaft).')}
-      <p className="border-t border-slate-100 py-3 text-xs text-slate-500">Pengingat Bulletin selalu ikut bila pengingat email aktif.</p>
+      <div className="border-t border-slate-100" />
       {msg && <p className="pb-3 text-xs text-red-700">{msg}</p>}
     </section>
   );
