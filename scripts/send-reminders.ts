@@ -18,8 +18,8 @@ import { buildFleet } from '../lib/fleet';
 import type { AgInput, EvInput, VesselInput } from '../lib/fleet';
 import { plansQuery, withPlans } from '../lib/shaftPlans';
 import type { PlanRow } from '../lib/shaftPlans';
-import { digestsByOwner } from '../lib/reminderDigest';
-import type { DigestReminder } from '../lib/reminderDigest';
+import { digestsByOwner, pendingReports } from '../lib/reminderDigest';
+import type { DigestReminder, ReportLine, ReportRow } from '../lib/reminderDigest';
 
 const need = (k: string) => {
   const v = process.env[k];
@@ -53,15 +53,16 @@ async function main() {
   const todayIso = now.toISOString().slice(0, 10);
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-  const [v, a, m, pl, p, b] = await Promise.all([
+  const [v, a, m, pl, p, b, rp] = await Promise.all([
     fetchAllRows((f, t) => sb.from('vessels').select('*').order('name').order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('agendas').select('vessel_id,agenda_no,surveys,inspection_start,inspection_completion,scenario,finished_at').eq('finished', true).order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('vessel_events').select('*').order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('agendas').select(plansQuery).eq('finished', true).order('id').range(f, t)),
     fetchAllRows((f, t) => sb.from('profiles').select('user_id,email,approved').order('user_id').range(f, t)),
     fetchAllRows((f, t) => sb.from('bulletins').select('id,owner,title,remind_on').not('remind_on', 'is', null).order('id').range(f, t)),
+    fetchAllRows((f, t) => sb.from('agendas').select('id,owner,agenda_no,inspection_completion,report_done:data->>reportDone,visits:data->visits,vessels(name)').eq('finished', true).not('inspection_completion', 'is', null).order('id').range(f, t)),
   ]);
-  const bad = v.error ? ['kapal', v.error] : a.error ? ['agenda selesai', a.error] : m.error ? ['pembaruan manual', m.error] : p.error ? ['profil', p.error] : b.error ? ['Bulletin', b.error] : null;
+  const bad = v.error ? ['kapal', v.error] : a.error ? ['agenda selesai', a.error] : m.error ? ['pembaruan manual', m.error] : p.error ? ['profil', p.error] : b.error ? ['Bulletin', b.error] : rp.error ? ['laporan', rp.error] : null;
   if (bad) throw new Error(`Gagal membaca ${bad[0]}: ${(bad[1] as { message: string }).message}. Tidak ada email yang dikirim.`);
 
   const vessels = v.data as unknown as VesselInput[];
@@ -73,7 +74,23 @@ async function main() {
   const rem: Record<string, DigestReminder[]> = {};
   for (const r of b.data as (DigestReminder & { owner: string })[]) (rem[r.owner] ??= []).push(r);
 
-  const { mails, skipped } = digestsByOwner(items, rem, emails, todayIso, { appUrl: process.env.APP_URL });
+  type RawReport = { id: string; owner: string; agenda_no: string; inspection_completion: string | null; report_done: string | null; visits: unknown; vessels: { name: string } | { name: string }[] | null };
+  const repRows: ReportRow[] = (rp.data as unknown as RawReport[]).map((r) => ({
+    id: r.id,
+    owner: r.owner,
+    agendaNo: r.agenda_no,
+    vessel: (Array.isArray(r.vessels) ? r.vessels[0] : r.vessels)?.name ?? '',
+    completion: r.inspection_completion,
+    reportDone: r.report_done,
+    visits: Array.isArray(r.visits) ? r.visits.length : 0,
+  }));
+  const reportsByOwner: Record<string, ReportLine[]> = {};
+  for (const owner of new Set(repRows.map((r) => r.owner))) {
+    const lines = pendingReports(repRows.filter((r) => r.owner === owner), todayIso);
+    if (lines.length) reportsByOwner[owner] = lines;
+  }
+
+  const { mails, skipped } = digestsByOwner(items, rem, emails, todayIso, { appUrl: process.env.APP_URL, reportsByOwner });
   console.log(`${items.length} kapal dihitung; ${mails.length} email akan dikirim; ${skipped.length} pemilik dilewati (tanpa email atau belum disetujui).`);
 
   let failed = 0;

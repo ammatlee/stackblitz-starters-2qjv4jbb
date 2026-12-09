@@ -9,8 +9,50 @@ import { addDaysIso, REMINDER_DAYS } from './attention';
 import { fmtDateId } from './dateFmt';
 
 export type DigestReminder = { id: string; title: string; remind_on: string | null };
-export type DigestOpts = { windowDays?: number; maxRows?: number; appUrl?: string };
-export type Digest = { subject: string; text: string; html: string; counts: { overdue: number; soon: number; reminders: number } };
+export type DigestOpts = {
+  windowDays?: number;
+  maxRows?: number;
+  appUrl?: string;
+  /** buildDigest: laporan yang belum selesai milik penerima (hasil pendingReports). */
+  reports?: ReportLine[];
+  /** digestsByOwner: laporan belum selesai per pemilik. */
+  reportsByOwner?: Record<string, ReportLine[]>;
+};
+export type Digest = { subject: string; text: string; html: string; counts: { overdue: number; soon: number; reminders: number; reports?: number } };
+
+/* ---------- tenggat laporan ---------- */
+/** Batas laporan = tanggal inspeksi selesai + REPORT_DAYS (sama dengan reportDue di components/classValidity/VisitsModule.tsx). */
+export const REPORT_DAYS = 7;
+/** Agenda lama tanpa kunjungan dan lewat batas lebih dari ini dianggap sudah dilaporkan (sama dengan daftar di AgendaPanel). */
+export const REPORT_STALE_DAYS = 30;
+export type ReportRow = { id: string; owner: string; agendaNo: string; vessel: string; completion: string | null; reportDone: string | null; visits: number };
+export type ReportLine = { id: string; vessel: string; agendaNo: string; days: number; dueISO: string };
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const utcMs = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+
+/** Sisa hari ke batas laporan (negatif = terlambat). null bila tanggal selesai kosong atau tidak valid. */
+export function reportDueInfo(completion: string | null | undefined, today: string): { dueISO: string; days: number } | null {
+  if (!completion || !ISO.test(completion)) return null;
+  const dueMs = utcMs(completion) + REPORT_DAYS * 86400000;
+  return { dueISO: new Date(dueMs).toISOString().slice(0, 10), days: Math.round((dueMs - utcMs(today)) / 86400000) };
+}
+
+/** Agenda selesai yang laporannya belum selesai, paling terlambat di atas. */
+export function pendingReports(rows: ReportRow[], today: string): ReportLine[] {
+  const out: ReportLine[] = [];
+  for (const r of rows) {
+    if (r.reportDone) continue;
+    const info = reportDueInfo(r.completion, today);
+    if (!info) continue;
+    if (r.visits === 0 && info.days < -REPORT_STALE_DAYS) continue;
+    out.push({ id: r.id, vessel: r.vessel || '(tanpa nama)', agendaNo: r.agendaNo, days: info.days, dueISO: info.dueISO });
+  }
+  return out.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
+}
 
 type Line = { vessel: string; kind: string; days: number; deadline: string };
 
@@ -38,12 +80,19 @@ export function buildDigest(items: FleetItem[], reminders: DigestReminder[], tod
     .filter((r): r is DigestReminder & { remind_on: string } => !!r.remind_on && r.remind_on.slice(0, 10) <= limit)
     .sort((a, b) => a.remind_on.localeCompare(b.remind_on));
 
-  if (overdue.length + soon.length + rems.length === 0) return null;
+  const toLine = (r: ReportLine): Line => ({ vessel: r.vessel, kind: `Laporan agenda ${r.agendaNo}`, days: r.days, deadline: fmtDateId(r.dueISO) });
+  const repOver = (opts.reports ?? []).filter((r) => r.days < 0).map(toLine);
+  const repOpen = (opts.reports ?? []).filter((r) => r.days >= 0).map(toLine);
 
-  const counts = { overdue: overdue.length, soon: soon.length, reminders: rems.length };
+  if (overdue.length + soon.length + rems.length + repOver.length + repOpen.length === 0) return null;
+
+  const counts: Digest['counts'] = { overdue: overdue.length, soon: soon.length, reminders: rems.length };
+  if (repOver.length + repOpen.length) counts.reports = repOver.length + repOpen.length;
   const parts: string[] = [];
   if (counts.overdue) parts.push(`${counts.overdue} survei lewat batas`);
   if (counts.soon) parts.push(`${counts.soon} survei dalam ${windowDays} hari`);
+  if (repOver.length) parts.push(`${repOver.length} laporan lewat batas`);
+  if (repOpen.length) parts.push(`${repOpen.length} laporan belum selesai`);
   if (counts.reminders) parts.push(`${counts.reminders} pengingat`);
   const subject = `RDK: ${parts.join(', ')}`;
 
@@ -65,6 +114,8 @@ export function buildDigest(items: FleetItem[], reminders: DigestReminder[], tod
   };
   section(`Lewat batas (${overdue.length})`, overdue, '#b91c1c');
   section(`Batas dalam ${windowDays} hari (${soon.length})`, soon, '#b45309');
+  section(`Laporan lewat batas (${repOver.length})`, repOver, '#b91c1c');
+  section(`Laporan belum selesai, batas dalam ${REPORT_DAYS} hari (${repOpen.length})`, repOpen, '#b45309');
   if (rems.length) {
     const { shown, more } = cut(rems);
     text.push(`Pengingat Bulletin (${rems.length})`, ...shown.map((r) => `- ${fmtDateId(r.remind_on)} — ${r.title}`), ...(more ? [`...dan ${more} lainnya`] : []), '');
@@ -97,11 +148,11 @@ export function digestsByOwner(
   today: string,
   opts: DigestOpts = {}
 ): { mails: OwnerMail[]; skipped: string[] } {
-  const owners = Array.from(new Set([...items.map((i) => i.owner), ...Object.keys(remindersByOwner)].filter(Boolean))).sort();
+  const owners = Array.from(new Set([...items.map((i) => i.owner), ...Object.keys(remindersByOwner), ...Object.keys(opts.reportsByOwner ?? {})].filter(Boolean))).sort();
   const mails: OwnerMail[] = [];
   const skipped: string[] = [];
   for (const owner of owners) {
-    const d = buildDigest(items.filter((i) => i.owner === owner), remindersByOwner[owner] ?? [], today, opts);
+    const d = buildDigest(items.filter((i) => i.owner === owner), remindersByOwner[owner] ?? [], today, { ...opts, reports: opts.reportsByOwner?.[owner] ?? [] });
     if (!d) continue;
     const to = emails[owner];
     if (to) mails.push({ owner, to, digest: d });
