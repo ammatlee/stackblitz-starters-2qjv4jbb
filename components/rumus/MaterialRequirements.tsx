@@ -2,8 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { Chip } from '../Controls';
-import { CELL_LEGEND, COL_LEGEND, COL_SHORT, NOTES, hiddenByVessel, itemsRequired, requirementLines, weldingItemsRequired } from '../../lib/materialRules';
-import type { MatItem, MatTipe, VesselCtx } from '../../lib/materialRules';
+import { CELL_LEGEND, COL_LEGEND, COL_SHORT, NOTES, groupRequirements, hiddenByVessel, itemsRequired } from '../../lib/materialRules';
+import type { MatItem, MatTipe, ReqGroup, VesselCtx } from '../../lib/materialRules';
 
 type Profile = 'all' | 'tug' | 'barge';
 const CTX: Record<Exclude<Profile, 'all'>, VesselCtx> = {
@@ -11,32 +11,34 @@ const CTX: Record<Exclude<Profile, 'all'>, VesselCtx> = {
   barge: { vesselType: 'Tongkang', propelled: false },
 };
 const CODE_TONE: Record<string, string> = { V: 'text-teal-800', X: 'text-sky-700', M: 'text-amber-700' };
+const KIND_MAX = 32;
 
-function Item({ it, tipe }: { it: MatItem; tipe: MatTipe }) {
-  const lines = requirementLines(it, tipe);
-  const notes = Array.from(new Set(lines.flatMap((l) => l.notes)));
+/** Satu kelompok: syaratnya ditulis sekali, lalu daftar produk yang memakai syarat itu. */
+function Group({ g }: { g: ReqGroup }) {
+  const notes = Array.from(new Set(g.lines.flatMap((l) => l.notes)));
   return (
     <li className="px-3 py-2.5">
-      <p className="text-sm font-semibold text-slate-900">
-        <span className="mr-1.5 tabular-nums text-slate-400">{it.no}.</span>
-        {it.product}
-      </p>
-      {it.kind && <p className="text-xs text-slate-500">{it.kind}</p>}
-      <div className="mt-1 flex flex-wrap gap-1.5">
-        {lines.map((l, i) =>
-          l.col ? (
-            <span key={i} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700" title={COL_LEGEND[l.col]}>
-              {COL_SHORT[l.col]}: <b className={l.code ? CODE_TONE[l.code] : ''}>{l.who}</b>
-              {l.notes.length > 0 && <span className="text-slate-500"> (cat. {l.notes.join(', ')})</span>}
-            </span>
-          ) : (
-            <p key={i} className="text-xs text-slate-700">
-              <b className={l.code ? CODE_TONE[l.code] : 'text-teal-800'}>{l.who}</b>
-              {l.notes.length > 0 && <span className="text-slate-500"> (cat. {l.notes.join(', ')})</span>}
-            </p>
-          )
-        )}
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        {g.lines.map((l, i) => (
+          <span key={i} className="text-xs text-slate-700" title={l.col ? COL_LEGEND[l.col] : undefined}>
+            {l.col && <span className="text-slate-500">{COL_SHORT[l.col]}: </span>}
+            <b className={l.code ? CODE_TONE[l.code] : 'text-teal-800'}>{l.who}</b>
+            {l.notes.length > 0 && <span className="text-slate-500"> (cat. {l.notes.join(', ')})</span>}
+          </span>
+        ))}
+        <span className="ml-auto text-[11px] text-slate-400">{g.items.length} item</span>
       </div>
+      <p className="mt-1 text-sm leading-snug text-slate-900">
+        {g.items.map((it, i) => (
+          <React.Fragment key={`${it.no}|${it.kind ?? ''}`}>
+            {i > 0 && <span className="text-slate-300"> · </span>}
+            <span title={it.kind ? `${it.product} (${it.kind})` : it.product}>
+              <span className="tabular-nums text-slate-400">{it.no}</span> {it.product}
+              {it.kind && it.kind.length <= KIND_MAX && <span className="text-slate-500"> ({it.kind})</span>}
+            </span>
+          </React.Fragment>
+        ))}
+      </p>
       {notes.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-slate-500">
           {notes.map((n) => (
@@ -50,32 +52,31 @@ function Item({ it, tipe }: { it: MatItem; tipe: MatTipe }) {
   );
 }
 
-/** Daftar persyaratan per item untuk satu tipe material (Circular 22-SV-185, Lampiran 1). */
+/** Persyaratan per tipe material (Circular 22-SV-185, Lampiran 1), diringkas per kelompok syarat. */
 export default function MaterialRequirements({ tipe }: { tipe: MatTipe }) {
   const [q, setQ] = useState('');
   const [prof, setProf] = useState<Profile>('all');
 
-  const { products, welding, hidden } = useMemo(() => {
+  const { groups, shown, hidden } = useMemo(() => {
     const req = itemsRequired(tipe);
     const kept = prof === 'all' ? req : req.filter((it) => !hiddenByVessel(it, CTX[prof]));
     const s = q.trim().toLowerCase();
     const match = (it: MatItem) => !s || String(it.no) === s || it.product.toLowerCase().includes(s) || (it.kind ?? '').toLowerCase().includes(s);
-    return { products: kept.filter(match), welding: weldingItemsRequired(tipe).filter(match), hidden: req.length - kept.length };
+    const found = kept.filter(match);
+    return { groups: groupRequirements(found, tipe), shown: found.length, hidden: req.length - kept.length };
   }, [tipe, q, prof]);
-
-  const total = products.length + welding.length;
 
   return (
     <div className="mt-4 border-t border-slate-100 pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h4 className="text-sm font-bold text-slate-900">Persyaratan per item · tipe {tipe}</h4>
+        <h4 className="text-sm font-bold text-slate-900">Persyaratan · tipe {tipe}</h4>
         <span className="text-xs text-slate-500">
-          {total} item{hidden > 0 ? ` · ${hidden} disembunyikan` : ''}
+          {shown} item · {groups.length} kelompok syarat{hidden > 0 ? ` · ${hidden} disembunyikan` : ''}
         </span>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Chip selected={prof === 'all'} onClick={() => setProf('all')}>Semua jenis kapal</Chip>
+        <Chip selected={prof === 'all'} onClick={() => setProf('all')}>Semua kapal</Chip>
         <Chip selected={prof === 'tug'} onClick={() => setProf('tug')}>Tugboat</Chip>
         <Chip selected={prof === 'barge'} onClick={() => setProf('barge')}>Tongkang</Chip>
       </div>
@@ -102,29 +103,16 @@ export default function MaterialRequirements({ tipe }: { tipe: MatTipe }) {
         </ul>
       </details>
 
-      {total === 0 ? (
+      {groups.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Tidak ada item yang cocok.</p>
       ) : (
-        <>
-          {products.length > 0 && (
-            <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              {products.map((it) => (
-                <Item key={`${it.no}|${it.kind ?? ''}`} it={it} tipe={tipe} />
-              ))}
-            </ul>
-          )}
-          {welding.length > 0 && (
-            <>
-              <h5 className="mt-3 px-1 text-xs font-bold uppercase tracking-wide text-slate-600">Pengelasan</h5>
-              <ul className="mt-1 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                {welding.map((it) => (
-                  <Item key={it.no} it={it} tipe={tipe} />
-                ))}
-              </ul>
-            </>
-          )}
-        </>
+        <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {groups.map((g) => (
+            <Group key={g.key} g={g} />
+          ))}
+        </ul>
       )}
+      <p className="mt-2 text-[11px] text-slate-500">Syarat pengelasan (welding shop, WPS, welder) ada di baris di atas. Item yang tidak tercantum tidak disyaratkan untuk tipe ini.</p>
     </div>
   );
 }

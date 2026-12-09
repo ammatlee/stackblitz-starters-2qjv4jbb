@@ -359,3 +359,19 @@ export function requirementLines(it: MatItem, tipe: MatTipe): ReqLine[] {
   });
   return out;
 }
+
+export type ReqGroup = { key: string; lines: ReqLine[]; items: MatItem[] };
+
+/** Mengelompokkan item yang syaratnya persis sama (kolom, penerbit, dan catatan), urutan mengikuti kemunculan pertama. */
+export function groupRequirements(items: MatItem[], tipe: MatTipe): ReqGroup[] {
+  const m = new Map<string, ReqGroup>();
+  for (const it of items) {
+    const lines = requirementLines(it, tipe);
+    if (lines.length === 0) continue;
+    const key = lines.map((l) => `${l.col ?? ''}|${l.code ?? ''}|${l.who}|${l.notes.join(',')}`).join(';');
+    const g = m.get(key);
+    if (g) g.items.push(it);
+    else m.set(key, { key, lines, items: [it] });
+  }
+  return Array.from(m.values());
+}

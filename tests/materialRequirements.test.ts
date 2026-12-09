@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MATERIAL_ITEMS, WELDING_ITEMS, itemsRequired, requirementLines, weldingItemsRequired } from '../lib/materialRules';
+import { MATERIAL_ITEMS, WELDING_ITEMS, groupRequirements, itemsRequired, requirementLines, weldingItemsRequired } from '../lib/materialRules';
 
 const item = (no: number, kind?: string) => MATERIAL_ITEMS.find((i) => i.no === no && (kind === undefined || i.kind === kind))!;
 
@@ -39,5 +39,26 @@ describe('requirementLines', () => {
       for (const it of itemsRequired(t)) expect(requirementLines(it, t).length > 0).toBe(true);
       for (const it of weldingItemsRequired(t)) expect(requirementLines(it, t).length > 0).toBe(true);
     }
+  });
+});
+
+describe('groupRequirements', () => {
+  it('setiap item masuk tepat satu kelompok dan jumlahnya sama dengan itemsRequired', () => {
+    for (const t of ['A', 'B', 'C', 'D'] as const) {
+      const req = itemsRequired(t);
+      const groups = groupRequirements(req, t);
+      expect(groups.reduce((n, g) => n + g.items.length, 0)).toBe(req.length);
+      expect(groups.length < req.length).toBe(true);
+    }
+  });
+  it('item dalam satu kelompok punya syarat yang persis sama', () => {
+    for (const g of groupRequirements(itemsRequired('A'), 'A')) {
+      for (const it of g.items) expect(requirementLines(it, 'A')).toEqual(g.lines);
+    }
+  });
+  it('urutan kelompok mengikuti kemunculan pertama; kelompok kosong tidak ada', () => {
+    const g = groupRequirements(itemsRequired('B'), 'B');
+    expect(g[0].items[0].no).toBe(1);
+    expect(groupRequirements([], 'B')).toEqual([]);
   });
 });
