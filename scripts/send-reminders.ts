@@ -4,7 +4,10 @@
  *
  * Variabel lingkungan (di GitHub: Settings → Secrets and variables → Actions):
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   kunci service role: HANYA di secret CI, jangan di NEXT_PUBLIC_*
- *   RESEND_API_KEY, MAIL_FROM                  pengirim email lewat Resend (mis. "RDK <rdk@domain-anda.id>")
+ *   Pilih SATU cara kirim:
+ *   (a) Gmail/SMTP: SMTP_USER (alamat Gmail), SMTP_PASS (App Password), opsional SMTP_HOST (bawaan smtp.gmail.com), SMTP_PORT (bawaan 465), MAIL_FROM
+ *   (b) Resend: RESEND_API_KEY, MAIL_FROM (mis. "RDK <rdk@domain-anda.id>")
+ *   Bila SMTP_USER dan SMTP_PASS terisi, SMTP yang dipakai.
  *   APP_URL                                    (opsional) tautan "Buka aplikasi"
  *   DRY_RUN=1                                  hanya mencetak ringkasan, tidak mengirim
  *   TEST_TO=email@anda                         mode tes: semua email dialihkan ke alamat ini (maks. 3), saklar Admin diabaikan
@@ -18,6 +21,7 @@ import { buildFleet } from '../lib/fleet';
 import type { AgInput, EvInput, VesselInput } from '../lib/fleet';
 import { plansQuery, withPlans } from '../lib/shaftPlans';
 import type { PlanRow } from '../lib/shaftPlans';
+import { sendSmtp } from '../lib/smtpMail';
 import { digestsByOwner, pendingReports } from '../lib/reminderDigest';
 import type { DigestReminder, ReportLine, ReportRow } from '../lib/reminderDigest';
 
@@ -28,6 +32,13 @@ const need = (k: string) => {
 };
 
 async function send(to: string, subject: string, text: string, html: string): Promise<void> {
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS;
+  if (user && pass) {
+    const from = process.env.MAIL_FROM?.trim() || `RDK <${user}>`;
+    await sendSmtp({ host: process.env.SMTP_HOST?.trim() || 'smtp.gmail.com', port: Number(process.env.SMTP_PORT) || 465, user, pass }, { from, to, subject, text, html });
+    return;
+  }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${need('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
