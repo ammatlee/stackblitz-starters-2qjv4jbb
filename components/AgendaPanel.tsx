@@ -433,28 +433,26 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
               </summary>
               <ul className="divide-y divide-slate-100 border-t border-slate-100 px-3">
                 {list.map((r) => (
-                  <li key={r.id} className="py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
+                  <li key={r.id} className="py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <div className="min-w-0">
                         <p className="text-sm font-semibold">
                           {r.agenda_no}
                           {r.finished ? (
-                            <>
-                              <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">SELESAI</span>
-                              {reportDoneOf(r.data) && <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">LAPORAN ✓</span>}
-                            </>
+                            <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">SELESAI</span>
                           ) : (
                             <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">BERJALAN</span>
                           )}
+                          {r.status && <span className={'ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ' + (TONE[r.status] ?? 'bg-slate-100 text-slate-600')}>{r.status}</span>}
                         </p>
                         <p className="text-xs text-slate-500">
                           {dmy(r.inspection_start)} – {dmy(r.inspection_completion)} · {(r.surveys ?? []).map((k) => LABEL[k] ?? k).join(', ') || '—'}
                           {nVisits(r.data) > 0 ? ` · ${nVisits(r.data)} kunjungan` : ''}
+                          {r.finished && reportDoneOf(r.data) ? <span className="font-semibold text-emerald-700"> · laporan ✓</span> : null}
+                          {r.scenario ? ` · ${r.scenario}` : ''}
                         </p>
-                        {r.scenario && <p className="text-xs text-slate-500">{r.scenario}</p>}
                       </div>
-                      <div className="flex items-center gap-2">
-                        {r.status && <span className={'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + (TONE[r.status] ?? 'bg-slate-100 text-slate-600')}>{r.status}</span>}
+                      <div className="flex items-center gap-1">
                         <Button onClick={() => openRow(r, r.finished)} size="sm">
                           Buka
                         </Button>

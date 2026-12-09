@@ -115,3 +115,94 @@ export const fmtWhen = (iso: string) => {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const dayKeyOf = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+/** Kunci hari lokal (yyyy-mm-dd) dari waktu ISO. */
+export const auditDayKey = (iso: string) => dayKeyOf(new Date(iso));
+/** Jam lokal HH:MM dari waktu ISO. */
+export const fmtTime = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+export type AuditFilters = {
+  q?: string;
+  kind?: 'all' | 'vessels' | 'agendas' | 'vessel_events';
+  op?: 'all' | AuditRow['op'];
+  /** yyyy-mm-dd, inklusif, menurut hari lokal */
+  from?: string;
+  to?: string;
+  isAdmin?: boolean;
+};
+
+/** Menyaring baris riwayat: jenis data, aksi, rentang tanggal, dan pencarian (nama kapal; admin juga email pelaku). */
+export function filterAudit(rows: AuditRow[], f: AuditFilters): AuditRow[] {
+  const s = (f.q ?? '').trim().toLowerCase();
+  return rows.filter((r) => {
+    if (f.kind && f.kind !== 'all' && r.tbl !== f.kind) return false;
+    if (f.op && f.op !== 'all' && r.op !== f.op) return false;
+    if (f.from || f.to) {
+      const day = auditDayKey(r.at);
+      if (f.from && day < f.from) return false;
+      if (f.to && day > f.to) return false;
+    }
+    if (!s) return true;
+    return (r.vessel_name ?? '').toLowerCase().includes(s) || (!!f.isAdmin && (r.actor_email ?? '').toLowerCase().includes(s));
+  });
+}
+
+export type AuditGroup = { id: number; rows: AuditRow[] };
+export type AuditDay = { key: string; label: string; count: number; groups: AuditGroup[] };
+
+const MERGE_GAP_MS = 10 * 60 * 1000;
+
+/**
+ * Mengelompokkan baris riwayat (urut terbaru di atas) per hari, lalu menggabungkan baris yang berurutan bila kapal dan
+ * pelakunya sama dan jaraknya ≤ 10 menit (satu kali simpan sering menghasilkan beberapa baris).
+ */
+export function groupAudit(rows: AuditRow[], now: Date = new Date()): AuditDay[] {
+  const today = dayKeyOf(now);
+  const yesterday = dayKeyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const label = (key: string) => (key === today ? 'Hari ini' : key === yesterday ? 'Kemarin' : `${key.slice(8, 10)}.${key.slice(5, 7)}.${key.slice(0, 4)}`);
+  const sameSubject = (a: AuditRow, b: AuditRow) =>
+    (a.vessel_id ?? null) === (b.vessel_id ?? null) &&
+    (a.vessel_id !== null || (a.vessel_name ?? null) === (b.vessel_name ?? null)) &&
+    (a.actor ?? null) === (b.actor ?? null) &&
+    (a.actor_email ?? null) === (b.actor_email ?? null);
+
+  const days: AuditDay[] = [];
+  for (const r of rows) {
+    const key = auditDayKey(r.at);
+    let day = days[days.length - 1];
+    if (!day || day.key !== key) {
+      day = { key, label: label(key), count: 0, groups: [] };
+      days.push(day);
+    }
+    day.count += 1;
+    const g = day.groups[day.groups.length - 1];
+    const prev = g?.rows[g.rows.length - 1];
+    if (g && prev && sameSubject(prev, r) && Math.abs(+new Date(prev.at) - +new Date(r.at)) <= MERGE_GAP_MS) g.rows.push(r);
+    else day.groups.push({ id: r.id, rows: [r] });
+  }
+  return days;
+}
+
+/** Ringkasan satu baris untuk satu catatan: judul, dan untuk UPDATE perubahan pertama + jumlah sisanya. */
+export function auditPreview(r: AuditRow): string {
+  const d = describeAudit(r);
+  if (r.op === 'UPDATE' && d.lines.length > 0) {
+    const l = d.lines[0];
+    const more = d.lines.length - 1;
+    return `${d.title}: ${l.label} ${l.from ?? ''} → ${l.to ?? ''}${more > 0 ? ` (+${more})` : ''}`;
+  }
+  return d.title;
+}
+
+/** Ringkasan satu baris untuk satu kelompok: catatan tunggal memakai auditPreview; gabungan menyebut judul-judul yang berbeda. */
+export function auditGroupPreview(rows: AuditRow[]): string {
+  if (rows.length === 1) return auditPreview(rows[0]);
+  const titles = Array.from(new Set(rows.map((r) => describeAudit(r).title)));
+  return titles.slice(0, 2).join(' · ') + (titles.length > 2 ? ` · +${titles.length - 2}` : '');
+}

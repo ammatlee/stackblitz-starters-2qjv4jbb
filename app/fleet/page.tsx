@@ -26,24 +26,22 @@ export default function FleetPage() {
         )}
       </div>
       {at && <p className="mt-1 text-xs text-slate-500">Diperbarui pukul {at}</p>}
-
-      <div className="mt-5">
+      <div className="mt-4">
         {!configured || !supabase ? (
           <p className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">Mode demo: Supabase belum dikonfigurasi, jadi data kapal tidak tersedia.</p>
         ) : err ? (
           <p className="rounded-2xl border border-red-300 bg-red-50 p-5 text-sm text-red-800">{err}</p>
         ) : items === null ? (
-          <div role="status" aria-busy="true" className="space-y-4">
+          <div role="status" aria-busy="true" className="space-y-3">
             <span className="sr-only">Memuat data kapal…</span>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Skeleton className="h-16 rounded-2xl" />
-              <Skeleton className="h-16 rounded-2xl" />
-              <Skeleton className="h-16 rounded-2xl" />
-              <Skeleton className="h-16 rounded-2xl" />
-            </div>
+            <Skeleton className="h-8 rounded-full" />
             <Skeleton className="h-10 rounded-xl" />
-            <Skeleton className="h-28 rounded-2xl" />
-            <Skeleton className="h-28 rounded-2xl" />
+            <div className="space-y-1">
+              <Skeleton className="h-12 rounded-xl" />
+              <Skeleton className="h-12 rounded-xl" />
+              <Skeleton className="h-12 rounded-xl" />
+              <Skeleton className="h-12 rounded-xl" />
+            </div>
           </div>
         ) : (
           <FleetView items={items} currentUserId={isAdmin ? user?.id : undefined} />

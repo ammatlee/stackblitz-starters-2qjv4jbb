@@ -112,3 +112,24 @@ export const bundleHint = (it: FleetItem): Pending[] => {
   const open = it.pending.filter((p) => p.urgency !== 'AKAN DATANG');
   return open.length >= 2 ? open : [];
 };
+
+export type FleetSectionKey = 'overdue' | 'd30' | 'other' | 'nodata';
+export type FleetSection = { key: FleetSectionKey; title: string; items: FleetItem[] };
+
+/** Mengelompokkan kapal menurut urgensi (urutan di dalam kelompok mengikuti urutan masukan). Kelompok kosong dibuang. */
+export function groupFleet(items: FleetItem[]): FleetSection[] {
+  const b: Record<FleetSectionKey, FleetItem[]> = { overdue: [], d30: [], other: [], nodata: [] };
+  for (const it of items) {
+    if (!it.next) b.nodata.push(it);
+    else if (matchesFilter(it, 'overdue')) b.overdue.push(it);
+    else if (matchesFilter(it, 'd30')) b.d30.push(it);
+    else b.other.push(it);
+  }
+  const defs: [FleetSectionKey, string][] = [
+    ['overdue', 'Overdue'],
+    ['d30', 'Jatuh tempo ≤ 30 hari'],
+    ['other', 'Lainnya'],
+    ['nodata', 'Tanpa survei menunggu / data belum lengkap'],
+  ];
+  return defs.filter(([k]) => b[k].length > 0).map(([key, title]) => ({ key, title, items: b[key] }));
+}
