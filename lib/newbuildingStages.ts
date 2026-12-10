@@ -120,6 +120,7 @@ export const STAGES: Stage[] = [
     items: [
       { key: 'commissioning', label: 'Commissioning' },
       { key: 'launching', label: 'Launching' },
+      { key: 'inclining', label: 'Inclining test', hint: 'Menentukan berat lightship dan titik beratnya (BKI R-31).' },
       { key: 'loadtest', label: 'Load test' },
       { key: 'seatrial', label: 'Sea trial', hint: 'Hanya untuk kapal dengan penggerak.', applies: (c) => c.propelled },
     ],

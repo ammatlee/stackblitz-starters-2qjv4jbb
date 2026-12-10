@@ -438,6 +438,7 @@ function Inner() {
         onOpenFindings={() => go({ projectId: project.id, view: 'finding' })}
         onOpenDocs={() => go({ projectId: project.id, view: 'docs' })}
         onOpenSeaTrial={() => go({ projectId: project.id, view: 'seatrial' })}
+        onOpenInclining={() => go({ projectId: project.id, view: 'inclining' })}
       />
     );
 

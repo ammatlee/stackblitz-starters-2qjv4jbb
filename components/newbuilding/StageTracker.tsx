@@ -22,6 +22,8 @@ import type { DrawingSummary } from '../../lib/newbuildingDrawings';
 import { certGate, summarizeCert } from '../../lib/newbuildingCertDocs';
 import { SEATRIAL_STAGE_ITEM, seaTrialGate, summarizeSeaTrial } from '../../lib/newbuildingSeaTrial';
 import type { SeaRow, SeaSummary } from '../../lib/newbuildingSeaTrial';
+import { INCLINING_STAGE_ITEM, summarizeInclining } from '../../lib/newbuildingInclining';
+import type { InclRow, InclSummary } from '../../lib/newbuildingInclining';
 import type { CertSummary, DocStatus } from '../../lib/newbuildingCertDocs';
 import type { MatStatus } from '../../lib/materialTracker';
 import type { CriteriaSet, Regime } from '../../lib/newbuildingCriteria';
@@ -48,6 +50,7 @@ type Props = {
   onOpenFindings: () => void;
   onOpenDocs: () => void;
   onOpenSeaTrial: () => void;
+  onOpenInclining: () => void;
 };
 
 type Patch = Partial<Omit<StageRow, 'item_key'>>;
@@ -168,6 +171,24 @@ function SeaPanel({ sum, done, onOpen }: { sum: SeaSummary | null; done: boolean
 }
 
 
+/** Ringkasan pelacak inclining di item Inclining test (Tahap 3D). Hanya pengingat. */
+function InclPanel({ sum, onOpen }: { sum: InclSummary | null; onOpen: () => void }) {
+  return (
+    <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs text-slate-700">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="primary" onClick={onOpen}>Buka checklist inclining</Button>
+        {sum && (
+          <span>
+            Butir R-31: <b className="tabular-nums">{sum.progress.done}/{sum.progress.total}</b>
+          </span>
+        )}
+      </div>
+      {sum && sum.outOfRange.length > 0 && <p className="mt-2 font-semibold text-red-800">{sum.outOfRange.length} angka ukur di luar acuan R-31.</p>}
+      {!sum && <p className="mt-2 text-amber-900">Sudah menjalankan SQL nb_inclining_status?</p>}
+    </div>
+  );
+}
+
 function ItemRow({
   it,
   row,
@@ -186,6 +207,7 @@ function ItemRow({
   onOpenDocs,
   gate,
   sea,
+  incl,
 }: {
   it: StageItem;
   row: StageRow | undefined;
@@ -206,6 +228,8 @@ function ItemRow({
   gate: { msg: string; kind: GateKind } | null;
   /** Hanya untuk item Sea trial: ringkasan pelacak sea trial. */
   sea?: { sum: SeaSummary | null; onOpen: () => void } | null;
+  /** Hanya untuk item Inclining test: ringkasan checklist inclining. */
+  incl?: { sum: InclSummary | null; onOpen: () => void } | null;
 }) {
   const status: StageStatus = row?.status ?? 'belum';
   const done = status === 'selesai';
@@ -215,7 +239,7 @@ function ItemRow({
   const tankGap = tank && done && tank.sum && tank.sum.total > 0 ? (tank.kind === 'leak' ? tank.sum.total - tank.sum.leakPass : tank.sum.structNeeded - tank.sum.structPass) : 0;
   // item polos yang sudah Selesai / N/A ditampilkan satu baris. Item yang berubah selama sesi ini tetap terbuka sampai diketuk "Ringkas".
   // Item dengan pelacak, kriteria, penjaga, atau pengingat tidak diringkas supaya tidak ada yang tersembunyi.
-  const col = useRowCollapse((done || na) && !gate && findOpen === 0 && tankGap === 0 && !it.material && !it.drawing && !crit && !sea && !tank);
+  const col = useRowCollapse((done || na) && !gate && findOpen === 0 && tankGap === 0 && !it.material && !it.drawing && !crit && !sea && !incl && !tank);
   if (col.compact) {
     return (
       <CompactRow
@@ -266,6 +290,7 @@ function ItemRow({
           )}
           {crit && <CriteriaFold set={crit} regimeHint={regimeHint} />}
           {sea && <SeaPanel sum={sea.sum} done={done} onOpen={sea.onOpen} />}
+          {incl && <InclPanel sum={incl.sum} onOpen={incl.onOpen} />}
           {tank && (
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <Button size="sm" onClick={tank.onOpen}>Daftar uji per kompartemen</Button>
@@ -359,7 +384,7 @@ function StageCard({ st, state, p, open, children }: { st: Stage; state: StageSt
   );
 }
 
-export default function StageTracker({ projectId, projectName, tipe, propelled, international, gt, vesselType, loadLine, onBack, onOpenMaterial, onOpenDrawing, onOpenTankTests, onOpenFindings, onOpenDocs, onOpenSeaTrial }: Props) {
+export default function StageTracker({ projectId, projectName, tipe, propelled, international, gt, vesselType, loadLine, onBack, onOpenMaterial, onOpenDrawing, onOpenTankTests, onOpenFindings, onOpenDocs, onOpenSeaTrial, onOpenInclining }: Props) {
   const [rows, setRows] = useState<Map<string, StageRow>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
@@ -379,6 +404,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
   const [matRows, setMatRows] = useState<Map<string, { status: MatStatus }> | null>(null);
   // pelacak sea trial; null = tabelnya belum bisa dibaca
   const [seaRows, setSeaRows] = useState<Map<string, SeaRow> | null>(null);
+  // checklist inclining; null = tabelnya belum bisa dibaca
+  const [inclRows, setInclRows] = useState<Map<string, InclRow> | null>(null);
   // target tanggal dokumen per kunci butir; null = kolom due_date belum ada / tidak terbaca (SQL nb_doc_detail)
   const [dueMap, setDueMap] = useState<Map<string, string | null> | null>(null);
 
@@ -389,7 +416,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     if (!supabase) return;
     setErr('');
     // sembilan bacaan berjalan bersamaan; hanya tahapan yang wajib, sisanya bersifat ringkasan
-    const [st, dr, pm, tt, fd, dc, mt, sea, du] = await Promise.all([
+    const [st, dr, pm, tt, fd, dc, mt, sea, du, inc] = await Promise.all([
       selectKeyed(supabase as unknown as KeyedClient, 'nb_stage_status', 'item_key,status,done_date,note', projectId),
       supabase.from('nb_drawing_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_projects').select('fp_above60,drawing_col').eq('id', projectId).maybeSingle(),
@@ -399,6 +426,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
       supabase.from('nb_material_status').select('item_key,status').eq('project_id', projectId),
       supabase.from('nb_seatrial_status').select('item_key,status,note,value').eq('project_id', projectId),
       supabase.from('nb_doc_status').select('item_key,due_date').eq('project_id', projectId).not('due_date', 'is', null),
+      supabase.from('nb_inclining_status').select('item_key,status,note,value').eq('project_id', projectId),
     ]);
     const { data, error } = st;
     versioned.current = st.versioned;
@@ -424,6 +452,8 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     setMatRows(mt.error ? null : new Map(((mt.data ?? []) as { item_key: string; status: MatStatus }[]).map((r) => [r.item_key, { status: r.status }] as [string, { status: MatStatus }])));
     // pelacak sea trial: bila tabelnya belum ada, item Sea trial tetap bisa diubah (hanya pengingat)
     setSeaRows(sea.error ? null : new Map(((sea.data ?? []) as SeaRow[]).map((r) => [r.item_key, { ...r, value: r.value == null ? null : Number(r.value) }] as [string, SeaRow])));
+    // checklist inclining: bila tabelnya belum ada, item Inclining test tetap bisa diubah (hanya pengingat)
+    setInclRows(inc.error ? null : new Map(((inc.data ?? []) as InclRow[]).map((r) => [r.item_key, { ...r, value: r.value == null ? null : Number(r.value) }] as [string, InclRow])));
     // target dokumen: bila kolomnya belum ada, daftar "Perlu tindakan" tampil tanpa butir target
     setDueMap(du.error ? null : new Map(((du.data ?? []) as { item_key: string; due_date: string | null }[]).map((r) => [r.item_key, r.due_date] as [string, string | null])));
     if (!pm.error && pm.data) {
@@ -446,6 +476,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
     [docRows, matRows, rows, vesselType, propelled, loadLine, tipe],
   );
   const seaSum = useMemo(() => (seaRows ? summarizeSeaTrial(seaRows) : null), [seaRows]);
+  const inclSum = useMemo(() => (inclRows ? summarizeInclining(inclRows) : null), [inclRows]);
   // N/A wajib tanpa alasan dan angka di luar acuan hanya berarti untuk kapal berpenggerak
   const actions = useMemo(
     () => actionItems({ cert: certSum, due: dueMap, findings: findSum, tank: tankSum, sea: propelled ? seaSum : null, today: todayIso() }),
@@ -595,6 +626,7 @@ export default function StageTracker({ projectId, projectName, tipe, propelled, 
                           findOpen={findSum ? findSum.openByItem[key] ?? 0 : 0}
                           gate={gateOf(key)}
                           sea={key === SEATRIAL_STAGE_ITEM ? { sum: seaSum, onOpen: onOpenSeaTrial } : null}
+                          incl={key === INCLINING_STAGE_ITEM ? { sum: inclSum, onOpen: onOpenInclining } : null}
                           onOpenFindings={onOpenFindings}
                           onOpenDocs={onOpenDocs}
                           tank={key === 'fabrication.leaktest' ? { kind: 'leak', sum: tankSum, onOpen: onOpenTankTests } : key === 'fabrication.structtest' ? { kind: 'struct', sum: tankSum, onOpen: onOpenTankTests } : null}

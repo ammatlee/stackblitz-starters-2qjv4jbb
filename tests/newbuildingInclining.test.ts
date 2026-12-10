@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { INCLINING_ITEMS, INCL_GROUPS, evalInclMeasure, inclCriteriaOf, summarizeInclining } from '../lib/newbuildingInclining';
+import { INCLINING_ITEMS, INCLINING_STAGE_ITEM, INCL_GROUPS, evalInclMeasure, inclCriteriaOf, summarizeInclining } from '../lib/newbuildingInclining';
 import type { InclRow, InclStatus } from '../lib/newbuildingInclining';
 import { NB_TABS } from '../components/newbuilding/NbTabs';
+import { STAGES, stageItemKey } from '../lib/newbuildingStages';
 
 const row = (key: string, status: InclStatus, extra: Partial<InclRow> = {}): [string, InclRow] => [key, { item_key: key, status, done_date: null, value: null, note: null, ...extra }];
 const byKey = (k: string) => INCLINING_ITEMS.find((i) => i.key === k)!;
@@ -64,8 +65,12 @@ describe('summarizeInclining', () => {
   });
 });
 
-describe('Tab Inclining', () => {
-  it('tersedia di bar pelacak', () => {
-    expect(NB_TABS.some((t) => t.view === 'inclining')).toBe(true);
+describe('Item Inclining di Tahapan 3D', () => {
+  it('ada di tahap commissioning dan kuncinya sama dengan INCLINING_STAGE_ITEM', () => {
+    const st = STAGES.find((s) => s.key === 'commissioning')!;
+    expect(st.items.some((i) => stageItemKey(st, i) === INCLINING_STAGE_ITEM)).toBe(true);
+  });
+  it('tidak menambah tab baru di bar pelacak (dibuka dari Tahapan)', () => {
+    expect(NB_TABS.some((t) => t.view === 'inclining')).toBe(false);
   });
 });

@@ -498,6 +498,9 @@ export const INCLINING_ITEMS: InclItem[] = [
   },
 ];
 
+/** Item di Tahapan (3D) yang membuka checklist inclining. */
+export const INCLINING_STAGE_ITEM = 'commissioning.inclining';
+
 /* ---------- logika ---------- */
 
 export type InclResolved = { item: InclItem; status: InclStatus; row: InclRow | undefined };
