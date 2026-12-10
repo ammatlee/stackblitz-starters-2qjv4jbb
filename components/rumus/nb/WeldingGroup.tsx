@@ -9,14 +9,15 @@ import { todayIso } from '../../../lib/todayIso';
 import {
   WELDING_CRITERIA, HEAT_COND_LABEL, MANDREL_LABEL, REVAL_LABEL, SHIP_KIND_LABEL, FRAME_LABEL,
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
-  heatInputLimit, charpyReduced, testPositions,
+  heatInputLimit, charpyReduced, testPositions, cruciformShear, CRUCIFORM_GRADE_LABEL,
   TEST_JOINT_LABEL, HHI_LABEL,
   DOMESTIC_JOINT_LABEL, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../../../lib/weldingRules';
-import type { Range, MandrelMat, RevalOption, WeldMode, TestJoint, HhiKind, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
+import type { CruciformGrade, Range, MandrelMat, RevalOption, WeldMode, TestJoint, HhiKind, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
 import { Block, NumField, SelectField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import TestPieceSketch from './TestPieceSketch';
+import WeldPositions from './WeldPositions';
 
 const rng = (r: Range | null): string => (r ? (r.hi === null ? `≥ ${nf(r.lo)}` : `${nf(r.lo)} sampai ${nf(r.hi)}`) : '—');
 
@@ -60,6 +61,8 @@ function WelderPanel({ domestic }: { domestic: boolean }) {
         </div>
         <Note>Satu uji hanya berlaku untuk satu proses las. Butt mencakup fillet, tidak sebaliknya. Rentang posisi, grup filler, dan detail las ada di tabel acuan di bawah.</Note>
       </Block>
+
+      <WeldPositions />
 
       <Block title="Tanggal sertifikat welder" formula="Ditandatangani tiap 6 bulan sejak terbit · revalidasi menurut opsi yang tertulis di sertifikat (Sec. 3 F)">
         <div className="flex flex-wrap gap-2">
@@ -105,6 +108,11 @@ function WpsSeagoing() {
   const [cond, setCond] = useState<HeatCond>('normal');
   const [cj, setCj] = useState('');
   const [cw, setCw] = useState<10 | 7.5 | 5>(10);
+  const [cf, setCf] = useState('');
+  const [csb, setCsb] = useState('');
+  const [cwid, setCwid] = useState('35');
+  const [cg, setCg] = useState<CruciformGrade>('normal');
+  const cr = cruciformShear(num(cf), num(csb), num(cwid), cg);
 
   const piece = wpsTestPiece(num(tp), mode, tj);
   const trN = num(tr);
@@ -201,6 +209,26 @@ function WpsSeagoing() {
           <Out label="Syarat untuk specimen ini" value={nf(charpyReduced(num(cj), cw))} unit="J" />
         </div>
         <Note>Specimen selebar tebal pelat (maks. 7,5 atau 5 mm) dipakai bila tebal di bawah 10 mm. Tebal di bawah 5 mm umumnya tanpa uji Charpy.</Note>
+      </Block>
+
+      <Block title="Kuat tarik-geser spesimen cruciform" formula="F / (SB × lebar) · SB = a1 + a2 atau a3 + a4 sesuai sisi patah (Fig. 12.13, Tabel 12.4)">
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(CRUCIFORM_GRADE_LABEL) as CruciformGrade[]).map((k) => (
+            <Chip key={k} selected={cg === k} onClick={() => setCg(k)}>
+              {CRUCIFORM_GRADE_LABEL[k]}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <NumField label="Beban patah F" unit="kN" value={cf} onChange={setCf} />
+          <NumField label="Throat SB" unit="mm" value={csb} onChange={setCsb} />
+          <NumField label="Lebar spesimen" unit="mm" value={cwid} onChange={setCwid} />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Out label="Kuat tarik-geser" value={nf(cr?.strength ?? null, 0)} unit="N/mm²" tone={cr ? (cr.ok ? 'ok' : 'bad') : 'idle'} />
+          <Out label="Minimum Tabel 12.4" value={cr ? `≥ ${cr.min}` : '—'} unit="N/mm²" />
+        </div>
+        <Note>Ukur throat a1 sampai a4 dan lebar spesimen (sekitar 35 mm) sebelum ditarik. SB diambil dari pasangan las di sisi yang patah. Satu set berisi 3 spesimen; bandingkan hasil tiap spesimen dengan minimum.</Note>
       </Block>
 
       <Block title="Acuan WPS dan WPQR (Sec. 4 dan 12.F)">

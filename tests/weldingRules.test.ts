@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
   heatInputLimit, isHighHeatInput, charpyReduced, testPositions, WELDING_CRITERIA, HARDNESS_MAX, ISO5817_LEVEL,
+  positionRange, testPositionsFor, cruciformShear,
   DISCARD_MM, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../lib/weldingRules';
 import { CRITERIA_SOURCES } from '../lib/newbuildingCriteria';
@@ -265,5 +266,37 @@ describe('Domestik Tabel 5.2 baris 3 < t ≤ 12 memakai 0,5t (minimal 3)', () =>
     expect(text).not.toContain('1,5t');
     expect(domesticThickness(10)).toEqual({ lo: 5, hi: 20 });
     expect(domesticThickness(4)).toEqual({ lo: 3, hi: 8 });
+  });
+});
+
+describe('Posisi welder (Tabel 3.13 dan 3.14)', () => {
+  it('butt PF (plate) mencakup PA, PB, PF', () => {
+    expect(positionRange('butt', 'PF')).toEqual(['PA', 'PB', 'PF']);
+  });
+  it('butt PE mencakup PA sampai PE; PG hanya PG', () => {
+    expect(positionRange('butt', 'PE')).toEqual(['PA', 'PB', 'PC', 'PD', 'PE']);
+    expect(positionRange('butt', 'PG')).toEqual(['PG']);
+  });
+  it('butt pipa H-L045 dan J-L045', () => {
+    expect(positionRange('butt', 'H-L045')).toEqual(['PA', 'PB', 'PC', 'PD', 'PE', 'PF', 'PH']);
+    expect(positionRange('butt', 'J-L045')).toEqual(['PA', 'PB', 'PC', 'PD', 'PE', 'PG', 'PJ']);
+  });
+  it('fillet PB mencakup PA, PB; PJ mencakup PA, PB, PD, PE, PG', () => {
+    expect(positionRange('fillet', 'PB')).toEqual(['PA', 'PB']);
+    expect(positionRange('fillet', 'PJ')).toEqual(['PA', 'PB', 'PD', 'PE', 'PG']);
+  });
+  it('posisi uji yang tidak ada di tabel = null', () => {
+    expect(positionRange('butt', 'PB')).toBeNull();
+    expect(testPositionsFor('fillet')).toContain('PD');
+  });
+});
+
+describe('Tarik cruciform (Tabel 12.4)', () => {
+  it('F / (SB × lebar)', () => {
+    const r = cruciformShear(147, 10, 35, 'normal')!;
+    expect(r.strength).toBeCloseTo(420);
+    expect(r).toMatchObject({ min: 350, ok: true });
+    expect(cruciformShear(147, 10, 35, 'hs40')).toMatchObject({ min: 450, ok: false });
+    expect(cruciformShear(null, 10, 35, 'normal')).toBeNull();
   });
 });

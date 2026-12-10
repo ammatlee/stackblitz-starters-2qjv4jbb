@@ -249,6 +249,58 @@
      return { A, grade1: (A * 2) / 3, grade2: A / 3 };
    }
    
+   /* ------------------------------------------------------------------ Posisi las (Annex I, Tabel 3.13 dan 3.14) */
+   export type PlatePos = 'PA' | 'PB' | 'PC' | 'PD' | 'PE' | 'PF' | 'PG';
+   export type PosCode = PlatePos | 'PH' | 'PJ' | 'H-L045' | 'J-L045';
+   /** Uraian posisi dan padanan ASME/AWS (Annex I, hlm. I-1). */
+   export const WELD_POSITIONS: Record<PosCode, { name: string; desc: string; asme: string }> = {
+     PA: { name: 'Flat', desc: 'Pelat datar, las dari atas. Pipa berputar, sumbu horizontal atau miring.', asme: '1G, 1F' },
+     PB: { name: 'Horizontal vertical', desc: 'Fillet di sudut pelat datar dan tegak, las dari atas samping.', asme: '2F' },
+     PC: { name: 'Horizontal', desc: 'Pelat tegak, kampuh mendatar. Pipa tetap, sumbu vertikal.', asme: '2G' },
+     PD: { name: 'Horizontal overhead', desc: 'Fillet di sudut atas kepala, las dari bawah samping.', asme: '4F' },
+     PE: { name: 'Overhead', desc: 'Pelat di atas kepala, las dari bawah.', asme: '4G' },
+     PF: { name: 'Vertical up', desc: 'Kampuh tegak, las naik. Pipa tetap, sumbu horizontal.', asme: '3G, 3F, 5G, 5F' },
+     PG: { name: 'Vertical down', desc: 'Kampuh tegak, las turun. Pipa tetap, sumbu horizontal.', asme: '3G, 3F, 5G, 5F (turun)' },
+     PH: { name: 'Pipa, naik', desc: 'Pipa tetap, sumbu horizontal, las naik.', asme: '5G, 5F (naik)' },
+     PJ: { name: 'Pipa, turun', desc: 'Pipa tetap, sumbu horizontal, las turun.', asme: '5G, 5F (turun)' },
+     'H-L045': { name: 'Pipa miring 45°, naik', desc: 'Pipa tetap, sumbu miring, las naik.', asme: '6G' },
+     'J-L045': { name: 'Pipa miring 45°, turun', desc: 'Pipa tetap, sumbu miring, las turun.', asme: '6G (turun)' },
+   };
+   export type PosTest = 'butt' | 'fillet';
+   export const QUALIFIED_COLS: Record<PosTest, PosCode[]> = {
+     butt: ['PA', 'PB', 'PC', 'PD', 'PE', 'PF', 'PG', 'PH', 'PJ'],
+     fillet: ['PA', 'PB', 'PC', 'PD', 'PE', 'PF', 'PG'],
+   };
+   /** Rentang posisi welder baja (Tabel 3.13 butt, Tabel 3.14 fillet, hlm. 3-18). Baris = posisi uji, '1' = terkualifikasi. */
+   const POS_TABLE: Record<PosTest, Partial<Record<PosCode, string>>> = {
+     butt: { PA: '110000000', PC: '111000000', PE: '111110000', PF: '110001000', PH: '110111010', PG: '000000100', PJ: '110110101', 'H-L045': '111111010', 'J-L045': '111110101' },
+     fillet: { PA: '1000000', PB: '1100000', PC: '1110000', PD: '1111100', PE: '1111100', PF: '1100010', PH: '1101110', PG: '0000001', PJ: '1101101' },
+   };
+   /** Posisi uji yang ada di tabel untuk jenis uji ini. */
+   export const testPositionsFor = (kind: PosTest): PosCode[] => Object.keys(POS_TABLE[kind]) as PosCode[];
+   /** Posisi yang terkualifikasi dari satu posisi uji welder. Null bila posisi uji tidak ada di tabel. */
+   export function positionRange(kind: PosTest, test: PosCode): PosCode[] | null {
+     const row = POS_TABLE[kind][test];
+     if (!row) return null;
+     return QUALIFIED_COLS[kind].filter((_, i) => row[i] === '1');
+   }
+
+   /* ------------------------------------------------------------------ Uji tarik cruciform (12.F.4.3.3.7, Tabel 12.4) */
+   export type CruciformGrade = 'normal' | 'hs36' | 'hs40';
+   export const CRUCIFORM_GRADE_LABEL: Record<CruciformGrade, string> = { normal: 'A sampai E', hs36: 'A32 sampai F36', hs40: 'A40 sampai F40' };
+   /** Kuat tarik-geser minimum (N/mm²) per grade (Tabel 12.4, hlm. 12-21). */
+   export const CRUCIFORM_MIN: Record<CruciformGrade, number> = { normal: 350, hs36: 430, hs40: 450 };
+   /**
+    * Kuat tarik-geser = F / (SB · lebar spesimen) (Fig. 12.13). SB = a1 + a2 atau a3 + a4 sesuai sisi patah.
+    * F dalam kN, throat dan lebar dalam mm. Lebar spesimen sekitar 35 mm.
+    */
+   export function cruciformShear(fKN: number | null, sb: number | null, width: number | null, grade: CruciformGrade) {
+     if (fKN === null || sb === null || width === null || !(fKN > 0) || !(sb > 0) || !(width > 0)) return null;
+     const strength = (fKN * 1000) / (sb * width);
+     const min = CRUCIFORM_MIN[grade];
+     return { strength, min, ok: strength >= min };
+   }
+
    /* ------------------------------------------------------------------ Tabel acuan (tanpa isian) */
    
    const SRC = 'bkiWelding' as const;
@@ -290,7 +342,7 @@
            { param: 'Jenis sambungan', value: 'Butt mencakup fillet, tidak sebaliknya. Sambungan T penetrasi penuh atau sebagian: welder harus lulus butt untuk proses dan posisi yang sama. Welder tack-only boleh diuji dengan Fig. 3.5 atau 3.6.', ref: 'Welding Sec. 3 D.3, hlm. 3-14 dan 3-15' },
            { param: 'Grup filler (baja)', value: 'FM1 dan FM2 saling mencakup. FM3 mencakup FM1 sampai FM3. FM4 mencakup FM1 sampai FM4. FM5 hanya FM5. FM6 mencakup FM5 dan FM6.', ref: 'Welding Sec. 3 D.4, Tabel 3.6, hlm. 3-15' },
            { param: 'Tipe elektroda SMAW', value: 'Tipe A, RA, RB, RC, RR, R hanya mencakup kelompoknya. Tipe B (basic: 15, 16, 18, 28, 45, 48) mencakup kelompok A dan B. Tipe C (10, 11) hanya C.', ref: 'Welding Sec. 3 D.5, Tabel 3.8, hlm. 3-16' },
-           { param: 'Posisi las (butt baja)', value: 'Contoh: uji PA mencakup PA dan PB. Uji PC mencakup PA, PB, PC. Uji PE (plate) mencakup PA sampai PE. Posisi lain dan fillet: lihat Tabel 3.13 dan 3.14, diagram posisi di Annex I.', ref: 'Welding Sec. 3 D.7, Tabel 3.13, hlm. 3-18' },
+           { param: 'Posisi las (baja)', value: 'Gunakan kalkulator posisi di atas (butt dan fillet). Aluminium: Tabel 3.15 dan 3.16.', ref: 'Welding Sec. 3 D.7, Tabel 3.13 dan 3.14, hlm. 3-18; Annex I' },
            { param: 'Tebal dan diameter', value: 'Hitung dengan kalkulator di atas.', ref: 'Welding Sec. 3 D.6, Tabel 3.10 sampai 3.12, hlm. 3-16 dan 3-17' },
          ],
        },
@@ -336,6 +388,21 @@
            { param: 'Charpy', value: 'Rata-rata tiga spesimen per lokasi notch (weld metal, fusion line, HAZ). Tebal di bawah 10 mm boleh specimen lebih kecil dengan energi direduksi: 10×7,5 menjadi 5/6, 10×5 menjadi 2/3. Tebal di bawah 5 mm umumnya tanpa Charpy.', ref: 'Welding Sec. 12 F.4.2.2.5, hlm. 12-12 dan 12-14' },
            { param: 'Kekerasan', value: 'Wajib untuk baja dengan ReH 355 N/mm² ke atas dan umumnya coran dan tempa. Vickers HV10. Maksimum 350 HV10 (baja kekuatan tinggi, coran, tempa ReH ≤ 400, YP47); 380 HV10 untuk baja BCA.', ref: 'Welding Sec. 12 F.4.2.2.7, hlm. 12-14 dan 12-15' },
            { param: 'Tambahan', value: 'CTOD dapat diminta untuk baja YP47.', ref: 'Welding Sec. 12 F.4.2.2.8, hlm. 12-15' },
+         ],
+       },
+       {
+         title: 'Uji fillet: T-joint dan cruciform (12.F.4.3)',
+         columns: 'value',
+         collapsed: true,
+         rows: [
+           { param: 'Kapan dipakai', value: 'Pelat ber-shop primer: T-joint atau cruciform wajib; untuk PA, PB, PD, PF cukup T-joint. Pelat tanpa shop primer di PA, PB, PD, PF boleh dinilai lewat uji butt dengan persetujuan BKI. Shop primer di uji harus sama jenis dan tebal keringnya dengan produksi.', ref: 'Welding Sec. 12 F.4.3 dan F.4.3.1, hlm. 12-16' },
+           { param: 'Pengelasan', value: 'Root gap maks. 0,5 mm. Throat sesuai produksi, maks. 0,5 kali tebal pelat. Tack ikut dilas bila di produksi dilas-timpa. Single-run manual/semi-otomatis: satu stop-restart ditandai. T-joint dilas satu sisi, satu posisi per test piece.', ref: 'Welding Sec. 12 F.4.3 dan F.4.3.2, hlm. 12-16 dan 12-18' },
+           { param: 'T-joint', value: 'Visual 100%, uji retak permukaan 100%, makro 2 spesimen, kekerasan, fracture test.', ref: 'Welding Sec. 12 F.4.3.3.1, hlm. 12-18' },
+           { param: 'Cruciform (satu set)', value: 'Visual 100%, uji retak permukaan 100%, tarik cruciform 3 spesimen, makro 2, kekerasan, fracture test dari sisa test piece di sisi bergantian.', ref: 'Welding Sec. 12 F.4.3.3.2, hlm. 12-18' },
+           { param: 'Penilaian fillet', value: 'ISO 5817 level B, kecuali excess convexity dan excess throat: level C. Makro: minimal 2 penampang (satu di stop-restart untuk single-run), difoto skala 1:1 sampai 1:3.', ref: 'Welding Sec. 12 F.4.3.3.3 dan F.4.3.3.4, hlm. 12-18 dan 12-19' },
+           { param: 'Kekerasan fillet', value: 'Untuk ReH ≥ 355 N/mm², coran, dan tempa. HV10, dua baris, minimal 3 titik di weld metal, HAZ kedua sisi, dan logam induk. Maks. 350 HV10; fillet single-pass sampai 380 HV10 dengan pertimbangan khusus BKI.', ref: 'Welding Sec. 12 F.4.3.3.5, hlm. 12-19' },
+           { param: 'Fracture test', value: 'Pelat tegak dilipat ke pelat dasar. Nilai retak, pori, inklusi, lack of fusion, dan penetrasi akar menurut ISO 5817 level B.', ref: 'Welding Sec. 12 F.4.3.3.6, hlm. 12-21' },
+           { param: 'Tarik cruciform', value: 'Gunakan kalkulator di atas. Min. 350 (A sampai E), 430 (A32 sampai F36), 450 N/mm² (A40 sampai F40).', ref: 'Welding Sec. 12 F.4.3.3.7, Tabel 12.4, hlm. 12-21' },
          ],
        },
        {
@@ -385,7 +452,7 @@
        },
      ],
      notes: [
-       'Ukuran test piece fillet dan cruciform ada di kalkulator di atas; syarat spesimen dan hasil uji fillet (12.F.4.3, Tabel 12.4) belum dimuat. Belum dimuat juga: baja kekuatan sangat tinggi (12.F.5), aluminium (12.F.6), dan Annex D (format WPS dan WPQR).',
+       'Ukuran test piece fillet dan cruciform ada di kalkulator di atas; syarat spesimen dan hasil uji fillet ada di grup Uji fillet. Belum dimuat: baja kekuatan sangat tinggi (12.F.5), aluminium (12.F.6), dan Annex D (format WPS dan WPQR).',
        'Persyaratan impact Tabel 12.2 berlaku untuk test piece dengan las tegak lurus arah rol pelat.',
      ],
    };
