@@ -18,6 +18,7 @@ import { Block, NumField, SelectField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import TestPieceSketch from './TestPieceSketch';
 import WeldPositions from './WeldPositions';
+import WeldImperfections from './WeldImperfections';
 
 const rng = (r: Range | null): string => (r ? (r.hi === null ? `≥ ${nf(r.lo)}` : `${nf(r.lo)} sampai ${nf(r.hi)}`) : '—');
 
@@ -283,6 +284,8 @@ function InspectSeagoing() {
         <Note>Satu titik adalah film radiografi 480 mm; bila diganti UT, 1 m las per titik. Pembulatan dan distribusi akhir disepakati dengan Surveyor dan dicatat di inspection schedule. Pengurangan 70% untuk kapal tanpa bukti kekuatan memanjang khusus (umumnya di bawah 65 m) harus disepakati dengan BKI. Tongkang dan ponton dengan daerah layar terbatas mengacu Peraturan Kapal Domestik (Pt.8 Vol.I) Bab 5: pilih rezim Domestik di atas.</Note>
       </Block>
 
+      <WeldImperfections />
+
       <Block title="Acuan inspeksi dan mutu las (Sec. 12.I)">
         <CriteriaFold bare set={WELDING_CRITERIA.inspect} />
       </Block>
@@ -356,6 +359,8 @@ function InspectDomestic() {
         </div>
         <Note>Pembagian grade mengikuti Rules for Welding Tabel 12.10 (lihat acuan Seagoing di bawah). Pengurangan dapat dipertimbangkan untuk las otomatis dengan mutu konsisten. Pembulatan dan distribusi akhir disepakati dengan Surveyor.</Note>
       </Block>
+
+      <WeldImperfections />
 
       <Block title="Acuan inspeksi domestik (Bab 5 B.3)">
         <CriteriaFold bare set={WELDING_CRITERIA.domInspect} />

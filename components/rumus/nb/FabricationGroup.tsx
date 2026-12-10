@@ -8,6 +8,7 @@ import { PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead, CRITERIA 
 import type { Regime } from '../../../lib/newbuildingCriteria';
 import { Block, NumField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
+import WeldImperfections from './WeldImperfections';
 
 /* ------------------------------------------------------------------ Tinggi uji struktural (S14) */
 function StructPanel() {
@@ -69,6 +70,7 @@ export default function FabricationGroup() {
         <RefBlock k="fabrication.fitup" title="Fit-up (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'visual'}>
+        <WeldImperfections />
         <RefBlock k="fabrication.visual" title="Visual weld (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'leak'}>

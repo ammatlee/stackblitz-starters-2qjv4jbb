@@ -166,7 +166,7 @@ describe('inclining test (BKI R-31)', () => {
     expect(r.kg).toBeCloseTo(5.4, 9);
   });
   it('di luar batas: GM < 0,20, defleksi < 15 cm, heel di luar 1° sampai 4°; isian kurang → null', () => {
-    const r = inclineGM({ pendulumM: 5, deflectCm: 10, weightT: 0.5, shiftM: 10, dispT: 1000 })!;
+    const r = inclineGM({ pendulumM: 5, deflectCm: 10, weightT: 0.3, shiftM: 10, dispT: 1000 })!; // GM = 3 / (1000 × 0,02) = 0,15 m
     expect(r.gm).toBe('luar');
     expect(r.deflect).toBe('luar');
     expect(inclineGM({ pendulumM: 5, deflectCm: 50, weightT: 2, shiftM: 10, dispT: 1000 })!.heel).toBe('luar'); // ±5,7°

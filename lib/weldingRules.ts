@@ -494,7 +494,7 @@
      notes: [
        'Dokumen menulis "Table 12.9" di I.6.1 dan I.6.2, tetapi tabel grade mutu las bernomor 12.10 (hlm. 12-64).',
        'Rumus jumlah titik uji memuat koefisien untuk kapal kargo, bulk, kontainer, dan tanker. Tongkang dan ponton dengan daerah layar terbatas mengacu Peraturan Kapal Domestik (Pt.8 Vol.I) Bab 5: pilih rezim Domestik.',
-       'Kriteria penerimaan NDT rinci ada di Sec. 10 dan belum dimuat di sini.',
+       'Batas cacat visual dan geometri ISO 5817 (Annex F) ada di kalkulator Batas cacat las. Kriteria penerimaan NDT rinci (Sec. 10) belum dimuat.',
      ],
    };
    
