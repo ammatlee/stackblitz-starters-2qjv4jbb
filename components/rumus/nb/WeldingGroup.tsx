@@ -10,11 +10,13 @@ import {
   WELDING_CRITERIA, HEAT_COND_LABEL, MANDREL_LABEL, REVAL_LABEL, SHIP_KIND_LABEL, FRAME_LABEL,
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
   heatInputLimit, charpyReduced, testPositions,
+  TEST_JOINT_LABEL, HHI_LABEL,
   DOMESTIC_JOINT_LABEL, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../../../lib/weldingRules';
-import type { Range, MandrelMat, RevalOption, WeldMode, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
+import type { Range, MandrelMat, RevalOption, WeldMode, TestJoint, HhiKind, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
 import { Block, NumField, SelectField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
+import TestPieceSketch from './TestPieceSketch';
 
 const rng = (r: Range | null): string => (r ? (r.hi === null ? `≥ ${nf(r.lo)}` : `${nf(r.lo)} sampai ${nf(r.hi)}`) : '—');
 
@@ -92,7 +94,9 @@ function WelderPanel({ domestic }: { domestic: boolean }) {
 /* ------------------------------------------------------------------ WPS dan WPQR, Seagoing (Sec. 4, Sec. 12.F) */
 function WpsSeagoing() {
   const [mode, setMode] = useState<WeldMode>('manual');
+  const [tj, setTj] = useState<TestJoint>('butt');
   const [tp, setTp] = useState('');
+  const [hhi, setHhi] = useState<HhiKind>('none');
   const [joint, setJoint] = useState<JointKind>('butt');
   const [run, setRun] = useState<RunKind>('multi');
   const [tr, setTr] = useState('');
@@ -102,41 +106,59 @@ function WpsSeagoing() {
   const [cj, setCj] = useState('');
   const [cw, setCw] = useState<10 | 7.5 | 5>(10);
 
-  const piece = wpsTestPiece(num(tp), mode);
+  const piece = wpsTestPiece(num(tp), mode, tj);
   const trN = num(tr);
-  const thick = wpsThickness(trN, run, joint);
+  const thick = wpsThickness(trN, run, joint, hhi);
   const heat = heatInputLimit(num(hi), cond);
   const heatWhy = heat === null ? '' : heat.by === 'high' ? 'High heat input: hanya 10% di atas heat input uji.' : heat.by === 'pct' ? '25% di atas heat input uji.' : `Dibatasi ${cond === 'hsQT' ? '38,5' : '55'} kJ/cm.`;
 
   return (
     <>
-      <Block title="Test piece uji prosedur (butt)" formula="Manual dan semi-otomatis: 2a, a = 3t (min. 150), panjang 6t (min. 350) · otomatis: a = 4t (min. 200), panjang ≥ 1000">
+      <Block title="Test piece uji prosedur" formula="Butt: lebar 2a · T-joint: lebar a · cruciform: angka tetap dari gambar (12.F.4.2.1 dan 12.F.4.3.1)">
         <div className="flex flex-wrap gap-2">
+          {(Object.keys(TEST_JOINT_LABEL) as TestJoint[]).map((k) => (
+            <Chip key={k} selected={tj === k} onClick={() => setTj(k)}>
+              {TEST_JOINT_LABEL[k]}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
           <Chip selected={mode === 'manual'} onClick={() => setMode('manual')}>Manual / semi-otomatis</Chip>
           <Chip selected={mode === 'auto'} onClick={() => setMode('auto')}>Otomatis</Chip>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <NumField label="Tebal pelat t" unit="mm" value={tp} onChange={setTp} />
-        </div>
+        {tj !== 'cruciform' && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <NumField label="Tebal pelat t" unit="mm" value={tp} onChange={setTp} />
+          </div>
+        )}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Out label="a (tiap sisi las)" value={nf(piece?.a ?? null)} unit="mm" />
-          <Out label="Lebar 2a" value={nf(piece?.width ?? null)} unit="mm" />
+          <Out label={tj === 'butt' ? 'a (tiap sisi las)' : tj === 'tjoint' ? 'a (lebar pelat dasar)' : 'Flens tiap sisi web'} value={piece ? `≥ ${nf(piece.a)}` : '—'} unit="mm" />
+          <Out label="Lebar total pelat dasar" value={piece ? `≥ ${nf(piece.width)}` : '—'} unit="mm" />
           <Out label="Panjang b minimum" value={piece ? `≥ ${nf(piece.length)}` : '—'} unit="mm" />
-          <Out label="Panjang pakai" value={piece ? `≥ ${nf(piece.usable)}` : '—'} unit="mm" />
+          {piece && piece.stem !== null ? <Out label="Tinggi web" value={`≥ ${nf(piece.stem)}`} unit="mm" /> : <Out label="Panjang pakai" value={piece && piece.usable !== null ? `≥ ${nf(piece.usable)}` : '—'} unit="mm" />}
         </div>
-        <Note>Batas minimum 150 mm (manual) dan 200 mm (otomatis) berlaku untuk a, setengah lebar di tiap sisi las (Fig. 12.1, hlm. 12-9). Ujung sepanjang 50 mm di kedua sisi dibuang, jadi panjang pakai untuk spesimen adalah b dikurangi 100 mm. Untuk test piece yang jauh lebih pendek dari las produksi, las produksi pertama ikut diperiksa visual dan NDT (12.F.4.2.1.2).</Note>
+        {piece && <TestPieceSketch joint={tj} piece={piece} />}
+        <Note>
+          {tj === 'butt' && 'Batas minimum 150 mm (manual) atau 200 mm (otomatis) berlaku untuk a, setengah lebar di tiap sisi las, jadi lebar total 2a (Fig. 12.1). Ujung 50 mm di kedua sisi dibuang, jadi panjang pakai = b − 100 mm.'}
+          {tj === 'tjoint' && 'Lebar pelat dasar a = 3t (min. 150) untuk manual dan otomatis; tidak dikali dua seperti butt. Tinggi web juga a (Fig. 12.7). Dilas satu sisi, satu posisi per test piece. Cukup untuk PA, PB, PD, PF pada pelat ber-shop primer.'}
+          {tj === 'cruciform' && `Ukuran tidak bergantung pada t. ${mode === 'manual' ? 'Manual (Fig. 12.8, posisi PG): web ≥ 100 mm, panjang ≥ 350 mm.' : 'Otomatis (Fig. 12.9): web ≥ 150 mm, panjang ≥ 1000 mm, ujung 50 mm dibuang.'} Root gap fillet maks. 0,5 mm; throat sesuai produksi, maks. 0,5t.`}
+          {' '}Untuk test piece yang jauh lebih pendek dari las produksi, las produksi pertama ikut diperiksa.
+        </Note>
       </Block>
 
       <Block title="Rentang tebal yang disetujui WPS (baja)" formula="Tabel 12.6 (hlm. 12-31)">
         <div className="flex flex-wrap gap-2">
           <Chip selected={joint === 'butt'} onClick={() => setJoint('butt')}>Butt dan T-joint</Chip>
           <Chip selected={joint === 'fillet'} onClick={() => setJoint('fillet')}>Fillet</Chip>
-          {joint === 'butt' && (
-            <>
-              <Chip selected={run === 'multi'} onClick={() => setRun('multi')}>Multi-run</Chip>
-              <Chip selected={run === 'single'} onClick={() => setRun('single')}>Single-run</Chip>
-            </>
-          )}
+          <Chip selected={run === 'multi'} onClick={() => setRun('multi')}>Multi-run</Chip>
+          <Chip selected={run === 'single'} onClick={() => setRun('single')}>Single-run</Chip>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(Object.keys(HHI_LABEL) as HhiKind[]).map((k) => (
+            <Chip key={k} selected={hhi === k} onClick={() => setHhi(k)}>
+              {HHI_LABEL[k]}
+            </Chip>
+          ))}
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <NumField label="Tebal test piece t" unit="mm" value={tr} onChange={setTr} />
@@ -145,9 +167,9 @@ function WpsSeagoing() {
         {trN !== null && thick === null && <p className="mt-2 text-xs text-slate-600">{trN <= 3 ? 'Tabel 12.6 dimulai dari t di atas 3 mm.' : 'Tabel 12.6 tidak memuat single-run untuk t di atas 100 mm.'}</p>}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <NumField label="Throat fillet uji a (single-run)" unit="mm" value={th} onChange={setTh} />
-          <Out label="Throat yang disetujui" value={rng(throatRangeSingle(num(th)))} unit="mm" />
+          <Out label="Throat yang disetujui" value={rng(throatRangeSingle(num(th), hhi))} unit="mm" />
         </div>
-        <Note>Throat 0,75a sampai 1,5a hanya untuk fillet single-run; multi-run tanpa batasan (12.F.9.5.2). Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas. Batas lain berlaku untuk high heat input dan fillet yang dikualifikasi lewat uji butt (catatan Tabel 12.6).</Note>
+        <Note>Throat 0,75a sampai 1,5a hanya untuk fillet single-run; multi-run tanpa batasan (12.F.9.5.2). High heat input (catatan 2 dan 8): butt single-run 0,7t sampai 1,0t atau 1,2t; fillet single-run pelat tanpa notasi 0,7t sampai 1,0t; batas atas throat 1,0a atau 1,2a. Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas. Fillet yang dikualifikasi lewat uji butt: rentang throat dari tebal deposit.</Note>
       </Block>
 
       <Block title="Batas atas heat input yang disetujui" formula="25% di atas heat input uji atau 55 kJ/cm (QT: 38,5), mana lebih kecil · high heat input: 10% (12.F.9.10)">
@@ -275,7 +297,7 @@ function WpsDomestic() {
           <Out label="Deposit maksimal" value={nf(dep)} unit="mm" />
         </div>
         {tN !== null && parent === null && <p className="mt-2 text-xs text-slate-600">Tabel 5.2 memuat t di atas 3 mm sampai 150 mm.</p>}
-        <Note>Baris 3 &lt; t ≤ 12 tertulis "1,5t sampai 2t" di dokumen; di sini dipakai 0,5t (minimal 3 mm) sesuai Rules for Welding Tabel 12.6. Butt dan fillet mengkualifikasi semua ukuran fillet dan semua tebal.</Note>
+        <Note>Baris 3 &lt; t ≤ 12 memakai 0,5t (minimal 3 mm) sampai 2t, sama dengan Rules for Welding Tabel 12.6. Butt dan fillet mengkualifikasi semua ukuran fillet dan semua tebal.</Note>
       </Block>
 
       <Block title="Acuan WPS dan WPQR (Domestik Bab 5)">

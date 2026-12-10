@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clearanceCheck, linerWearCheck, wearDownFinal, dminCheck, rudderCheck, anchorCheck, chainCheck, limitVerdict, hoistingSpeed, rpmRefs } from '../lib/rumus';
+import { clearanceCheck, linerWearCheck, wearDownFinal, dminCheck, rudderCheck, anchorCheck, chainCheck, limitVerdict, hoistingSpeed, rpmRefs, manualSteeringCheck, turningHeelVerdict } from '../lib/rumus';
 import { DMIN0 } from '../lib/classValidity/surveyRules';
 import { seaItems, evalMeasure } from '../lib/newbuildingSeaTrial';
 import { materialTipe } from '../lib/materialRules';
@@ -132,5 +132,20 @@ describe('rumus Bangunan Baru yang dipakai halaman', () => {
     expect(materialTipe({ notasiL20: false, propelled: false, international: true, gt: 1000 })).toBe('C');
     expect(materialTipe({ notasiL20: false, propelled: true, international: true, gt: 500 })).toBe('A');
     expect(materialTipe({ notasiL20: false, propelled: true, international: true, gt: null })).toBeNull();
+  });
+});
+
+describe('sea trial domestik: kemudi manual dan oleng cikar', () => {
+  it('kemudi manual: stock ≤ 120, ≤ 40 putaran, ≤ 28 detik', () => {
+    expect(manualSteeringCheck(100, 38, 27).verdict).toBe('ok');
+    expect(manualSteeringCheck(100, 42, 27).verdict).toBe('luar');
+    expect(manualSteeringCheck(100, 38, 30).verdict).toBe('luar');
+    expect(manualSteeringCheck(130, 30, 20)).toMatchObject({ applies: false, verdict: 'luar' });
+    expect(manualSteeringCheck(100, null, 20).verdict).toBeNull();
+  });
+  it('oleng cikar maks. 12°', () => {
+    expect(turningHeelVerdict(12)).toBe('ok');
+    expect(turningHeelVerdict(12.5)).toBe('luar');
+    expect(turningHeelVerdict(null)).toBeNull();
   });
 });

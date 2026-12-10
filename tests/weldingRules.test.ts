@@ -214,3 +214,56 @@ describe('Tabel acuan las', () => {
     }
   });
 });
+
+describe('Test piece fillet dan cruciform (12.F.4.3.1, Fig. 12.7 sampai 12.9)', () => {
+  it('butt tetap default dan lebarnya 2a', () => {
+    expect(wpsTestPiece(20, 'manual')).toMatchObject({ a: 150, width: 300, stem: null, fromT: true });
+    expect(wpsTestPiece(20, 'manual', 'butt')).toEqual(wpsTestPiece(20, 'manual'));
+  });
+  it('T-joint: lebar a = 3t (min 150) untuk manual dan otomatis, tidak dikali dua', () => {
+    expect(wpsTestPiece(20, 'manual', 'tjoint')).toMatchObject({ a: 150, width: 150, length: 350, stem: 150, usable: null });
+    expect(wpsTestPiece(60, 'manual', 'tjoint')).toMatchObject({ a: 180, width: 180, length: 360 });
+    expect(wpsTestPiece(60, 'auto', 'tjoint')).toMatchObject({ a: 180, width: 180, length: 1000 });
+    expect(wpsTestPiece(null, 'auto', 'tjoint')).toBeNull();
+  });
+  it('cruciform: angka tetap dari gambar, tanpa t', () => {
+    expect(wpsTestPiece(null, 'manual', 'cruciform')).toEqual({ a: 150, width: 300, length: 350, usable: null, stem: 100, fromT: false });
+    expect(wpsTestPiece(null, 'auto', 'cruciform')).toEqual({ a: 150, width: 300, length: 1000, usable: 900, stem: 150, fromT: false });
+  });
+});
+
+describe('Tabel 12.6: high heat input (catatan 2 dan 8)', () => {
+  it('butt single-run pelat tanpa notasi: 0,7t sampai 1,0t', () => {
+    const r = wpsThickness(20, 'single', 'butt', 'noNotation')!;
+    expect(r.lo).toBeCloseTo(14);
+    expect(r.hi).toBeCloseTo(20);
+  });
+  it('butt single-run pelat bernotasi: 0,7t sampai 1,2t', () => {
+    const r = wpsThickness(20, 'single', 'butt', 'notation')!;
+    expect(r.lo).toBeCloseTo(14);
+    expect(r.hi).toBeCloseTo(24);
+  });
+  it('multi-run tidak berubah', () => {
+    expect(wpsThickness(20, 'multi', 'butt', 'noNotation')).toEqual(wpsThickness(20, 'multi', 'butt'));
+  });
+  it('fillet single-run pelat tanpa notasi: 0,7t sampai 1,0t; bernotasi tetap seperti tabel', () => {
+    const r = wpsThickness(10, 'single', 'fillet', 'noNotation')!;
+    expect(r.lo).toBeCloseTo(7);
+    expect(r.hi).toBeCloseTo(10);
+    expect(wpsThickness(10, 'single', 'fillet', 'notation')).toEqual({ lo: 3, hi: 20 });
+  });
+  it('throat single-run: batas atas 1,0a atau 1,2a', () => {
+    expect(throatRangeSingle(6, 'noNotation')).toEqual({ lo: 4.5, hi: 6 });
+    expect(throatRangeSingle(5, 'notation')!.hi).toBeCloseTo(6);
+    expect(throatRangeSingle(6)).toEqual({ lo: 4.5, hi: 9 });
+  });
+});
+
+describe('Domestik Tabel 5.2 baris 3 < t ≤ 12 memakai 0,5t (minimal 3)', () => {
+  it('tidak lagi menyebut 1,5t di acuan', () => {
+    const text = JSON.stringify(WELDING_CRITERIA.domWps);
+    expect(text).not.toContain('1,5t');
+    expect(domesticThickness(10)).toEqual({ lo: 5, hi: 20 });
+    expect(domesticThickness(4)).toEqual({ lo: 3, hi: 8 });
+  });
+});

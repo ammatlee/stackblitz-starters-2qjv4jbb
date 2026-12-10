@@ -66,45 +66,81 @@
    /* ------------------------------------------------------------------ WPS dan WPQR (Sec. 4, Sec. 12.F) */
    
    export type WeldMode = 'manual' | 'auto';
-   /** Ujung test piece yang dibuang di tiap sisi panjang (Fig. 12.1, hlm. 12-9). Panjang pakai = b dikurangi dua kali nilai ini. */
+   /** Jenis test piece uji prosedur: butt (Fig. 12.1), T-joint fillet (Fig. 12.7), double-T atau cruciform (Fig. 12.8 dan 12.9). */
+   export type TestJoint = 'butt' | 'tjoint' | 'cruciform';
+   export const TEST_JOINT_LABEL: Record<TestJoint, string> = { butt: 'Butt', tjoint: 'T-joint (fillet)', cruciform: 'Cruciform (double-T)' };
+   /** Ujung test piece yang dibuang di tiap sisi panjang (Fig. 12.1 dan 12.9). Panjang pakai = b dikurangi dua kali nilai ini. */
    export const DISCARD_MM = 50;
-   
-   /** Dimensi minimum test piece butt (12.F.4.2.1, hlm. 12-9). a = setengah lebar di tiap sisi las (Fig. 12.1); batas minimum 150/200 mm berlaku untuk a dan mengikuti jenis las. */
-   export function wpsTestPiece(t: number | null, mode: WeldMode) {
-     if (t === null || !(t > 0)) return null;
-     if (mode === 'manual') {
-       const a = Math.max(3 * t, 150);
-       const length = Math.max(6 * t, 350);
-       return { a, width: 2 * a, length, usable: length - 2 * DISCARD_MM, lengthIsMin: true };
+   export type TestPiece = {
+     /** Butt: setengah lebar di tiap sisi las. T-joint: lebar pelat dasar dan tinggi web. Cruciform: lebar flens di tiap sisi web. */
+     a: number;
+     /** Lebar total pelat dasar. Butt: 2a. T-joint: a. Cruciform: 2a. */
+     width: number;
+     /** Panjang b minimum. */
+     length: number;
+     /** Panjang pakai setelah ujung dibuang; null bila gambar tidak menyebut ujung yang dibuang. */
+     usable: number | null;
+     /** Tinggi web minimum (T-joint dan cruciform); null untuk butt. */
+     stem: number | null;
+     /** true bila ukuran dihitung dari t; false bila angka tetap dari gambar. */
+     fromT: boolean;
+   };
+   /**
+    * Dimensi minimum test piece uji prosedur (12.F.4.2.1 dan 12.F.4.3.1, hlm. 12-9 dan 12-16).
+    * Butt: lebar 2a, a = 3t min. 150 (manual/semi-otomatis) atau 4t min. 200 (otomatis); panjang 6t min. 350 atau ≥ 1000.
+    * T-joint: lebar a = 3t min. 150 untuk semua jenis las (bukan 2a); panjang 6t min. 350 atau ≥ 1000; tinggi web a (Fig. 12.7).
+    * Cruciform: angka tetap dari gambar. Manual: flens ≥ 150 tiap sisi, web ≥ 100, panjang ≥ 350 (Fig. 12.8).
+    * Otomatis: flens ≥ 150 tiap sisi, web ≥ 150, panjang ≥ 1000, ujung 50 mm dibuang (Fig. 12.9).
+    */
+   export function wpsTestPiece(t: number | null, mode: WeldMode, joint: TestJoint = 'butt'): TestPiece | null {
+     if (joint === 'cruciform') {
+       const length = mode === 'manual' ? 350 : 1000;
+       return { a: 150, width: 300, length, usable: mode === 'auto' ? length - 2 * DISCARD_MM : null, stem: mode === 'manual' ? 100 : 150, fromT: false };
      }
-     const a = Math.max(4 * t, 200);
-     return { a, width: 2 * a, length: 1000, usable: 1000 - 2 * DISCARD_MM, lengthIsMin: true };
+     if (t === null || !(t > 0)) return null;
+     const length = mode === 'manual' ? Math.max(6 * t, 350) : 1000;
+     if (joint === 'tjoint') {
+       const a = Math.max(3 * t, 150);
+       return { a, width: a, length, usable: null, stem: a, fromT: true };
+     }
+     const a = mode === 'manual' ? Math.max(3 * t, 150) : Math.max(4 * t, 200);
+     return { a, width: 2 * a, length, usable: length - 2 * DISCARD_MM, stem: null, fromT: true };
    }
-   
    export type RunKind = 'single' | 'multi';
    export type JointKind = 'butt' | 'fillet';
    
-   /** Rentang tebal yang disetujui WPS untuk baja (Tabel 12.6, hlm. 12-31). Null bila di luar tabel (t ≤ 3, atau single-run t > 100). */
-   export function wpsThickness(t: number | null, run: RunKind, joint: JointKind): Range | null {
+   /** Proses high heat input pada uji prosedur (catatan 2 dan 8 Tabel 12.6). */
+   export type HhiKind = 'none' | 'noNotation' | 'notation';
+   export const HHI_LABEL: Record<HhiKind, string> = { none: 'Bukan high heat input', noNotation: 'HHI, pelat tanpa notasi', notation: 'HHI, pelat bernotasi' };
+   /**
+    * Rentang tebal yang disetujui WPS untuk baja (Tabel 12.6, hlm. 12-31). Null bila di luar tabel (t ≤ 3, atau single-run t > 100).
+    * High heat input (catatan 2): butt single-run menjadi 0,7t sampai 1,0t (pelat tanpa notasi) atau 0,7t sampai 1,2t (bernotasi).
+    * Catatan 8: fillet single-run pada pelat tanpa notasi menjadi 0,7t sampai 1,0t.
+    */
+   export function wpsThickness(t: number | null, run: RunKind, joint: JointKind, hhi: HhiKind = 'none'): Range | null {
      if (t === null || !(t > 3)) return null;
      if (joint === 'fillet') {
+       if (run === 'single' && hhi === 'noNotation') return { lo: 0.7 * t, hi: 1.0 * t };
        if (t < 30) return { lo: 3, hi: 2 * t };
        return { lo: 5, hi: null };
      }
      if (run === 'single') {
+       if (t > 100) return null;
+       if (hhi !== 'none') return { lo: 0.7 * t, hi: (hhi === 'notation' ? 1.2 : 1.0) * t };
        if (t <= 12) return { lo: Math.max(0.5 * t, 3), hi: 1.3 * t };
        if (t <= 40) return { lo: 0.5 * t, hi: 1.1 * t };
-       if (t <= 100) return { lo: 0.7 * t, hi: 1.1 * t };
-       return null;
+       return { lo: 0.7 * t, hi: 1.1 * t };
      }
      if (t <= 12) return { lo: 3, hi: 2 * t };
      if (t <= 100) return { lo: 0.5 * t, hi: 2 * t };
      return { lo: 50, hi: 2 * t };
    }
-   
-   /** Rentang throat fillet single-run untuk baja: 0,75a sampai 1,5a (12.F.9.5.2, hlm. 12-30). Multi-run: tanpa batas. */
-   export const throatRangeSingle = (a: number | null): Range | null => (a !== null && a > 0 ? { lo: 0.75 * a, hi: 1.5 * a } : null);
-   
+   /**
+    * Rentang throat fillet single-run untuk baja: 0,75a sampai 1,5a (12.F.9.5.2, hlm. 12-30). Multi-run: tanpa batas.
+    * High heat input (catatan 8 Tabel 12.6): batas atas 1,0a (pelat tanpa notasi) atau 1,2a (bernotasi).
+    */
+   export const throatRangeSingle = (a: number | null, hhi: HhiKind = 'none'): Range | null =>
+     a !== null && a > 0 ? { lo: 0.75 * a, hi: (hhi === 'noNotation' ? 1.0 : hhi === 'notation' ? 1.2 : 1.5) * a } : null;
    export type HeatCond = 'normal' | 'hs' | 'hsQT';
    export const HEAT_COND_LABEL: Record<HeatCond, string> = {
      normal: 'Baja normal dan kekuatan tinggi (Sec.4.B)',
@@ -190,7 +226,7 @@
    /** Dimensi minimum sampel uji prosedur (Gbr. 5.1 sampai 5.3, hlm. 5-2 dan 5-3). a = tiap sisi las. b tidak ada untuk pipa. */
    export const domesticTestPiece = (kind: DomesticJoint): { a: number; b: number | null } => ({ a: 150, b: kind === 'pipe' ? null : 250 });
    
-   /** Rentang tebal material induk (Tabel 5.2, hlm. 5-5), butt, dari tebal sampel uji t. Baris 3 < t ≤ 12 tertulis "1,5 t sampai 2 t" di dokumen; dipakai 0,5 t (minimal 3 mm) sesuai Tabel 12.6 dan ISO 15614-1. */
+   /** Rentang tebal material induk (Tabel 5.2, hlm. 5-5), butt, dari tebal sampel uji t. Baris 3 < t ≤ 12: 0,5t (minimal 3 mm) sampai 2t, mengikuti Rules for Welding Tabel 12.6. */
    export function domesticThickness(t: number | null): Range | null {
      if (t === null || !(t > 3) || t > 150) return null;
      if (t <= 12) return { lo: Math.max(0.5 * t, 3), hi: 2 * t };
@@ -349,7 +385,7 @@
        },
      ],
      notes: [
-       'Belum dimuat di sini, buka dokumen: uji fillet dan cruciform (12.F.4.3, Tabel 12.4), baja kekuatan sangat tinggi (12.F.5), aluminium (12.F.6), dan Annex D (format WPS dan WPQR).',
+       'Ukuran test piece fillet dan cruciform ada di kalkulator di atas; syarat spesimen dan hasil uji fillet (12.F.4.3, Tabel 12.4) belum dimuat. Belum dimuat juga: baja kekuatan sangat tinggi (12.F.5), aluminium (12.F.6), dan Annex D (format WPS dan WPQR).',
        'Persyaratan impact Tabel 12.2 berlaku untuk test piece dengan las tegak lurus arah rol pelat.',
      ],
    };
@@ -435,7 +471,6 @@
        },
      ],
      notes: [
-       'Baris 3 < t ≤ 12 tertulis "1,5t sampai 2t" di dokumen. Di sini dipakai 0,5t (minimal 3 mm) sesuai Rules for Welding Tabel 12.6 dan ISO 15614-1.',
        'Tabel 5.1 tidak memuat uji impact (Charpy) dan tidak memuat batas heat input. Bila material atau notasi mensyaratkannya, cek ke BKI.',
        'Satu s = tebal deposit las untuk masing-masing proses.',
      ],

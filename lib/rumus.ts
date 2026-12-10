@@ -68,3 +68,17 @@ export const hoistingSpeed = (seconds: number | null): number | null => (seconds
 
 /** Rpm acuan uji endurance dan astern dari rpm nominal n0 (Guidance BKI 2019 dan BKI Vol.III Sec.2 E.6.4.3). */
 export const rpmRefs = (n0: number | null) => (n0 !== null && n0 > 0 ? { overspeed: 1.032 * n0, astern: 0.7 * n0 } : null);
+
+/* ------------------------------------------------------------------ Sea trial kapal domestik (Pt.8 Vol.I) */
+/** Kemudi hidrolik manual sebagai kemudi bantu (Bab 3 F.1.2): stock ≤ 120 mm, 35° satu sisi ke 30° sisi lain maks. 40 putaran dan 28 detik. */
+export const MANUAL_STEERING = { maxStockMm: 120, maxTurns: 40, maxSeconds: 28 } as const;
+export function manualSteeringCheck(stockMm: number | null, turns: number | null, seconds: number | null) {
+  const applies = stockMm === null ? null : stockMm > 0 && stockMm <= MANUAL_STEERING.maxStockMm;
+  const turnsOk = turns === null ? null : turns <= MANUAL_STEERING.maxTurns;
+  const timeOk = seconds === null ? null : seconds <= MANUAL_STEERING.maxSeconds;
+  const verdict: 'ok' | 'luar' | null = applies === false ? 'luar' : turnsOk === null || timeOk === null ? null : turnsOk && timeOk ? 'ok' : 'luar';
+  return { applies, turnsOk, timeOk, verdict };
+}
+/** Sudut oleng saat cikar kapal penumpang L ≤ 24 m (Bab 2 K.4.2): maks. 12°. */
+export const TURNING_HEEL_MAX = 12;
+export const turningHeelVerdict = (deg: number | null): 'ok' | 'luar' | null => limitVerdict(deg, '<=', TURNING_HEEL_MAX);
