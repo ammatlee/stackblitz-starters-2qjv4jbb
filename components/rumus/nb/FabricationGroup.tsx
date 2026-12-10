@@ -56,24 +56,20 @@ function RefBlock({ k, title }: { k: string; title: string }) {
 
 type Sub = 'dimensional' | 'fitup' | 'visual' | 'keel' | 'levelling' | 'leak' | 'struct';
 const SUBS: { key: Sub; label: string }[] = [
-  { key: 'dimensional', label: 'Dimensional' },
   { key: 'fitup', label: 'Fit-up' },
   { key: 'visual', label: 'Visual weld' },
-  { key: 'keel', label: 'Keel deflection' },
-  { key: 'levelling', label: 'Levelling' },
   { key: 'leak', label: 'Leak test' },
   { key: 'struct', label: 'Structural test' },
+  { key: 'keel', label: 'Keel deflection' },
+  { key: 'levelling', label: 'Levelling' },
+  { key: 'dimensional', label: 'Dimensional' },
 ];
 
 export default function FabricationGroup() {
-  const [sub, setSub] = useState<Sub>('dimensional');
+  const [sub, setSub] = useState<Sub>('fitup');
   return (
     <div className="space-y-3">
       <SubChips items={SUBS} value={sub} onChange={setSub} />
-      <Panel show={sub === 'dimensional'}>
-        <DimensionalPanel />
-        <RefBlock k="fabrication.dimensional" title="Dimensional (Rec. 47)" />
-      </Panel>
       <Panel show={sub === 'fitup'}>
         <FitUpPanel />
         <RefBlock k="fabrication.fitup" title="Fit-up (Rec. 47)" />
@@ -83,6 +79,13 @@ export default function FabricationGroup() {
         <DeformationPanel />
         <RefBlock k="fabrication.visual" title="Visual weld, deformasi, fairness (Rec. 47)" />
       </Panel>
+      <Panel show={sub === 'leak'}>
+        <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />
+      </Panel>
+      <Panel show={sub === 'struct'}>
+        <StructPanel />
+        <RefBlock k="fabrication.structtest" title="Acuan uji struktural (S14)" />
+      </Panel>
       <Panel show={sub === 'keel'}>
         <KeelPanel />
         <RefBlock k="fabrication.keeldeflection" title="Keel deflection (Rec. 47)" />
@@ -91,12 +94,9 @@ export default function FabricationGroup() {
         <LevellingPanel />
         <RefBlock k="fabrication.levelling" title="Levelling (Rec. 47)" />
       </Panel>
-      <Panel show={sub === 'leak'}>
-        <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />
-      </Panel>
-      <Panel show={sub === 'struct'}>
-        <StructPanel />
-        <RefBlock k="fabrication.structtest" title="Acuan uji struktural (S14)" />
+      <Panel show={sub === 'dimensional'}>
+        <DimensionalPanel />
+        <RefBlock k="fabrication.dimensional" title="Dimensional (Rec. 47)" />
       </Panel>
     </div>
   );

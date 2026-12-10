@@ -18,7 +18,7 @@ describe('Tahapan bangunan baru', () => {
 
   it('Fabrication memuat Dimensional, Keel deflection, dan Levelling dalam urutan kerja', () => {
     const s = STAGES.find((x) => x.key === 'fabrication')!;
-    expect(s.items.map((i) => i.key)).toEqual(['dimensional', 'fitup', 'visual', 'keeldeflection', 'levelling', 'leaktest', 'structtest']);
+    expect(s.items.map((i) => i.key)).toEqual(['fitup', 'visual', 'leaktest', 'structtest', 'keeldeflection', 'levelling', 'dimensional']);
   });
 
   it('sea trial hanya berlaku untuk kapal dengan penggerak', () => {
