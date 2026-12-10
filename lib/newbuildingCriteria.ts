@@ -7,6 +7,7 @@
     s14: 'IACS UR S14 Rev.7 (Dec 2022), berlaku untuk kontrak mulai 1 Jan 2024',
     rec47: 'IACS Rec. 47 Rev.10 Corr.1 (Oct 2025)',
     bkiSeaTrial: 'BKI Guidance for Sea Trials of Motor Vessels, Pt.1 Vol.B (edisi 2019)',
+    bkiInclining: 'BKI R-31 Recommended procedure for inclining test (Inclining test unified procedure)',
     bkiWelding: 'BKI Rules for Welding, Pt.1 Seagoing Ships Vol.VI (edisi Juli 2026), Sec. 3, 4, dan 12',
     bkiDomestic: 'BKI Peraturan Kapal Domestik, Pt.8 Vol.I (edisi Konsolidasi 2022), Bab 5 Material dan Pengelasan',
   } as const;
@@ -15,6 +16,8 @@
   export const CRITERIA_DISCLAIMER_WELDING = 'Acuan Rules BKI (Welding atau Kapal Domestik). Keputusan akhir mengikuti persetujuan BKI untuk welding shop, WPS, dan welder yang bersangkutan, serta ITP yang disetujui.';
   export const CRITERIA_DISCLAIMER_SEATRIAL = 'Acuan Guidance BKI 2019. Keputusan akhir mengikuti Rules BKI, sea trial program yang disetujui, dan persyaratan Flag.';
   
+  export const CRITERIA_DISCLAIMER_INCLINING = 'Acuan BKI R-31 (rekomendasi). Prosedur alternatif yang setara boleh diterima BKI; keputusan akhir mengikuti BKI dan persyaratan Flag.';
+
   export type CriteriaRow = {
     param: string;
     /** Nilai tunggal (S14 tidak membedakan Standard dan Limit). */

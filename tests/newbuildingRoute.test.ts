@@ -15,7 +15,7 @@ describe('Alamat Bangunan Baru', () => {
   });
 
   it('setiap layar dibaca dan ditulis kembali dengan sama', () => {
-    for (const view of ['stage', 'material', 'drawing', 'tank', 'finding', 'docs', 'seatrial'] as const) {
+    for (const view of ['stage', 'material', 'drawing', 'tank', 'finding', 'docs', 'seatrial', 'inclining'] as const) {
       const r = { projectId: 'p-1', view };
       expect(parseRoute(routeSearch(r))).toEqual(r);
     }

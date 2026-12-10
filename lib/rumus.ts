@@ -82,3 +82,100 @@ export function manualSteeringCheck(stockMm: number | null, turns: number | null
 /** Sudut oleng saat cikar kapal penumpang L ≤ 24 m (Bab 2 K.4.2): maks. 12°. */
 export const TURNING_HEEL_MAX = 12;
 export const turningHeelVerdict = (deg: number | null): 'ok' | 'luar' | null => limitVerdict(deg, '<=', TURNING_HEEL_MAX);
+
+/* ------------------------------------------------------------------ Inclining test (BKI R-31) */
+/** Batas angka dari BKI R-31 Recommended procedure for inclining test. */
+export const INCLINING = {
+  minHeelDeg: 1, // 2.5.3
+  maxHeelDeg: 4, // 2.5.3
+  minDeflectCm: 15, // 2.6.1
+  minGM: 0.2, // 2.7.3
+  maxMissingPct: 2, // 2.2.1
+  maxSurplusPct: 4, // 2.2.1
+  maxInitialListDeg: 0.5, // 2.7.1
+  minWeights: 4, // 2.5.4
+  minDevices: 2, // 2.6.1
+} as const;
+
+const pos = (v: number | null): v is number => v !== null && Number.isFinite(v) && v > 0;
+
+export type InclineIn = {
+  /** Panjang pendulum dari titik gantung ke batten (m). */
+  pendulumM: number | null;
+  /** Defleksi pendulum akibat satu pemindahan beban (cm). */
+  deflectCm: number | null;
+  /** Berat yang dipindah (t) dan jarak pindah melintang (m). */
+  weightT: number | null;
+  shiftM: number | null;
+  /** Displacement saat uji (t), dari pembacaan sarat dan hydrostatic curves. */
+  dispT: number | null;
+  /** Koreksi free surface: kehilangan GM akibat cairan bebas (m), nilai positif. Kosong = 0. */
+  fscM?: number | null;
+  /** KM dari hydrostatic curves pada sarat uji (m), opsional. */
+  km?: number | null;
+};
+
+/** GM dari satu pemindahan beban: tan θ = defleksi / panjang pendulum; GM = w·d / (Δ·tan θ). null bila isian belum lengkap. */
+export function inclineGM(i: InclineIn) {
+  if (!pos(i.pendulumM) || !pos(i.deflectCm) || !pos(i.weightT) || !pos(i.shiftM) || !pos(i.dispT)) return null;
+  const tan = i.deflectCm / 100 / i.pendulumM;
+  const heelDeg = (Math.atan(tan) * 180) / Math.PI;
+  const moment = i.weightT * i.shiftM;
+  const gmFluid = moment / (i.dispT * tan);
+  const fsc = i.fscM != null && Number.isFinite(i.fscM) ? i.fscM : 0;
+  const gmSolid = gmFluid + fsc;
+  const kg = i.km != null && Number.isFinite(i.km) ? i.km - gmSolid : null;
+  return {
+    tan,
+    heelDeg,
+    moment,
+    gmFluid,
+    gmSolid,
+    kg,
+    heel: heelDeg > INCLINING.maxHeelDeg ? ('luar' as const) : heelDeg < INCLINING.minHeelDeg ? ('luar' as const) : ('ok' as const),
+    deflect: limitVerdict(i.deflectCm, '>=', INCLINING.minDeflectCm),
+    gm: limitVerdict(gmSolid, '>=', INCLINING.minGM),
+  };
+}
+
+export type LightRow = { w: number | null; kg: number | null; lcg: number | null; kind: 'remove' | 'add' };
+
+/**
+ * Dari kondisi uji ke lightship: bobot di kapal yang bukan lightship dikeluarkan (remove), bobot lightship yang belum
+ * terpasang ditambahkan (add). Δls = Δ − Σremove + Σadd; KG dan LCG dari keseimbangan momen. Baris yang belum lengkap dilewati.
+ * Bobot kurang = Σadd, bobot lebih = Σremove (ballast cair jangan dimasukkan ke bobot lebih untuk batas 4%).
+ */
+export function lightshipCalc(test: { dispT: number | null; kg: number | null; lcg: number | null }, rows: LightRow[]) {
+  if (!pos(test.dispT) || test.kg === null || test.lcg === null) return null;
+  let disp = test.dispT;
+  let mKg = test.dispT * test.kg;
+  let mLcg = test.dispT * test.lcg;
+  let removeT = 0;
+  let addT = 0;
+  let used = 0;
+  for (const r of rows) {
+    if (!pos(r.w) || r.kg === null || r.lcg === null) continue;
+    const s = r.kind === 'remove' ? -1 : 1;
+    disp += s * r.w;
+    mKg += s * r.w * r.kg;
+    mLcg += s * r.w * r.lcg;
+    if (r.kind === 'remove') removeT += r.w;
+    else addT += r.w;
+    used++;
+  }
+  if (!(disp > 0)) return null;
+  const missingPct = (addT / disp) * 100;
+  const surplusPct = (removeT / disp) * 100;
+  return {
+    used,
+    dispLs: disp,
+    kgLs: mKg / disp,
+    lcgLs: mLcg / disp,
+    removeT,
+    addT,
+    missingPct,
+    surplusPct,
+    missing: limitVerdict(missingPct, '<=', INCLINING.maxMissingPct),
+    surplus: limitVerdict(surplusPct, '<=', INCLINING.maxSurplusPct),
+  };
+}

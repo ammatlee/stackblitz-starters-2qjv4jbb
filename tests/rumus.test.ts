@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clearanceCheck, linerWearCheck, wearDownFinal, dminCheck, rudderCheck, anchorCheck, chainCheck, limitVerdict, hoistingSpeed, rpmRefs, manualSteeringCheck, turningHeelVerdict } from '../lib/rumus';
+import { clearanceCheck, linerWearCheck, wearDownFinal, dminCheck, rudderCheck, anchorCheck, chainCheck, limitVerdict, hoistingSpeed, rpmRefs, manualSteeringCheck, turningHeelVerdict, inclineGM, lightshipCalc } from '../lib/rumus';
 import { DMIN0 } from '../lib/classValidity/surveyRules';
 import { seaItems, evalMeasure } from '../lib/newbuildingSeaTrial';
 import { materialTipe } from '../lib/materialRules';
@@ -147,5 +147,51 @@ describe('sea trial domestik: kemudi manual dan oleng cikar', () => {
     expect(turningHeelVerdict(12)).toBe('ok');
     expect(turningHeelVerdict(12.5)).toBe('luar');
     expect(turningHeelVerdict(null)).toBeNull();
+  });
+});
+
+describe('inclining test (BKI R-31)', () => {
+  it('GM: Δ=1000 t, w=2 t, d=10 m, pendulum 5 m, defleksi 20 cm → tan=0,04; GM=0,5 m', () => {
+    const r = inclineGM({ pendulumM: 5, deflectCm: 20, weightT: 2, shiftM: 10, dispT: 1000 })!;
+    expect(r.tan).toBeCloseTo(0.04, 9);
+    expect(r.gmFluid).toBeCloseTo(0.5, 9);
+    expect(r.heelDeg).toBeCloseTo(2.291, 2);
+    expect(r.gm).toBe('ok');
+    expect(r.deflect).toBe('ok');
+    expect(r.heel).toBe('ok');
+  });
+  it('koreksi free surface menaikkan GM; KG = KM − GM padat', () => {
+    const r = inclineGM({ pendulumM: 5, deflectCm: 20, weightT: 2, shiftM: 10, dispT: 1000, fscM: 0.1, km: 6 })!;
+    expect(r.gmSolid).toBeCloseTo(0.6, 9);
+    expect(r.kg).toBeCloseTo(5.4, 9);
+  });
+  it('di luar batas: GM < 0,20, defleksi < 15 cm, heel di luar 1° sampai 4°; isian kurang → null', () => {
+    const r = inclineGM({ pendulumM: 5, deflectCm: 10, weightT: 0.5, shiftM: 10, dispT: 1000 })!;
+    expect(r.gm).toBe('luar');
+    expect(r.deflect).toBe('luar');
+    expect(inclineGM({ pendulumM: 5, deflectCm: 50, weightT: 2, shiftM: 10, dispT: 1000 })!.heel).toBe('luar'); // ±5,7°
+    expect(inclineGM({ pendulumM: null, deflectCm: 20, weightT: 2, shiftM: 10, dispT: 1000 })).toBeNull();
+  });
+  it('lightship: keluarkan 10 t di KG 8 dan tambah 5 t di KG 4 dari Δ=1000, KG=6', () => {
+    const r = lightshipCalc({ dispT: 1000, kg: 6, lcg: 50 }, [
+      { w: 10, kg: 8, lcg: 40, kind: 'remove' },
+      { w: 5, kg: 4, lcg: 60, kind: 'add' },
+      { w: null, kg: 1, lcg: 1, kind: 'add' }, // belum lengkap: dilewati
+    ])!;
+    expect(r.used).toBe(2);
+    expect(r.dispLs).toBeCloseTo(995, 9);
+    expect(r.kgLs).toBeCloseTo((6000 - 80 + 20) / 995, 9);
+    expect(r.lcgLs).toBeCloseTo((50000 - 400 + 300) / 995, 9);
+    expect(r.missing).toBe('ok');
+    expect(r.surplus).toBe('ok');
+  });
+  it('bobot kurang > 2% dan lebih > 4% ditandai', () => {
+    const r = lightshipCalc({ dispT: 1000, kg: 6, lcg: 0 }, [
+      { w: 50, kg: 5, lcg: 0, kind: 'remove' },
+      { w: 30, kg: 5, lcg: 0, kind: 'add' },
+    ])!;
+    expect(r.surplus).toBe('luar');
+    expect(r.missing).toBe('luar');
+    expect(lightshipCalc({ dispT: null, kg: 1, lcg: 1 }, [])).toBeNull();
   });
 });

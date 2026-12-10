@@ -30,6 +30,7 @@ const EXTRA: { table: string; order: string[] }[] = [
   { table: 'nb_material_status', order: ['project_id', 'item_key'] },
   { table: 'nb_doc_status', order: ['project_id', 'item_key'] },
   { table: 'nb_seatrial_status', order: ['project_id', 'item_key'] },
+  { table: 'nb_inclining_status', order: ['project_id', 'item_key'] },
   { table: 'nb_tank_tests', order: ['id'] },
   { table: 'nb_findings', order: ['id'] },
   { table: 'nb_finding_photos', order: ['id'] },

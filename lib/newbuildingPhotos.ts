@@ -92,7 +92,7 @@
    export const FINDING_STORE: PhotoStore = { table: 'nb_finding_photos', keyCol: 'finding_id', phases: PHOTO_PHASES, title: 'Foto dokumentasi', removeHint: 'Foto dihapus dari temuan dan dari penyimpanan.' };
    export const EVIDENCE_STORE: PhotoStore = { table: 'nb_evidence_photos', keyCol: 'ref', phases: EVIDENCE_PHASES, title: 'Foto bukti', removeHint: 'Foto dihapus dari catatan uji dan dari penyimpanan.' };
 
-   export type EvidenceKind = 'seatrial' | 'tank-leak' | 'tank-struct';
+   export type EvidenceKind = 'seatrial' | 'inclining' | 'tank-leak' | 'tank-struct';
 
    /** Rujukan induk foto bukti: "seatrial:anchor", "tank-leak:<id tangki>". Dipakai sebagai nilai kolom ref. */
    export const evidenceRef = (kind: EvidenceKind, key: string): string => `${kind}:${key}`;

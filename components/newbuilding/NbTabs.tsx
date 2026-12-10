@@ -9,6 +9,7 @@ export const NB_TABS: { view: NbView; label: string }[] = [
   { view: 'finding', label: 'Temuan' },
   { view: 'tank', label: 'Uji tangki' },
   { view: 'seatrial', label: 'Sea trial' },
+  { view: 'inclining', label: 'Inclining' },
   { view: 'docs', label: 'Dokumen' },
   { view: 'material', label: 'Material' },
 ];

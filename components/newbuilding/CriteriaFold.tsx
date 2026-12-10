@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Chip } from '../Controls';
-import { CRITERIA_DISCLAIMER, CRITERIA_DISCLAIMER_SEATRIAL, CRITERIA_DISCLAIMER_WELDING, CRITERIA_SOURCES, PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead } from '../../lib/newbuildingCriteria';
+import { CRITERIA_DISCLAIMER, CRITERIA_DISCLAIMER_INCLINING, CRITERIA_DISCLAIMER_SEATRIAL, CRITERIA_DISCLAIMER_WELDING, CRITERIA_SOURCES, PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead } from '../../lib/newbuildingCriteria';
 import type { CriteriaGroup, CriteriaSet, Regime } from '../../lib/newbuildingCriteria';
 import { INPUT } from './fields';
 
@@ -117,13 +117,13 @@ export default function CriteriaFold({ set, regimeHint = null, bare = false }: {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : set.source === 'bkiWelding' || set.source === 'bkiDomestic' ? CRITERIA_DISCLAIMER_WELDING : CRITERIA_DISCLAIMER}</p>
+        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : set.source === 'bkiInclining' ? CRITERIA_DISCLAIMER_INCLINING : set.source === 'bkiWelding' || set.source === 'bkiDomestic' ? CRITERIA_DISCLAIMER_WELDING : CRITERIA_DISCLAIMER}</p>
     </div>
   );
   if (bare) return <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50">{body}</div>;
   return (
     <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50">
-      <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-teal-700">{set.source === 'bkiSeaTrial' ? 'Isi uji dan kriteria (acuan)' : 'Kriteria penerimaan (acuan)'}</summary>
+      <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-teal-700">{set.source === 'bkiSeaTrial' || set.source === 'bkiInclining' ? 'Isi uji dan kriteria (acuan)' : 'Kriteria penerimaan (acuan)'}</summary>
       {body}
     </details>
   );
