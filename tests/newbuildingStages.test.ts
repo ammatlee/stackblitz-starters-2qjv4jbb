@@ -16,6 +16,11 @@ describe('Tahapan bangunan baru', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('Fabrication memuat Dimensional, Keel deflection, dan Levelling dalam urutan kerja', () => {
+    const s = STAGES.find((x) => x.key === 'fabrication')!;
+    expect(s.items.map((i) => i.key)).toEqual(['dimensional', 'fitup', 'visual', 'keeldeflection', 'levelling', 'leaktest', 'structtest']);
+  });
+
   it('sea trial hanya berlaku untuk kapal dengan penggerak', () => {
     const d = STAGES.find((s) => s.key === 'commissioning')!;
     expect(applicableItems(d, tug).some((i) => i.key === 'seatrial')).toBe(true);
@@ -27,7 +32,7 @@ describe('Tahapan bangunan baru', () => {
   it('progress: N/A tidak dihitung ke total, pintasan material tidak dihitung', () => {
     const s = STAGES.find((x) => x.key === 'fabrication')!;
     const rows = new Map([row('fabrication.fitup', 'selesai'), row('fabrication.visual', 'tidak_ada')]);
-    expect(stageProgress(s, tug, rows)).toEqual({ total: 3, selesai: 1, tidakAda: 1, pct: 33 });
+    expect(stageProgress(s, tug, rows)).toEqual({ total: 6, selesai: 1, tidakAda: 1, pct: 17 });
     const c = STAGES.find((x) => x.key === 'commencement')!;
     expect(stageProgress(c, tug, new Map()).total).toBe(5);
   });

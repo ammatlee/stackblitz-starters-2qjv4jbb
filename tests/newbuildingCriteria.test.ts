@@ -23,7 +23,15 @@ describe('Kriteria penerimaan Fabrication', () => {
 
   it('item tanpa kriteria mengembalikan null', () => {
     expect(criteriaFor('fabrication.tidakada')).toBeNull();
-    for (const k of ['fitup', 'visual', 'leaktest', 'structtest']) expect(criteriaFor(`fabrication.${k}`)).not.toBeNull();
+    for (const k of ['dimensional', 'fitup', 'visual', 'keeldeflection', 'levelling', 'leaktest', 'structtest']) expect(criteriaFor(`fabrication.${k}`)).not.toBeNull();
+  });
+
+  it('acuan keel deflection, dimensional, dan levelling menunjuk ke tabel Rec. 47 yang diminta', () => {
+    const refs = (k: string) => CRITERIA[k].groups.flatMap((g) => g.rows.map((r) => r.ref)).join(' ');
+    expect(refs('fabrication.keeldeflection')).toMatch(/Tabel 6\.8/);
+    expect(refs('fabrication.dimensional')).toMatch(/Tabel 6\.9/);
+    expect(refs('fabrication.levelling')).toMatch(/Tabel 6\.6/);
+    for (const k of ['dimensional', 'keeldeflection', 'levelling']) expect(CRITERIA[`fabrication.${k}`].source).toBe('rec47');
   });
 
   it('tinggi uji Part C: 0,3D + 0,76 dibatasi 2,4 m', () => {

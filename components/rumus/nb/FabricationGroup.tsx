@@ -9,6 +9,7 @@ import type { Regime } from '../../../lib/newbuildingCriteria';
 import { Block, NumField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import WeldImperfections from './WeldImperfections';
+import { DeformationPanel, DimensionalPanel, FitUpPanel, KeelPanel, LevellingPanel } from './FabricationCalcs';
 
 /* ------------------------------------------------------------------ Tinggi uji struktural (S14) */
 function StructPanel() {
@@ -53,25 +54,42 @@ function RefBlock({ k, title }: { k: string; title: string }) {
   );
 }
 
-type Sub = 'fitup' | 'visual' | 'leak' | 'struct';
+type Sub = 'dimensional' | 'fitup' | 'visual' | 'keel' | 'levelling' | 'leak' | 'struct';
 const SUBS: { key: Sub; label: string }[] = [
+  { key: 'dimensional', label: 'Dimensional' },
   { key: 'fitup', label: 'Fit-up' },
   { key: 'visual', label: 'Visual weld' },
+  { key: 'keel', label: 'Keel deflection' },
+  { key: 'levelling', label: 'Levelling' },
   { key: 'leak', label: 'Leak test' },
   { key: 'struct', label: 'Structural test' },
 ];
 
 export default function FabricationGroup() {
-  const [sub, setSub] = useState<Sub>('fitup');
+  const [sub, setSub] = useState<Sub>('dimensional');
   return (
     <div className="space-y-3">
       <SubChips items={SUBS} value={sub} onChange={setSub} />
+      <Panel show={sub === 'dimensional'}>
+        <DimensionalPanel />
+        <RefBlock k="fabrication.dimensional" title="Dimensional (Rec. 47)" />
+      </Panel>
       <Panel show={sub === 'fitup'}>
+        <FitUpPanel />
         <RefBlock k="fabrication.fitup" title="Fit-up (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'visual'}>
         <WeldImperfections />
-        <RefBlock k="fabrication.visual" title="Visual weld (Rec. 47)" />
+        <DeformationPanel />
+        <RefBlock k="fabrication.visual" title="Visual weld, deformasi, fairness (Rec. 47)" />
+      </Panel>
+      <Panel show={sub === 'keel'}>
+        <KeelPanel />
+        <RefBlock k="fabrication.keeldeflection" title="Keel deflection (Rec. 47)" />
+      </Panel>
+      <Panel show={sub === 'levelling'}>
+        <LevellingPanel />
+        <RefBlock k="fabrication.levelling" title="Levelling (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'leak'}>
         <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />

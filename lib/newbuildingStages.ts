@@ -99,8 +99,11 @@ export const STAGES: Stage[] = [
     title: 'Fabrication',
     group: SURVEY,
     items: [
-      { key: 'fitup', label: 'Fit up' },
-      { key: 'visual', label: 'Pemeriksaan visual' },
+      { key: 'dimensional', label: 'Dimensional', hint: 'Dimensi utama kapal dan dimensi block (IACS Rec. 47 Tabel 6.9 dan 6.6). Hitung di Rumus, tab Fabrication.' },
+      { key: 'fitup', label: 'Fit up', hint: 'Alignment, gap persiapan tepi, dan jarak antar las (IACS Rec. 47 Tabel 7.1 sampai 8.7).' },
+      { key: 'visual', label: 'Pemeriksaan visual', hint: 'Profil las, deformasi komponen, dan fairness pelat (IACS Rec. 47 Tabel 8.5, 6.10, 6.11).' },
+      { key: 'keeldeflection', label: 'Keel deflection', hint: 'Deformasi seluruh panjang terhadap garis keel sighting (IACS Rec. 47 Tabel 6.8).' },
+      { key: 'levelling', label: 'Levelling', hint: 'Twist cubic assembly (IACS Rec. 47 Tabel 6.6).' },
       { key: 'leaktest', label: 'Leak test' },
       { key: 'structtest', label: 'Structural test' },
     ],

@@ -31,8 +31,11 @@
    
    /** Item Tahapan yang bisa dikaitkan dengan temuan (semuanya di tahap Fabrication). */
    export const FINDING_ITEMS: { key: string; label: string }[] = [
+     { key: 'fabrication.dimensional', label: 'Dimensional' },
      { key: 'fabrication.fitup', label: 'Fit up' },
      { key: 'fabrication.visual', label: 'Pemeriksaan visual' },
+     { key: 'fabrication.keeldeflection', label: 'Keel deflection' },
+     { key: 'fabrication.levelling', label: 'Levelling' },
      { key: 'fabrication.leaktest', label: 'Leak test' },
      { key: 'fabrication.structtest', label: 'Structural test' },
    ];
