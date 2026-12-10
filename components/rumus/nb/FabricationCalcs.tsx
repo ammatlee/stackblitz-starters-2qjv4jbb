@@ -216,7 +216,7 @@ export function KeelPanel() {
           <Result signed check={r.check} label="Simpangan terbesar" />
         </div>
         <Note>
-          Tabel 6.8 menulis "per 100 m" tanpa Limit. Kalkulator menskalakan ± 50 mm lurus terhadap panjang (60 m menjadi ± 30 mm). Bila ITP atau Kelas memakai tafsiran lain, ikuti ITP atau Kelas. Nilai di luar Standard diputuskan Kelas.
+          Tabel 6.8 menulis &quot;per 100 m&quot; tanpa Limit. Kalkulator menskalakan ± 50 mm lurus terhadap panjang (60 m menjadi ± 30 mm). Bila ITP atau Kelas memakai tafsiran lain, ikuti ITP atau Kelas. Nilai di luar Standard diputuskan Kelas.
         </Note>
       </Block>
 
