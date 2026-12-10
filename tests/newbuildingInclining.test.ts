@@ -70,7 +70,7 @@ describe('Item Inclining di Tahapan 3D', () => {
     const st = STAGES.find((s) => s.key === 'commissioning')!;
     expect(st.items.some((i) => stageItemKey(st, i) === INCLINING_STAGE_ITEM)).toBe(true);
   });
-  it('tidak menambah tab baru di bar pelacak (dibuka dari Tahapan)', () => {
-    expect(NB_TABS.some((t) => t.view === 'inclining')).toBe(false);
+  it('punya tab di bar pelacak (satu tab untuk setiap layar proyek)', () => {
+    expect(NB_TABS.some((t) => t.view === 'inclining')).toBe(true);
   });
 });
