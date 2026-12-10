@@ -285,6 +285,21 @@
      return QUALIFIED_COLS[kind].filter((_, i) => row[i] === '1');
    }
 
+   /* ------------------------------------------------------------------ Rentang posisi WPS baja (12.F.9.6) */
+   export const WPS_TEST_POSITIONS: PlatePos[] = ['PA', 'PB', 'PC', 'PD', 'PE', 'PF', 'PG'];
+   /**
+    * Posisi yang disetujui WPS baja dari posisi uji PQR (12.F.9.6, hlm. 12-30).
+    * Satu posisi hanya untuk posisi itu. PC juga mencakup PA bila heat input sesuai 9.10.
+    * PF (heat input tertinggi) + PC (terendah) mencakup semua posisi kecuali PG. PG harus diuji tersendiri.
+    */
+   export function wpsPositionRange(tested: PlatePos[]): { covered: PlatePos[]; allButPG: boolean } {
+     const set = new Set<PlatePos>(tested);
+     const allButPG = set.has('PF') && set.has('PC');
+     if (allButPG) (['PA', 'PB', 'PC', 'PD', 'PE', 'PF'] as PlatePos[]).forEach((p) => set.add(p));
+     if (set.has('PC')) set.add('PA');
+     return { covered: WPS_TEST_POSITIONS.filter((p) => set.has(p)), allButPG };
+   }
+
    /* ------------------------------------------------------------------ Uji tarik cruciform (12.F.4.3.3.7, Tabel 12.4) */
    export type CruciformGrade = 'normal' | 'hs36' | 'hs40';
    export const CRUCIFORM_GRADE_LABEL: Record<CruciformGrade, string> = { normal: 'A sampai E', hs36: 'A32 sampai F36', hs40: 'A40 sampai F40' };
@@ -432,7 +447,7 @@
          columns: 'value',
          rows: [
            { param: 'Tebal', value: 'Gunakan kalkulator di atas. Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas.', ref: 'Welding Sec. 12 F.9.5, Tabel 12.6 dan 12.7, hlm. 12-30 sampai 12-32' },
-           { param: 'Posisi', value: 'Uji di satu posisi hanya berlaku untuk posisi itu. Untuk rentang posisi, las di posisi heat input tertinggi (umumnya PF) dan terendah (umumnya PC); PG diuji sendiri. Uji PC dapat mencakup PA dan PC bila heat input sesuai. Aluminium: satu posisi mencakup semua.', ref: 'Welding Sec. 12 F.9.6, hlm. 12-30' },
+           { param: 'Posisi', value: 'Uji di satu posisi hanya berlaku untuk posisi itu. Untuk rentang posisi, las di posisi heat input tertinggi (umumnya PF/3G naik) dan terendah (umumnya PC/2G): kombinasi 2G + 3G naik mencakup semua posisi kecuali vertikal turun (PG). PG diuji sendiri. Uji PC dapat mencakup PA dan PC bila heat input sesuai. Bila WPQR tidak mendukung rentang posisi WPS, perlu test piece tambahan (F.10.3.5). Aluminium: satu posisi mencakup semua.', ref: 'Welding Sec. 12 F.9.6 dan F.10.3.5, hlm. 12-30' },
            { param: 'Proses', value: 'Hanya untuk proses yang diuji. Multi-run ke single-run tidak boleh. Proses tunggal dari WPS multi-proses tidak boleh dipakai di produksi. Las mekanis dan otomatis diuji terpisah dari semi-otomatis. Gas pelindung terbatas pada komposisi nominal yang diuji.', ref: 'Welding Sec. 12 F.9.7, hlm. 12-32' },
            { param: 'Consumable', value: 'Heat input sampai 50 kJ/cm: boleh ganti merk ke consumable BKI dengan grade mark sama dan hidrogen sama atau lebih rendah. Baja 890 dan 960 N/mm² serta high heat input: merk tidak boleh diganti.', ref: 'Welding Sec. 12 F.9.8, hlm. 12-32' },
            { param: 'Jenis arus', value: 'Ganti jenis arus (AC, DC, pulsa) atau polaritas perlu kualifikasi baru. Proses 111 (SMAW): AC mencakup DC bila tanpa uji impact.', ref: 'Welding Sec. 12 F.9.9, hlm. 12-32' },

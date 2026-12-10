@@ -10,10 +10,10 @@ import {
   WELDING_CRITERIA, HEAT_COND_LABEL, MANDREL_LABEL, REVAL_LABEL, SHIP_KIND_LABEL, FRAME_LABEL,
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
   heatInputLimit, charpyReduced, testPositions, cruciformShear, CRUCIFORM_GRADE_LABEL,
-  TEST_JOINT_LABEL, HHI_LABEL,
+  TEST_JOINT_LABEL, HHI_LABEL, wpsPositionRange, WPS_TEST_POSITIONS, WELD_POSITIONS,
   DOMESTIC_JOINT_LABEL, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../../../lib/weldingRules';
-import type { CruciformGrade, Range, MandrelMat, RevalOption, WeldMode, TestJoint, HhiKind, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
+import type { PlatePos, CruciformGrade, Range, MandrelMat, RevalOption, WeldMode, TestJoint, HhiKind, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
 import { Block, NumField, SelectField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import TestPieceSketch from './TestPieceSketch';
@@ -101,6 +101,8 @@ function WpsSeagoing() {
   const [tj, setTj] = useState<TestJoint>('butt');
   const [tp, setTp] = useState('');
   const [hhi, setHhi] = useState<HhiKind>('none');
+  const [pq, setPq] = useState<PlatePos[]>(['PC', 'PF']);
+  const pr = wpsPositionRange(pq);
   const [joint, setJoint] = useState<JointKind>('butt');
   const [run, setRun] = useState<RunKind>('multi');
   const [tr, setTr] = useState('');
@@ -153,6 +155,22 @@ function WpsSeagoing() {
           {tj === 'cruciform' && `Ukuran tidak bergantung pada t. ${mode === 'manual' ? 'Manual (Fig. 12.8, posisi PG): web ≥ 100 mm, panjang ≥ 350 mm.' : 'Otomatis (Fig. 12.9): web ≥ 150 mm, panjang ≥ 1000 mm, ujung 50 mm dibuang.'} Root gap fillet maks. 0,5 mm; throat sesuai produksi, maks. 0,5t.`}
           {' '}Untuk test piece yang jauh lebih pendek dari las produksi, las produksi pertama ikut diperiksa.
         </Note>
+      </Block>
+
+      <Block title="Rentang posisi WPS (baja)" formula="12.F.9.6 · PF (heat input tertinggi) + PC (terendah) = semua posisi kecuali PG">
+        <p className="text-xs font-semibold text-slate-600">Posisi yang dilas di PQR (boleh lebih dari satu):</p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {WPS_TEST_POSITIONS.map((p) => (
+            <Chip key={p} selected={pq.includes(p)} onClick={() => setPq((l) => (l.includes(p) ? l.filter((x) => x !== p) : [...l, p]))}>
+              {p} · {WELD_POSITIONS[p].asme}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-2">
+          <Out label="Posisi yang disetujui WPS" value={pr.covered.length ? pr.covered.join(', ') : '—'} tone={pr.allButPG ? 'ok' : 'idle'} />
+        </div>
+        {pr.allButPG && <p className="mt-2 text-xs font-semibold text-teal-800">Kombinasi 2G (PC) + 3G naik (PF) mencakup semua posisi kecuali vertikal turun (PG).{pq.includes('PG') ? ' PG ikut karena diuji juga.' : ' PG tetap harus diuji tersendiri.'}</p>}
+        <Note>Satu posisi hanya berlaku untuk posisi itu; PC juga mencakup PA bila heat input sesuai 12.F.9.10. Kombinasi PF + PC berlaku karena keduanya umumnya posisi heat input tertinggi dan terendah; bila untuk proses tertentu tidak demikian, uji di posisi heat input tertinggi dan terendah yang sebenarnya. Bila WPQR tidak mendukung rentang posisi WPS, perlu test piece tambahan (12.F.10.3.5). Aluminium: satu posisi mencakup semua.</Note>
       </Block>
 
       <Block title="Rentang tebal yang disetujui WPS (baja)" formula="Tabel 12.6 (hlm. 12-31)">

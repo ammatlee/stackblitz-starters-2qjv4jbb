@@ -94,9 +94,11 @@ function InclItemRow({
       />
     );
   }
+  const photoCount = photos?.length ?? 0;
+  const open = more || needReason;
   return (
-    <li className={`rounded-xl border p-3 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-70' : ''}`}>
-      <div className="flex items-start gap-3">
+    <li className={`rounded-xl border px-2.5 py-2 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-70' : ''}`}>
+      <div className="flex items-start gap-2.5">
         <input
           type="checkbox"
           aria-label={`${it.label} selesai`}
@@ -105,69 +107,70 @@ function InclItemRow({
           disabled={busy || na}
           onChange={() => change(done ? 'belum' : 'selesai')}
         />
-        <div className="min-w-0 flex-1">
-          <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
+        <button type="button" aria-expanded={open} onClick={() => setMore((v) => !v)} className="min-w-0 flex-1 text-left">
+          <span className={`text-sm font-semibold leading-snug ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
             <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span>
             {it.label}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-            {it.ifAny && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Jika ada</span>}
-            <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 print:hidden">
-              {more ? 'Tutup detail' : 'Detail'}
-            </button>
-            {col.canCollapse && <CollapseButton small onClick={col.collapse} />}
-          </div>
-          {more && (
-            <div className="mt-1">
-              {it.hint && <p className="text-xs text-slate-500">{it.hint}</p>}
-              <p className="text-[11px] text-slate-400">{it.ref}</p>
-            </div>
-          )}
-        </div>
+          </span>
+          <span className="ml-1.5 whitespace-nowrap text-[11px] font-normal text-slate-500">
+            {it.ifAny ? 'jika ada · ' : ''}
+            {photoCount > 0 ? `📷 ${photoCount} · ` : ''}
+            {note !== '' && !open ? 'catatan · ' : ''}
+            <span className="font-semibold text-teal-700 print:hidden">{open ? 'tutup' : 'detail'}</span>
+          </span>
+        </button>
+        {col.canCollapse && <CollapseButton small onClick={col.collapse} />}
         <button
           type="button"
           disabled={busy}
           title="Tandai tidak berlaku untuk kapal ini"
           onClick={() => change(na ? 'belum' : 'tidak_ada')}
-          className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-semibold print:hidden ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
+          className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-semibold print:hidden ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
         >
           N/A
         </button>
       </div>
 
-      {more && crit && <CriteriaFold set={crit} bare />}
-
       {!na && it.measure && (
-        <div className="mt-2 pl-8">
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-slate-600">
-              {it.measure.label} ({it.measure.unit}){rule ? `, acuan ${rule}` : ''}
-            </span>
-            <BlurInput value={value == null ? '' : fmtNum(value)} disabled={busy} placeholder="Angka hasil ukur" inputMode="decimal" onSave={onValue} />
-          </label>
-          {verdict === 'ok' && <p className="mt-1 text-xs font-semibold text-teal-800">Sesuai acuan ({rule}).</p>}
-          {verdict === 'luar' && <p className="mt-1 rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-900">Di luar acuan R-31 ({rule}). Periksa dan putuskan bersama Surveyor; status tidak berubah otomatis.</p>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-7">
+          <span className="text-[11px] font-semibold text-slate-600">
+            {it.measure.label} ({it.measure.unit}){rule ? `, acuan ${rule}` : ''}
+          </span>
+          <div className="w-28">
+            <BlurInput value={value == null ? '' : fmtNum(value)} disabled={busy} placeholder="Hasil" inputMode="decimal" onSave={onValue} />
+          </div>
+          {verdict === 'ok' && <span className="text-[11px] font-semibold text-teal-800">Sesuai</span>}
         </div>
       )}
+      {verdict === 'luar' && <p className="mt-1.5 ml-7 rounded-lg border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-900">Di luar acuan R-31 ({rule}). Putuskan bersama Surveyor; status tidak berubah otomatis.</p>}
+      {needReason && <p className="mt-1.5 pl-7 text-xs text-amber-900">N/A harus beralasan: isi catatan (mis. persetujuan BKI).</p>}
 
-      {(done || na || note !== '') && (
-        <div className="mt-2 grid gap-2 pl-8 sm:grid-cols-2">
-          {done && (
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal selesai</span>
-              <DateInput className={INPUT} value={r.row?.done_date ?? ''} onChange={onDate} />
-            </label>
+      {open && (
+        <div className="mt-2 space-y-2 border-t border-slate-100 pt-2 pl-7">
+          {(it.hint || it.ref) && (
+            <div>
+              {it.hint && <p className="text-xs text-slate-500">{it.hint}</p>}
+              <p className="text-[11px] text-slate-400">{it.ref}</p>
+            </div>
           )}
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-slate-600">{na ? 'Alasan N/A' : 'Catatan'}</span>
-            <BlurInput value={note} disabled={busy} placeholder={na ? 'Mis. diganti prosedur setara, disetujui BKI' : 'Catatan (opsional)'} onSave={onNote} />
-          </label>
-        </div>
-      )}
-      {needReason && <p className="mt-2 pl-8 text-xs text-amber-900">N/A harus beralasan: isi catatan (mis. persetujuan BKI).</p>}
-      {!na && photos && (
-        <div className="pl-8 print:hidden">
-          <FindingPhotos projectId={projectId} findingId={evidenceRef('inclining', it.key)} defaultPhase="bukti" store={EVIDENCE_STORE} disabled={busy} known={photos} onChange={onPhotos} />
+          {crit && <CriteriaFold set={crit} bare />}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {done && (
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal selesai</span>
+                <DateInput className={INPUT} value={r.row?.done_date ?? ''} onChange={onDate} />
+              </label>
+            )}
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-slate-600">{na ? 'Alasan N/A' : 'Catatan'}</span>
+              <BlurInput value={note} disabled={busy} placeholder={na ? 'Mis. diganti prosedur setara, disetujui BKI' : 'Catatan (opsional)'} onSave={onNote} />
+            </label>
+          </div>
+          {!na && photos && (
+            <div className="print:hidden">
+              <FindingPhotos projectId={projectId} findingId={evidenceRef('inclining', it.key)} defaultPhase="bukti" store={EVIDENCE_STORE} disabled={busy} known={photos} onChange={onPhotos} />
+            </div>
+          )}
         </div>
       )}
     </li>

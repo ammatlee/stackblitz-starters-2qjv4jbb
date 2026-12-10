@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
   heatInputLimit, isHighHeatInput, charpyReduced, testPositions, WELDING_CRITERIA, HARDNESS_MAX, ISO5817_LEVEL,
-  positionRange, testPositionsFor, cruciformShear,
+  positionRange, testPositionsFor, cruciformShear, wpsPositionRange,
   DISCARD_MM, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../lib/weldingRules';
 import { CRITERIA_SOURCES } from '../lib/newbuildingCriteria';
@@ -298,5 +298,19 @@ describe('Tarik cruciform (Tabel 12.4)', () => {
     expect(r).toMatchObject({ min: 350, ok: true });
     expect(cruciformShear(147, 10, 35, 'hs40')).toMatchObject({ min: 450, ok: false });
     expect(cruciformShear(null, 10, 35, 'normal')).toBeNull();
+  });
+});
+
+describe('Rentang posisi WPS baja (12.F.9.6)', () => {
+  it('2G (PC) + 3G naik (PF): semua posisi kecuali PG', () => {
+    expect(wpsPositionRange(['PC', 'PF'])).toEqual({ covered: ['PA', 'PB', 'PC', 'PD', 'PE', 'PF'], allButPG: true });
+  });
+  it('PG hanya bila diuji sendiri', () => {
+    expect(wpsPositionRange(['PC', 'PF', 'PG']).covered).toContain('PG');
+  });
+  it('satu posisi hanya posisi itu; PC juga mencakup PA', () => {
+    expect(wpsPositionRange(['PF'])).toEqual({ covered: ['PF'], allButPG: false });
+    expect(wpsPositionRange(['PC']).covered).toEqual(['PA', 'PC']);
+    expect(wpsPositionRange([]).covered).toEqual([]);
   });
 });
