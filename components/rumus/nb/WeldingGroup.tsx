@@ -1,0 +1,264 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Chip } from '../../Controls';
+import { dateIn } from '../../classValidity/ui';
+import CriteriaFold from '../../newbuilding/CriteriaFold';
+import { num, parseD, fmt } from '../../../lib/classValidity/dateUtils';
+import { todayIso } from '../../../lib/todayIso';
+import {
+  WELDING_CRITERIA, HEAT_COND_LABEL, MANDREL_LABEL, REVAL_LABEL, SHIP_KIND_LABEL, FRAME_LABEL,
+  welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
+  heatInputLimit, charpyReduced, testPositions,
+} from '../../../lib/weldingRules';
+import type { Range, MandrelMat, RevalOption, WeldMode, RunKind, JointKind, HeatCond, ShipKind, FrameKind } from '../../../lib/weldingRules';
+import { Block, NumField, SelectField, Out, Note, Panel, nf } from '../parts';
+import SubChips from './SubChips';
+
+const rng = (r: Range | null): string => (r ? (r.hi === null ? `≥ ${nf(r.lo)}` : `${nf(r.lo)} sampai ${nf(r.hi)}`) : '—');
+
+/* ------------------------------------------------------------------ Welder (Sec. 3) */
+function WelderPanel() {
+  const [t, setT] = useState('');
+  const [dia, setDia] = useState('');
+  const [mat, setMat] = useState<MandrelMat>('steel');
+  const [mt, setMt] = useState('');
+  const [issue, setIssue] = useState('');
+  const [opt, setOpt] = useState<RevalOption>(1);
+
+  const tN = num(t);
+  const today = parseD(todayIso()) as Date;
+  const dates = welderDates(parseD(issue), opt, today);
+  const expired = !!dates?.expiry && dates.expiry < today;
+
+  return (
+    <>
+      <Block title="Rentang kualifikasi welder" formula="Tabel 3.10 (tebal deposit), Tabel 3.12 (diameter pipa), Tabel 3.1 (mandrel bend test)">
+        <div className="grid grid-cols-2 gap-2">
+          <NumField label="Tebal deposit test piece t" unit="mm" value={t} onChange={setT} />
+          <Out label="Tebal yang terkualifikasi" value={rng(welderThickness(tN))} unit="mm" />
+          <NumField label="Diameter luar pipa uji D" unit="mm" value={dia} onChange={setDia} />
+          <Out label="Diameter yang terkualifikasi" value={rng(welderPipeDiameter(num(dia)))} unit="mm" />
+        </div>
+        {tN !== null && tN >= 12 && <p className="mt-2 text-xs text-slate-600">Test piece 12 mm ke atas harus dilas minimal 3 lapis. Untuk multi-proses, t adalah tebal deposit tiap proses.</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <SelectField label="Material uji bend" value={mat} onChange={(v) => setMat(v as MandrelMat)}>
+            {(Object.keys(MANDREL_LABEL) as MandrelMat[]).map((k) => (
+              <option key={k} value={k}>
+                {MANDREL_LABEL[k]}
+              </option>
+            ))}
+          </SelectField>
+          <NumField label="Tebal spesimen bend" unit="mm" value={mt} onChange={setMt} />
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Out label="Diameter mandrel" value={nf(mandrelDiameter(num(mt), mat))} unit="mm" />
+        </div>
+        <Note>Satu uji hanya berlaku untuk satu proses las. Butt mencakup fillet, tidak sebaliknya. Rentang posisi, grup filler, dan detail las ada di tabel acuan di bawah.</Note>
+      </Block>
+
+      <Block title="Tanggal sertifikat welder" formula="Ditandatangani tiap 6 bulan sejak terbit · revalidasi menurut opsi yang tertulis di sertifikat (Sec. 3 F)">
+        <div className="flex flex-wrap gap-2">
+          {([1, 2, 3] as RevalOption[]).map((o) => (
+            <Chip key={o} selected={opt === o} onClick={() => setOpt(o)}>
+              Opsi {o}
+            </Chip>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-slate-600">{REVAL_LABEL[opt]}</p>
+        <label className="mt-2 block">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal sertifikat terbit</span>
+          {dateIn(issue, setIssue)}
+        </label>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Out label="Tanda tangan berikutnya" value={dates ? fmt(dates.nextSign) : '—'} />
+          {opt !== 3 && <Out label={opt === 1 ? 'Habis berlaku (uji ulang)' : 'Habis berlaku (revalidasi)'} value={dates?.expiry ? fmt(dates.expiry) : '—'} tone={expired ? 'bad' : 'idle'} />}
+          {opt === 3 && <Out label="Verifikasi BKI paling lambat" value={dates?.verifyBy ? fmt(dates.verifyBy) : '—'} />}
+          {opt === 2 && <Out label="Ambil dua las sejak" value={dates?.weldWindowFrom ? fmt(dates.weldWindowFrom) : '—'} />}
+        </div>
+        {expired && <p className="mt-2 text-xs text-red-700">Tanggal habis sudah lewat. Welder perlu uji ulang atau revalidasi oleh BKI.</p>}
+        <Note>Jeda mengelas lebih dari 6 bulan (seluruhnya, atau pada satu proses) mewajibkan uji ulang. Opsi 3 tidak punya tanggal habis, tetapi sertifikat harus tetap ditandatangani tiap 6 bulan dan sistem mutu welder galangan diverifikasi BKI.</Note>
+      </Block>
+
+      <Block title="Acuan welder (Sec. 3)">
+        <CriteriaFold bare set={WELDING_CRITERIA.welder} />
+      </Block>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ WPS dan WPQR (Sec. 4, Sec. 12.F) */
+function WpsPanel() {
+  const [mode, setMode] = useState<WeldMode>('manual');
+  const [tp, setTp] = useState('');
+  const [joint, setJoint] = useState<JointKind>('butt');
+  const [run, setRun] = useState<RunKind>('multi');
+  const [tr, setTr] = useState('');
+  const [th, setTh] = useState('');
+  const [hi, setHi] = useState('');
+  const [cond, setCond] = useState<HeatCond>('normal');
+  const [cj, setCj] = useState('');
+  const [cw, setCw] = useState<10 | 7.5 | 5>(10);
+
+  const piece = wpsTestPiece(num(tp), mode);
+  const trN = num(tr);
+  const thick = wpsThickness(trN, run, joint);
+  const heat = heatInputLimit(num(hi), cond);
+  const heatWhy = heat === null ? '' : heat.by === 'high' ? 'High heat input: hanya 10% di atas heat input uji.' : heat.by === 'pct' ? '25% di atas heat input uji.' : `Dibatasi ${cond === 'hsQT' ? '38,5' : '55'} kJ/cm.`;
+
+  return (
+    <>
+      <Block title="Test piece uji prosedur (butt)" formula="Manual dan semi-otomatis: 2a, a = 3t (min. 150), panjang 6t (min. 350) · otomatis: a = 4t (min. 200), panjang ≥ 1000">
+        <div className="flex flex-wrap gap-2">
+          <Chip selected={mode === 'manual'} onClick={() => setMode('manual')}>Manual / semi-otomatis</Chip>
+          <Chip selected={mode === 'auto'} onClick={() => setMode('auto')}>Otomatis</Chip>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <NumField label="Tebal pelat t" unit="mm" value={tp} onChange={setTp} />
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Out label="a" value={nf(piece?.a ?? null)} unit="mm" />
+          <Out label="Lebar 2a" value={nf(piece?.width ?? null)} unit="mm" />
+          <Out label="Panjang minimum" value={piece ? `≥ ${nf(piece.length)}` : '—'} unit="mm" />
+        </div>
+        <Note>Batas minimum 150 mm (manual) dan 200 mm (otomatis) dibaca untuk a. Cek Fig. 12.1, hlm. 12-9. Untuk test piece yang jauh lebih pendek dari las produksi, las produksi pertama ikut diperiksa visual dan NDT (12.F.4.2.1.2).</Note>
+      </Block>
+
+      <Block title="Rentang tebal yang disetujui WPS (baja)" formula="Tabel 12.6 (hlm. 12-31)">
+        <div className="flex flex-wrap gap-2">
+          <Chip selected={joint === 'butt'} onClick={() => setJoint('butt')}>Butt dan T-joint</Chip>
+          <Chip selected={joint === 'fillet'} onClick={() => setJoint('fillet')}>Fillet</Chip>
+          {joint === 'butt' && (
+            <>
+              <Chip selected={run === 'multi'} onClick={() => setRun('multi')}>Multi-run</Chip>
+              <Chip selected={run === 'single'} onClick={() => setRun('single')}>Single-run</Chip>
+            </>
+          )}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <NumField label="Tebal test piece t" unit="mm" value={tr} onChange={setTr} />
+          <Out label="Tebal yang disetujui" value={rng(thick)} unit="mm" tone={thick ? 'ok' : 'idle'} />
+        </div>
+        {trN !== null && thick === null && <p className="mt-2 text-xs text-slate-600">{trN <= 3 ? 'Tabel 12.6 dimulai dari t di atas 3 mm.' : 'Tabel 12.6 tidak memuat single-run untuk t di atas 100 mm.'}</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <NumField label="Throat fillet uji a (single-run)" unit="mm" value={th} onChange={setTh} />
+          <Out label="Throat yang disetujui" value={rng(throatRangeSingle(num(th)))} unit="mm" />
+        </div>
+        <Note>Throat 0,75a sampai 1,5a hanya untuk fillet single-run; multi-run tanpa batasan (12.F.9.5.2). Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas. Batas lain berlaku untuk high heat input dan fillet yang dikualifikasi lewat uji butt (catatan Tabel 12.6).</Note>
+      </Block>
+
+      <Block title="Batas atas heat input yang disetujui" formula="25% di atas heat input uji atau 55 kJ/cm (QT: 38,5), mana lebih kecil · high heat input: 10% (12.F.9.10)">
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(HEAT_COND_LABEL) as HeatCond[]).map((k) => (
+            <Chip key={k} selected={cond === k} onClick={() => setCond(k)}>
+              {HEAT_COND_LABEL[k]}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <NumField label="Heat input saat uji" unit="kJ/cm" value={hi} onChange={setHi} />
+          <Out label="Batas atas disetujui" value={nf(heat?.limit ?? null)} unit="kJ/cm" tone={heat ? 'ok' : 'idle'} />
+        </div>
+        {heat && <p className="mt-2 text-xs text-slate-600">{heatWhy}</p>}
+        <Note>High heat input: di atas 50 kJ/cm, atau di atas 35 kJ/cm untuk kondisi QT kekuatan 420 N/mm² ke atas. Pada pelat bernotasi high heat input, nilai di atas tidak boleh melebihi notasi pelat yang dipakai di produksi. Merk consumable tidak boleh diganti pada high heat input.</Note>
+      </Block>
+
+      <Block title="Energi Charpy untuk specimen kecil" formula="Tabel 12.3: 10×7,5 → 5/6 · 10×5 → 2/3 dari nilai syarat">
+        <div className="flex flex-wrap gap-2">
+          {([10, 7.5, 5] as const).map((w) => (
+            <Chip key={w} selected={cw === w} onClick={() => setCw(w)}>
+              {w === 10 ? 'Penuh (10×10)' : `10×${String(w).replace('.', ',')}`}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <NumField label="Energi syarat (Tabel 12.2)" unit="J" value={cj} onChange={setCj} />
+          <Out label="Syarat untuk specimen ini" value={nf(charpyReduced(num(cj), cw))} unit="J" />
+        </div>
+        <Note>Specimen selebar tebal pelat (maks. 7,5 atau 5 mm) dipakai bila tebal di bawah 10 mm. Tebal di bawah 5 mm umumnya tanpa uji Charpy.</Note>
+      </Block>
+
+      <Block title="Acuan WPS dan WPQR (Sec. 4 dan 12.F)">
+        <CriteriaFold bare set={WELDING_CRITERIA.wps} />
+      </Block>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Inspeksi dan mutu las (Sec. 12.I) */
+function InspectPanel() {
+  const [L, setL] = useState('');
+  const [B, setB] = useState('');
+  const [H, setH] = useState('');
+  const [ship, setShip] = useState<ShipKind>('dry');
+  const [frame, setFrame] = useState<FrameKind>('transverse');
+  const [reduce, setReduce] = useState(false);
+  const r = testPositions({ L: num(L), B: num(B), H: num(H), ship, frame, reduce70: reduce });
+
+  return (
+    <>
+      <Block title="Jumlah titik uji NDT (grade 1 dan 2)" formula="A = 0,8 · AL · cp · (AB·cB + AH·cH) · AL = L/(16·a0) · a0 = L/500 + 0,48 (maks. 1,5) · AB = B/2,5 · AH = H/2,5">
+        <div className="grid grid-cols-3 gap-2">
+          <NumField label="Panjang L" unit="m" value={L} onChange={setL} />
+          <NumField label="Lebar B" unit="m" value={B} onChange={setB} />
+          <NumField label="Depth H" unit="m" value={H} onChange={setH} />
+        </div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <SelectField label="Tipe kapal (cB, cH)" value={ship} onChange={(v) => setShip(v as ShipKind)}>
+            {(Object.keys(SHIP_KIND_LABEL) as ShipKind[]).map((k) => (
+              <option key={k} value={k}>
+                {SHIP_KIND_LABEL[k]}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label="Konstruksi gading (cp)" value={frame} onChange={(v) => setFrame(v as FrameKind)}>
+            {(Object.keys(FRAME_LABEL) as FrameKind[]).map((k) => (
+              <option key={k} value={k}>
+                {FRAME_LABEL[k]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <div className="mt-2">
+          <Chip selected={reduce} onClick={() => setReduce(!reduce)}>Tanpa bukti kekuatan memanjang khusus (70%)</Chip>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Out label="Jumlah titik uji A" value={nf(r?.A ?? null, 1)} tone={r ? 'ok' : 'idle'} />
+          <Out label="Grade 1 (sekitar 2/3)" value={nf(r?.grade1 ?? null, 1)} />
+          <Out label="Grade 2 (sekitar 1/3)" value={nf(r?.grade2 ?? null, 1)} />
+        </div>
+        <Note>Satu titik adalah film radiografi 480 mm; bila diganti UT, 1 m las per titik. Pembulatan dan distribusi akhir disepakati dengan Surveyor dan dicatat di inspection schedule. Pengurangan 70% untuk kapal tanpa bukti kekuatan memanjang khusus (umumnya di bawah 65 m) harus disepakati dengan BKI. Tongkang dan ponton dengan daerah layar terbatas mengacu Rules for Domestic Ships (Pt.8 Vol.I) Sec. 5, yang tidak dimuat di sini.</Note>
+      </Block>
+
+      <Block title="Acuan inspeksi dan mutu las (Sec. 12.I)">
+        <CriteriaFold bare set={WELDING_CRITERIA.inspect} />
+      </Block>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Kontainer */
+type Sub = 'welder' | 'wps' | 'inspect';
+const SUBS: { key: Sub; label: string }[] = [
+  { key: 'welder', label: 'Welder (Sec. 3)' },
+  { key: 'wps', label: 'WPS dan WPQR' },
+  { key: 'inspect', label: 'Inspeksi dan mutu las' },
+];
+
+export default function WeldingGroup() {
+  const [sub, setSub] = useState<Sub>('welder');
+  return (
+    <div className="space-y-3">
+      <SubChips items={SUBS} value={sub} onChange={setSub} />
+      <Panel show={sub === 'welder'}>
+        <WelderPanel />
+      </Panel>
+      <Panel show={sub === 'wps'}>
+        <WpsPanel />
+      </Panel>
+      <Panel show={sub === 'inspect'}>
+        <InspectPanel />
+      </Panel>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Chip } from '../Controls';
-import { CRITERIA_DISCLAIMER, CRITERIA_DISCLAIMER_SEATRIAL, CRITERIA_SOURCES, PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead } from '../../lib/newbuildingCriteria';
+import { CRITERIA_DISCLAIMER, CRITERIA_DISCLAIMER_SEATRIAL, CRITERIA_DISCLAIMER_WELDING, CRITERIA_SOURCES, PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead } from '../../lib/newbuildingCriteria';
 import type { CriteriaGroup, CriteriaSet, Regime } from '../../lib/newbuildingCriteria';
 import { INPUT } from './fields';
 
@@ -117,7 +117,7 @@ export default function CriteriaFold({ set, regimeHint = null, bare = false }: {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : CRITERIA_DISCLAIMER}</p>
+        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : set.source === 'bkiWelding' ? CRITERIA_DISCLAIMER_WELDING : CRITERIA_DISCLAIMER}</p>
     </div>
   );
   if (bare) return <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50">{body}</div>;
