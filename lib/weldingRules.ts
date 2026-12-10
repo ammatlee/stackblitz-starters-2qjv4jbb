@@ -1,365 +1,462 @@
 /* Aturan las dari BKI Rules for Welding, Pt.1 Seagoing Ships Vol.VI (edisi Juli 2026): Sec. 3 (welder), Sec. 4 (uji prosedur), Sec. 12 (lambung).
    Fungsi murni (tanpa React/Supabase). Angka disalin dari PDF; periksa ulang tanda ≤ dan < ke dokumen asli bila menambah baris.
    Ini acuan hitung cepat. Keputusan akhir mengikuti persetujuan BKI untuk welding shop, WPS, dan welder yang bersangkutan. */
-import { addM } from './classValidity/dateUtils';
-import type { CriteriaSet } from './newbuildingCriteria';
-
-export type Range = { lo: number; hi: number | null };
-
-/* ------------------------------------------------------------------ Welder (Sec. 3) */
-
-/** Rentang tebal yang terkualifikasi untuk welder, dari tebal deposit uji t (Tabel 3.10, hlm. 3-17). hi null = tanpa batas atas. */
-export function welderThickness(t: number | null): Range | null {
-  if (t === null || !(t > 0)) return null;
-  if (t < 3) return { lo: t, hi: 2 * t };
-  if (t < 12) return { lo: 3, hi: 2 * t };
-  return { lo: 3, hi: null };
-}
-
-/** Rentang diameter luar pipa yang terkualifikasi, dari D uji (Tabel 3.12, hlm. 3-17). */
-export function welderPipeDiameter(d: number | null): Range | null {
-  if (d === null || !(d > 0)) return null;
-  if (d <= 25) return { lo: d, hi: 2 * d };
-  return { lo: Math.max(0.5 * d, 25), hi: null };
-}
-
-export type MandrelMat = 'steel' | 'yp47' | 'al5754' | 'alOther';
-/** Rasio diameter mandrel terhadap tebal (Tabel 3.1, hlm. 3-9). */
-export const MANDREL_RATIO: Record<MandrelMat, number> = { steel: 4, yp47: 5, al5754: 3, alOther: 6 };
-export const MANDREL_LABEL: Record<MandrelMat, string> = {
-  steel: 'Baja struktural normal dan kekuatan tinggi',
-  yp47: 'Baja YP47',
-  al5754: 'Aluminium 5754',
-  alOther: 'Aluminium 5083, 5086, 5456, 5454, 5059, 5383, 6082, 6061, 6106, 6005',
-};
-export const mandrelDiameter = (t: number | null, mat: MandrelMat): number | null => (t !== null && t > 0 ? t * MANDREL_RATIO[mat] : null);
-
-export type RevalOption = 1 | 2 | 3;
-export const REVAL_LABEL: Record<RevalOption, string> = {
-  1: 'Uji ulang tiap 3 tahun',
-  2: 'Tiap 2 tahun, dua las dari 6 bulan terakhir diuji RT/UT/destruktif',
-  3: 'Berlaku selama ditandatangani, diverifikasi BKI paling lama tiap 3 tahun',
-};
-
-/**
- * Tanggal penting sertifikat welder (Sec. 3 F, hlm. 3-20 sampai 3-22).
- * Tanda tangan tiap 6 bulan sejak tanggal terbit. Opsi 1: habis 3 tahun. Opsi 2: habis 2 tahun, dua las diambil pada
- * 6 bulan terakhir periode itu. Opsi 3: tidak ada tanggal habis, tetapi verifikasi BKI paling lama 3 tahun.
- */
-export function welderDates(issue: Date | null, opt: RevalOption, today: Date) {
-  if (!issue) return null;
-  let k = 1;
-  let nextSign = addM(issue, 6);
-  while (nextSign < today && k < 1000) {
-    k += 1;
-    nextSign = addM(issue, 6 * k);
-  }
-  const expiry = opt === 1 ? addM(issue, 36) : opt === 2 ? addM(issue, 24) : null;
-  return {
-    nextSign,
-    expiry,
-    weldWindowFrom: opt === 2 && expiry ? addM(expiry, -6) : null,
-    verifyBy: opt === 3 ? addM(issue, 36) : null,
-  };
-}
-
-/* ------------------------------------------------------------------ WPS dan WPQR (Sec. 4, Sec. 12.F) */
-
-export type WeldMode = 'manual' | 'auto';
-
-/** Dimensi minimum test piece butt (12.F.4.2.1, hlm. 12-9). Pembacaan: batas minimum 150/200 mm berlaku untuk a. Cek Fig. 12.1. */
-export function wpsTestPiece(t: number | null, mode: WeldMode) {
-  if (t === null || !(t > 0)) return null;
-  if (mode === 'manual') {
-    const a = Math.max(3 * t, 150);
-    return { a, width: 2 * a, length: Math.max(6 * t, 350), lengthIsMin: true };
-  }
-  const a = Math.max(4 * t, 200);
-  return { a, width: 2 * a, length: 1000, lengthIsMin: true };
-}
-
-export type RunKind = 'single' | 'multi';
-export type JointKind = 'butt' | 'fillet';
-
-/** Rentang tebal yang disetujui WPS untuk baja (Tabel 12.6, hlm. 12-31). Null bila di luar tabel (t ≤ 3, atau single-run t > 100). */
-export function wpsThickness(t: number | null, run: RunKind, joint: JointKind): Range | null {
-  if (t === null || !(t > 3)) return null;
-  if (joint === 'fillet') {
-    if (t < 30) return { lo: 3, hi: 2 * t };
-    return { lo: 5, hi: null };
-  }
-  if (run === 'single') {
-    if (t <= 12) return { lo: Math.max(0.5 * t, 3), hi: 1.3 * t };
-    if (t <= 40) return { lo: 0.5 * t, hi: 1.1 * t };
-    if (t <= 100) return { lo: 0.7 * t, hi: 1.1 * t };
-    return null;
-  }
-  if (t <= 12) return { lo: 3, hi: 2 * t };
-  if (t <= 100) return { lo: 0.5 * t, hi: 2 * t };
-  return { lo: 50, hi: 2 * t };
-}
-
-/** Rentang throat fillet single-run untuk baja: 0,75a sampai 1,5a (12.F.9.5.2, hlm. 12-30). Multi-run: tanpa batas. */
-export const throatRangeSingle = (a: number | null): Range | null => (a !== null && a > 0 ? { lo: 0.75 * a, hi: 1.5 * a } : null);
-
-export type HeatCond = 'normal' | 'hs' | 'hsQT';
-export const HEAT_COND_LABEL: Record<HeatCond, string> = {
-  normal: 'Baja normal dan kekuatan tinggi (Sec.4.B)',
-  hs: 'Baja kekuatan sangat tinggi (Sec.4.D)',
-  hsQT: 'Baja kekuatan sangat tinggi, kondisi QT',
-};
-
-/** High heat input: > 50 kJ/cm, atau > 35 kJ/cm untuk kondisi QT kekuatan ≥ 420 N/mm² (12.F.3.1.5, hlm. 12-8). */
-export const isHighHeatInput = (hi: number, cond: HeatCond): boolean => hi > 50 || (cond === 'hsQT' && hi > 35);
-
-/**
- * Batas atas heat input yang disetujui (12.F.9.10, hlm. 12-33): 25% di atas heat input uji atau 55 kJ/cm (38,5 untuk QT),
- * mana yang lebih kecil. Untuk high heat input: 10% di atas heat input uji. Bila pelat punya notasi high heat input,
- * nilainya tidak boleh melebihi notasi pelat yang dipakai di produksi (tidak dihitung di sini).
- */
-export function heatInputLimit(hi: number | null, cond: HeatCond) {
-  if (hi === null || !(hi > 0)) return null;
-  const high = isHighHeatInput(hi, cond);
-  if (high) return { limit: 1.1 * hi, high, by: 'high' as const };
-  const cap = cond === 'hsQT' ? 38.5 : 55;
-  const pct = 1.25 * hi;
-  return pct <= cap ? { limit: pct, high, by: 'pct' as const } : { limit: cap, high, by: 'cap' as const };
-}
-
-/** Energi Charpy minimum untuk specimen berlebar kurang dari 10 mm (Tabel 12.3, hlm. 12-14). Lebar 10 = nilai penuh. */
-export function charpyReduced(required: number | null, width: 10 | 7.5 | 5): number | null {
-  if (required === null || !(required > 0)) return null;
-  return width === 10 ? required : width === 7.5 ? (required * 5) / 6 : (required * 2) / 3;
-}
-
-/** Kekerasan maksimum hasil uji prosedur butt (12.F.4.2.2.7, hlm. 12-15): 350 HV10, atau 380 HV10 untuk baja BCA. */
-export const HARDNESS_MAX = { standard: 350, bca: 380 } as const;
-
-/* ------------------------------------------------------------------ Inspeksi (Sec. 12.I) */
-
-export type ShipKind = 'dry' | 'bulk' | 'container' | 'tanker1' | 'tanker2' | 'tanker2lb';
-export const SHIP_KIND_LABEL: Record<ShipKind, string> = {
-  dry: 'Kapal kargo kering',
-  bulk: 'Bulk carrier',
-  container: 'Kapal kontainer',
-  tanker1: 'Tanker lambung tunggal',
-  tanker2: 'Tanker lambung ganda (kimia)',
-  tanker2lb: 'Tanker lambung ganda dengan sekat memanjang tambahan',
-};
-/** Koefisien cB dan cH (12.I.6.3, hlm. 12-62). */
-export const SHIP_COEF: Record<ShipKind, { cB: number; cH: number }> = {
-  dry: { cB: 1.3, cH: 0.5 },
-  bulk: { cB: 1.3, cH: 1.3 },
-  container: { cB: 1.5, cH: 1.3 },
-  tanker1: { cB: 1.0, cH: 1.3 },
-  tanker2: { cB: 1.5, cH: 1.3 },
-  tanker2lb: { cB: 1.5, cH: 1.5 },
-};
-export type FrameKind = 'transverse' | 'mixed' | 'longitudinal';
-export const FRAME_LABEL: Record<FrameKind, string> = { transverse: 'Gading melintang', mixed: 'Campuran melintang dan memanjang', longitudinal: 'Gading memanjang' };
-export const FRAME_CP: Record<FrameKind, number> = { transverse: 1.5, mixed: 2.0, longitudinal: 2.3 };
-
-/**
- * Jumlah titik uji grade 1 (film radiografi 480 mm; bila UT, 1 m las per titik) menurut 12.I.6.3 (hlm. 12-61 dan 12-62):
- * A = 0,8 · AL · cp · (AB · cB + AH · cH), AL = L / (16 · a0), a0 = L/500 + 0,48 (maks. 1,5), AB = B/2,5, AH = H/2,5.
- * Dokumen menulis "H = length of ship" untuk L; dibaca sebagai panjang kapal L (m). H = depth.
- * reduce70: kapal tanpa bukti kekuatan memanjang khusus (umumnya < 65 m) boleh 70%, disepakati dengan BKI (6.6).
- */
-export function testPositions(i: { L: number | null; B: number | null; H: number | null; ship: ShipKind; frame: FrameKind; reduce70: boolean }) {
-  const { L, B, H } = i;
-  if (L === null || B === null || H === null || !(L > 0) || !(B > 0) || !(H > 0)) return null;
-  const a0 = Math.min(L / 500 + 0.48, 1.5);
-  const AL = L / (16 * a0);
-  const { cB, cH } = SHIP_COEF[i.ship];
-  const cp = FRAME_CP[i.frame];
-  const full = 0.8 * AL * cp * ((B / 2.5) * cB + (H / 2.5) * cH);
-  const A = i.reduce70 ? full * 0.7 : full;
-  return { a0, AL, A, grade1: (A * 2) / 3, grade2: A / 3 };
-}
-
-/** Level ISO 5817 menurut grade mutu las (Tabel 12.10, hlm. 12-65). */
-export const ISO5817_LEVEL: Record<1 | 2 | 3, 'B' | 'C' | 'D'> = { 1: 'B', 2: 'C', 3: 'D' };
-
-/* ------------------------------------------------------------------ Tabel acuan (tanpa isian) */
-
-const SRC = 'bkiWelding' as const;
-
-const WELDER: CriteriaSet = {
-  source: SRC,
-  groups: [
-    {
-      title: 'Siapa yang diuji dan siapa yang menguji',
-      columns: 'value',
-      rows: [
-        { param: 'Wajib uji kualifikasi', value: 'Welder yang mengelas manual atau semi-mekanis (SMAW, MIG/MAG, FCAW) dan mutunya bergantung pada keterampilan tangan. Operator mesin otomatis (SAW, MAG dengan auto-carriage) wajib bila ikut mengatur atau menyetel mesin.', ref: 'Welding Sec. 3 A.2.1 dan A.2.3, hlm. 3-1' },
-        { param: 'Uji awal di welding shop', value: 'Dilakukan supervisor las di hadapan Surveyor. Formulir hasil diparaf Surveyor, lalu BKI Head Office menerbitkan sertifikat.', ref: 'Welding Sec. 3 B.1, hlm. 3-2' },
-        { param: 'Uji ulang di welding shop', value: 'Welding engineer yang diakui BKI boleh menguji ulang sendiri. Perpanjangan dua tahun hanya boleh diizinkan BKI, dengan berkas lengkap (WPS, formulir uji, laporan).', ref: 'Welding Sec. 3 B.2, hlm. 3-2' },
-        { param: 'Daftar dan simbol welder', value: 'Welding shop menyimpan daftar welder: jumlah, nama atau kode, lingkup uji, tanggal uji awal dan ulang. Tiap welder punya simbol tersendiri. BKI dapat meminta komponen atau las ditandai simbol welder.', ref: 'Welding Sec. 3 A.4, hlm. 3-2' },
-      ],
-    },
-    {
-      title: 'Test piece dan pengujian',
-      columns: 'value',
-      rows: [
-        { param: 'WPS untuk uji', value: 'Welding shop membuat WPS atau pWPS terpisah untuk tiap pekerjaan las. Kondisi las uji harus sama dengan produksi.', ref: 'Welding Sec. 3 C.1, hlm. 3-2' },
-        { param: 'Test piece butt plate', value: 'Panjang minimum 200 mm, lebar minimum 100 mm (baja dan aluminium).', ref: 'Welding Sec. 3 Fig. 3.1, hlm. 3-3' },
-        { param: 'Penandaan', value: 'Sebelum las: cap spesimen KI (pipa tetap: tandai posisi jam 12). Sesudah las: kode atau nama welder, posisi las, grade material.', ref: 'Welding Sec. 3 C.3.2.1 dan C.3.2.2, hlm. 3-6' },
-        { param: 'Stop dan restart', value: 'Minimal satu stop-restart di root run dan di capping run. Tandai area itu untuk radiografi.', ref: 'Welding Sec. 3 C.3.2.3, hlm. 3-6' },
-        { param: 'Butt weld', value: 'Visual dan bend test. Boleh diganti radiografi, UT (baja ferritik tebal lebih dari 8 mm), atau fracture test, kecuali untuk proses gas-shielded dengan kawat solid atau metal cored.', ref: 'Welding Sec. 3 C.4.1, hlm. 3-7' },
-        { param: 'Fillet weld', value: 'Visual dan fracture test. Dua macro section boleh menggantikan fracture test.', ref: 'Welding Sec. 3 C.4.1, hlm. 3-7' },
-        { param: 'Visual', value: 'Tanpa retak atau cacat serius. ISO 5817 level B (ISO 10042 untuk aluminium), kecuali excess weld metal, excess penetration, excessive convexity, dan excessive throat thickness: level C.', ref: 'Welding Sec. 3 C.4.2, hlm. 3-7' },
-        { param: 'Bend test baja', value: 'Dua face dan dua root bend untuk uji awal (satu face dan satu root untuk perpanjangan). Tebal 12 mm ke atas boleh empat side bend 10 mm. Dibengkokkan 180°. Tidak boleh ada cacat terbuka lebih dari 3 mm; jumlah cacat di atas 1 mm dan di bawah 3 mm paling banyak 10 mm per spesimen. Minimal satu spesimen memuat satu stop-restart.', ref: 'Welding Sec. 3 C.4.3, hlm. 3-7 sampai 3-9' },
-        { param: 'Retest', value: 'Gagal sebagian: boleh langsung dilas satu test piece baru untuk tiap jenis sambungan dan posisi yang gagal, dengan spesimen ganda; semuanya harus lolos. Gagal seluruhnya atau gagal retest: welder wajib latihan tambahan.', ref: 'Welding Sec. 3 C.5.1, hlm. 3-12' },
-      ],
-    },
-    {
-      title: 'Rentang kualifikasi',
-      columns: 'value',
-      collapsed: true,
-      rows: [
-        { param: 'Proses las', value: 'Satu uji hanya untuk satu proses: M (111), S (131, 135, 136, 138), T (141). Pengecualian: 135 dan 138 saling mencakup; kualifikasi dip (short-circuit) mencakup mode transfer lain, tidak sebaliknya. Dua proses atau lebih boleh dengan satu test piece multi-proses.', ref: 'Welding Sec. 3 D.1, Tabel 3.3, hlm. 3-13' },
-        { param: 'Jenis sambungan', value: 'Butt mencakup fillet, tidak sebaliknya. Sambungan T penetrasi penuh atau sebagian: welder harus lulus butt untuk proses dan posisi yang sama. Welder tack-only boleh diuji dengan Fig. 3.5 atau 3.6.', ref: 'Welding Sec. 3 D.3, hlm. 3-14 dan 3-15' },
-        { param: 'Grup filler (baja)', value: 'FM1 dan FM2 saling mencakup. FM3 mencakup FM1 sampai FM3. FM4 mencakup FM1 sampai FM4. FM5 hanya FM5. FM6 mencakup FM5 dan FM6.', ref: 'Welding Sec. 3 D.4, Tabel 3.6, hlm. 3-15' },
-        { param: 'Tipe elektroda SMAW', value: 'Tipe A, RA, RB, RC, RR, R hanya mencakup kelompoknya. Tipe B (basic: 15, 16, 18, 28, 45, 48) mencakup kelompok A dan B. Tipe C (10, 11) hanya C.', ref: 'Welding Sec. 3 D.5, Tabel 3.8, hlm. 3-16' },
-        { param: 'Posisi las (butt baja)', value: 'Contoh: uji PA mencakup PA dan PB. Uji PC mencakup PA, PB, PC. Uji PE (plate) mencakup PA sampai PE. Posisi lain dan fillet: lihat Tabel 3.13 dan 3.14, diagram posisi di Annex I.', ref: 'Welding Sec. 3 D.7, Tabel 3.13, hlm. 3-18' },
-        { param: 'Tebal dan diameter', value: 'Hitung dengan kalkulator di atas.', ref: 'Welding Sec. 3 D.6, Tabel 3.10 sampai 3.12, hlm. 3-16 dan 3-17' },
-      ],
-    },
-    {
-      title: 'Sertifikat dan masa berlaku',
-      columns: 'value',
-      rows: [
-        { param: 'Isi sertifikat', value: 'Rentang kualifikasi (grup material, proses, tipe filler, jenis sambungan, tebal, posisi), tanggal kedaluwarsa, nama, tanggal lahir, identitas dan foto welder, nama galangan atau pabrikan. Laporan uji dan catatan revalidasi diarsipkan sebagai lampiran sertifikat.', ref: 'Welding Sec. 3 E.2 dan E.3, hlm. 3-20' },
-        { param: 'Tanda tangan tiap 6 bulan', value: 'Oleh personel galangan yang bertanggung jawab atas mutu las. Syarat: welder bekerja cukup kontinu dalam lingkup sertifikat (jeda maksimal 6 bulan), pekerjaannya sesuai kondisi uji, dan tidak ada alasan meragukan keterampilannya. Bila ada yang tidak terpenuhi, BKI diberi tahu dan sertifikat dibatalkan.', ref: 'Welding Sec. 3 F.1.2 dan F.1.3, hlm. 3-20 dan 3-21' },
-        { param: 'Uji ulang wajib', value: 'Tidak menggunakan suatu proses lebih dari 6 bulan (uji ulang untuk proses itu), tidak mengelas sama sekali lebih dari 6 bulan, atau BKI meragukan keterampilannya.', ref: 'Welding Sec. 3 F.2, hlm. 3-21' },
-        { param: 'Revalidasi (satu opsi, tertulis di sertifikat)', value: '(1) uji ulang tiap 3 tahun. (2) Tiap 2 tahun, dua las dari 6 bulan terakhir diuji RT, UT, atau destruktif dan dicatat; memperpanjang 2 tahun. (3) Tetap berlaku selama ditandatangani, dengan verifikasi BKI paling lama tiap 3 tahun dan sistem mutu welder di galangan.', ref: 'Welding Sec. 3 F.1.4 dan F.3.1, hlm. 3-21 dan 3-22' },
-        { param: 'Bila syarat revalidasi tidak terpenuhi', value: 'Uji ulang dengan lingkup sama seperti uji awal. Bila lingkup uji ulang lebih sempit, rentang berikutnya mengikuti lingkup itu.', ref: 'Welding Sec. 3 F.3.3, hlm. 3-22' },
-        { param: 'Pengecualian (perbaikan)', value: 'Surveyor boleh mengizinkan welder berpengalaman tanpa dokumen kualifikasi, dengan batas waktu dan batas struktur, asal mutu las dapat diverifikasi (mis. NDT).', ref: 'Welding Sec. 3 G.2, hlm. 3-22' },
-        { param: 'Uji welder dalam uji prosedur', value: 'Boleh digabung dengan uji prosedur dan namanya masuk persetujuan WPS. Sertifikat welder hanya terbit bila seluruh ketentuan standar terpenuhi dan tercatat di formulir Annex C.', ref: 'Welding Sec. 3 G.3, hlm. 3-22' },
-      ],
-    },
-  ],
-  notes: ['Formulir uji welder ada di Annex C dan format WPS/WPQR di Annex D; keduanya belum dimuat di sini.', 'Laporan uji dan hasil per spesimen dicatat p (passed) atau np (not passed) di formulir Annex C.'],
-};
-
-const WPS: CriteriaSet = {
-  source: SRC,
-  groups: [
-    {
-      title: 'Pengajuan dan alur persetujuan',
-      columns: 'value',
-      rows: [
-        { param: 'Kapan uji prosedur', value: 'Di works pengguna di bawah pengawasan BKI, sebelum fabrikasi dimulai. Kondisi workshop (pelindung cuaca, jig, welder, cold-forming, heat treatment) ikut diuji.', ref: 'Welding Sec. 4 A.1.1, hlm. 4-1' },
-        { param: 'Alur pWPS ke WPS', value: 'Galangan menyusun pWPS, test piece dilas di bawah pengawasan Surveyor. Bila lolos, BKI dapat menyetujuinya sebagai WPS. Bila hasil kurang, pWPS direvisi dan test piece dilas ulang.', ref: 'Welding Sec. 12 F.2.1 sampai F.2.4, hlm. 12-7 dan 12-8' },
-        { param: 'Berkas permohonan', value: 'Ke BKI Head Office dengan tembusan Surveyor lokal: lingkup (komponen, material, tebal, diameter), proses, posisi, peralatan dan parameter, bentuk las, consumable, persiapan sambungan, cold atau hot forming, shop primer, jig, preheat dan heat input, PWHT, welder, tanggal dan lokasi uji. Sertakan pWPS dan sertifikat material.', ref: 'Welding Sec. 12 F.2.2, hlm. 12-7' },
-        { param: 'Welder dalam uji prosedur', value: 'Sebaiknya minimal dua welder atau dua tim operator. Tiap orang menyiapkan tack, menyetel alat, arus, dan feed rate sendiri.', ref: 'Welding Sec. 4 B.5.3, hlm. 4-4' },
-        { param: 'Pengecualian (perbaikan)', value: 'Surveyor boleh mengizinkan proses tanpa uji prosedur, dengan batas waktu dan struktur, bila terbukti lewat uji lain (mis. NDT atau production test).', ref: 'Welding Sec. 4 A.1.4, hlm. 4-1' },
-      ],
-    },
-    {
-      title: 'Uji butt weld baja (ReH ≤ 400 N/mm² dan YP47)',
-      columns: 'value',
-      rows: [
-        { param: 'Dimensi test piece', value: 'Gunakan kalkulator di atas.', ref: 'Welding Sec. 12 F.4.2.1, hlm. 12-9' },
-        { param: 'NDT sebelum dipotong', value: 'Visual 100%, uji retak permukaan 100% (PT atau MT), RT atau UT 100%. Penilaian ISO 5817 level B, kecuali excess weld metal dan excess penetration level C.', ref: 'Welding Sec. 12 F.4.2.2, hlm. 12-10 dan 12-11' },
-        { param: 'Spesimen', value: 'Tarik transversal 2, tarik longitudinal 1 (bila consumable belum disetujui BKI atau pengaruh pada weld metal besar), bend transversal 4 (tebal 12 mm ke atas boleh 4 side bend), Charpy V, makro 1, kekerasan.', ref: 'Welding Sec. 12 F.4.2.2, hlm. 12-10' },
-        { param: 'Bend', value: 'Mandrel 4 kali tebal spesimen, sudut 180°. Pori kecil sampai 3 mm ditoleransi. Elongasi bend harus tercapai sebelum retak pertama muncul.', ref: 'Welding Sec. 12 F.4.2.2.4, hlm. 12-12' },
-        { param: 'Charpy', value: 'Rata-rata tiga spesimen per lokasi notch (weld metal, fusion line, HAZ). Tebal di bawah 10 mm boleh specimen lebih kecil dengan energi direduksi: 10×7,5 menjadi 5/6, 10×5 menjadi 2/3. Tebal di bawah 5 mm umumnya tanpa Charpy.', ref: 'Welding Sec. 12 F.4.2.2.5, hlm. 12-12 dan 12-14' },
-        { param: 'Kekerasan', value: 'Wajib untuk baja dengan ReH 355 N/mm² ke atas dan umumnya coran dan tempa. Vickers HV10. Maksimum 350 HV10 (baja kekuatan tinggi, coran, tempa ReH ≤ 400, YP47); 380 HV10 untuk baja BCA.', ref: 'Welding Sec. 12 F.4.2.2.7, hlm. 12-14 dan 12-15' },
-        { param: 'Tambahan', value: 'CTOD dapat diminta untuk baja YP47.', ref: 'Welding Sec. 12 F.4.2.2.8, hlm. 12-15' },
-      ],
-    },
-    {
-      title: 'Persyaratan hasil uji prosedur (Tabel 12.2)',
-      columns: 'value',
-      rows: [
-        { param: 'A, B, D, E (normal)', value: 'Yield ≥ 305, tarik ≥ 400 N/mm², elongasi ≥ 22%. Charpy 47 J (PA, PC, PE), 34 J (PF, PG dan las mekanis penuh). Suhu: A +20, B dan D 0, E −20 °C.', note: 'Grade A dan B: energi minimum 27 J di fusion line dan HAZ.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
-        { param: 'A32 sampai F32', value: 'Yield ≥ 335, tarik ≥ 440 N/mm², elongasi ≥ 22%. Charpy 47 J / 34 J / 34 J. Suhu: A32 +20, D32 0, E32 −20, F32 −40 °C.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
-        { param: 'A36 sampai F36', value: 'Yield ≥ 375, tarik ≥ 490 N/mm², elongasi ≥ 22%. Charpy 47 J / 34 J / 34 J. Suhu sama seperti A32 sampai F32.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
-        { param: 'A40 sampai F40', value: 'Yield ≥ 400, tarik ≥ 510 N/mm², elongasi ≥ 22%. Charpy 47 J (PA, PC, PE), 39 J (PF, PG dan mekanis penuh). Suhu sama.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
-        { param: 'E47', value: 'Yield ≥ 460, tarik ≥ 570 N/mm², elongasi ≥ 19%. Charpy 64 J di semua posisi pada −20 °C. Mandrel bend 5 kali tebal.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
-      ],
-    },
-    {
-      title: 'Retest dan pelaporan',
-      columns: 'value',
-      collapsed: true,
-      rows: [
-        { param: 'NDT gagal', value: 'Satu test piece baru dilas dan diperiksa sama. Gagal lagi: pWPS dianggap tidak mampu memenuhi syarat tanpa modifikasi.', ref: 'Welding Sec. 12 F.4.4, hlm. 12-21' },
-        { param: 'Spesimen destruktif gagal karena cacat las', value: 'Dua spesimen pengganti untuk tiap yang gagal. Tarik gagal: dua tambahan, keduanya harus lolos. Kekerasan: satu nilai terlalu tinggi memicu uji tambahan, semuanya tidak boleh melebihi batas.', ref: 'Welding Sec. 12 F.4.4, hlm. 12-21 dan 12-22' },
-        { param: 'Charpy gagal', value: 'Tiga spesimen tambahan; rata-rata enam harus memenuhi, hanya dua boleh di bawah rata-rata dan hanya satu di bawah 70% nilai syarat. Selain itu uji prosedur gagal.', ref: 'Welding Sec. 4 C.2.3, hlm. 4-6; Sec. 12 F.4.4, hlm. 12-22' },
-        { param: 'WPQR dan laporan', value: 'Kondisi las dan hasil uji dicatat dalam WPQR (format Annex D), ditandatangani Surveyor penyaksi dan welding supervisor, dikirim ke BKI rangkap dua. Sisa test piece dan dokumen disimpan sampai persetujuan BKI terbit.', ref: 'Welding Sec. 12 F.4.5, hlm. 12-22; Sec. 4 C.3, hlm. 4-6' },
-      ],
-    },
-    {
-      title: 'Rentang persetujuan WPS',
-      columns: 'value',
-      rows: [
-        { param: 'Tebal', value: 'Gunakan kalkulator di atas. Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas.', ref: 'Welding Sec. 12 F.9.5, Tabel 12.6 dan 12.7, hlm. 12-30 sampai 12-32' },
-        { param: 'Posisi', value: 'Uji di satu posisi hanya berlaku untuk posisi itu. Untuk rentang posisi, las di posisi heat input tertinggi (umumnya PF) dan terendah (umumnya PC); PG diuji sendiri. Uji PC dapat mencakup PA dan PC bila heat input sesuai. Aluminium: satu posisi mencakup semua.', ref: 'Welding Sec. 12 F.9.6, hlm. 12-30' },
-        { param: 'Proses', value: 'Hanya untuk proses yang diuji. Multi-run ke single-run tidak boleh. Proses tunggal dari WPS multi-proses tidak boleh dipakai di produksi. Las mekanis dan otomatis diuji terpisah dari semi-otomatis. Gas pelindung terbatas pada komposisi nominal yang diuji.', ref: 'Welding Sec. 12 F.9.7, hlm. 12-32' },
-        { param: 'Consumable', value: 'Heat input sampai 50 kJ/cm: boleh ganti merk ke consumable BKI dengan grade mark sama dan hidrogen sama atau lebih rendah. Baja 890 dan 960 N/mm² serta high heat input: merk tidak boleh diganti.', ref: 'Welding Sec. 12 F.9.8, hlm. 12-32' },
-        { param: 'Jenis arus', value: 'Ganti jenis arus (AC, DC, pulsa) atau polaritas perlu kualifikasi baru. Proses 111 (SMAW): AC mencakup DC bila tanpa uji impact.', ref: 'Welding Sec. 12 F.9.9, hlm. 12-32' },
-        { param: 'Heat input', value: 'Gunakan kalkulator di atas.', ref: 'Welding Sec. 12 F.9.10, hlm. 12-33' },
-        { param: 'Grup aluminium', value: 'Grup A: 5754. Grup B: 5059, 5083, 5086, 5383, 5456. Grup C: 6005A, 6061, 6082. Uji satu paduan mencakup paduan grup yang sama dengan kekuatan tarik sama atau lebih rendah. Grup B mencakup grup A.', ref: 'Welding Sec. 12 F.9.4.6, hlm. 12-29 dan 12-30' },
-      ],
-    },
-    {
-      title: 'Masa berlaku dan production test',
-      columns: 'value',
-      rows: [
-        { param: 'Berpindah works', value: 'Persetujuan prosedur umumnya tidak dapat dipindahkan. Cabang terdekat di bawah pengawasan tetap works induk bisa dikecualikan. Uji di workshop tidak otomatis berlaku untuk las di lapangan.', ref: 'Welding Sec. 4 D.1, hlm. 4-6 dan 4-7' },
-        { param: 'Masa berlaku (lambung)', value: 'Umumnya tanpa batas waktu selama kondisi uji tidak berubah signifikan. Terikat pada persetujuan welding shop dan berakhir bersamanya. BKI memeriksa saat pembaruan tiga tahunan.', ref: 'Welding Sec. 4 D.3.1 sampai D.3.3 dan Tabel 4.1, hlm. 4-7 dan 4-8' },
-        { param: 'Dicabut', value: 'BKI dapat mencabut sebagian atau seluruhnya dan meminta uji baru bila ragu proses diterapkan benar, atau ada cacat atau kerusakan las.', ref: 'Welding Sec. 4 D.3.4, hlm. 4-7' },
-        { param: 'Production test', value: 'Dilakukan selama fabrikasi bila proses lama tidak dipakai di bawah pengawasan BKI, ada keraguan mutu, atau parameter, consumable, atau personel berubah. Lingkup ditentukan kasus per kasus.', ref: 'Welding Sec. 4 A.3.2 dan A.3.3, hlm. 4-2; Sec. 12 I.4, hlm. 12-61' },
-      ],
-    },
-  ],
-  notes: [
-    'Belum dimuat di sini, buka dokumen: uji fillet dan cruciform (12.F.4.3, Tabel 12.4), baja kekuatan sangat tinggi (12.F.5), aluminium (12.F.6), dan Annex D (format WPS dan WPQR).',
-    'Persyaratan impact Tabel 12.2 berlaku untuk test piece dengan las tegak lurus arah rol pelat.',
-  ],
-};
-
-const INSPECT: CriteriaSet = {
-  source: SRC,
-  groups: [
-    {
-      title: 'Grade mutu las (Tabel 12.10)',
-      columns: 'value',
-      rows: [
-        { param: 'Grade 1: ISO 5817 level B', value: 'Tegangan statis berat atau terutama dinamis, dan atau esensial bagi keutuhan struktur. Contoh: sambungan transversal pada flens atas dan bawah dalam 0,5 L tengah kapal (kulit dasar termasuk bilge strake, strength deck termasuk sheer strake), girder dan stiffener longitudinal, hatch coaming longitudinal, rudder heel, kopling rudder, shaft strut, main girder engine bed. Inspeksi: visual, cek dimensi acak, NDT intensitas lebih besar, leak test bila perlu.', ref: 'Welding Sec. 12 Tabel 12.10, hlm. 12-64 dan 12-65' },
-        { param: 'Grade 2: ISO 5817 level C', value: 'Tegangan sedang, atau kegagalan hanya menghilangkan fungsi komponen tanpa membahayakan struktur. Contoh: sekat longitudinal di daerah flens, sambungan transversal di luar 0,5 L, kulit lainnya dan double bottom, sekat transversal kedap air kapal kargo kering, web frame, tutup palka. NDT intensitas lebih ringan.', ref: 'Welding Sec. 12 Tabel 12.10, hlm. 12-64 dan 12-65' },
-        { param: 'Grade 3: ISO 5817 level D', value: 'Tegangan kecil, komponen sekunder: geladak, sekat dan stiffener di luar struktur utama, geladak superstruktur dan rumah geladak, bulwark. Visual; NDT bila ragu.', ref: 'Welding Sec. 12 Tabel 12.10, hlm. 12-64 dan 12-65' },
-        { param: 'Standar lain', value: 'Ketentuan sebanding dari standar lain boleh dipakai untuk penilaian dengan persetujuan BKI.', ref: 'Welding Sec. 12 Tabel 12.10 catatan 4, hlm. 12-65' },
-      ],
-    },
-    {
-      title: 'Lingkup NDT (12.I.6)',
-      columns: 'value',
-      rows: [
-        { param: 'Jumlah titik uji grade 1 dan 2', value: 'Gunakan kalkulator di atas. Sekitar 2/3 pada grade 1 dan 1/3 pada grade 2. Kapal tanpa bukti kekuatan memanjang khusus (umumnya panjang di bawah 65 m) boleh 70%, disepakati dengan BKI dan dicatat di inspection schedule.', ref: 'Welding Sec. 12 I.6.3, I.6.4, I.6.6, hlm. 12-61 dan 12-62' },
-        { param: 'Pengurangan lingkup', value: 'BKI Head Office dapat menyetujui bila kondisi produksi tetap (welder, proses, consumable sama, repetisi, atau las otomatis) dan terbukti hasil seragam baik dengan repair rate rendah.', ref: 'Welding Sec. 12 I.6.7, hlm. 12-62' },
-        { param: 'Lokasi RT acak', value: 'Utamanya di persilangan las longitudinal dan transversal, sambungan seksi, serta sambungan sulit atau dilas di posisi tetap.', ref: 'Welding Sec. 12 I.6.8, hlm. 12-62 dan 12-63' },
-        { param: 'RT atau UT', value: 'UT boleh menggantikan sebagian RT; untuk tebal 30 mm ke atas UT lebih dipilih. Satu titik RT adalah film 480 mm, satu titik UT adalah 1 m las.', ref: 'Welding Sec. 12 I.6.3 dan I.6.9, hlm. 12-61 dan 12-63' },
-        { param: 'Uji retak permukaan', value: 'Umumnya setelah las seksi besar, coran dan tempa, las di bawah tegangan atau suhu rendah, bevel volume besar (tebal sekitar 30 mm ke atas), dan fillet tebal (mis. sternpost, pemasangan mast, stool sekat).', ref: 'Welding Sec. 12 I.6.11, hlm. 12-63' },
-        { param: 'Komponen khusus', value: 'Deck stringer dan sheer strake dalam 0,5 L: grade 1, UT 100% bila perlu penetrasi penuh; di luar 0,5 L: grade 2, UT 10%. Kopling rudder horizontal ke badan rudder dan rudderstock ke kopling: grade 1, UT 100% dan uji retak permukaan 100%. T-joint bevel penetrasi penuh: grade 1 atau 2 menurut posisi, UT 100% atau 10%. Restart electroslag atau electrogas: RT atau UT 100% atau 10% menurut grade, UT dengan sensitivitas naik 12 dB.', ref: 'Welding Sec. 12 I.6.5, hlm. 12-62' },
-      ],
-    },
-    {
-      title: 'Specimen produksi dan leak test',
-      columns: 'value',
-      rows: [
-        { param: 'Specimen produksi', value: 'Dapat diminta bila material, proses, atau beban memerlukan bukti sifat mekanis sambungan produksi. Dilas dan diuji seperti uji prosedur; lingkup ditentukan kasus per kasus.', ref: 'Welding Sec. 12 I.4, hlm. 12-61' },
-        { param: 'Leak test las', value: 'Sesuai Rules for Hull, sebelum cat atau semen. Metode lain (udara bertekanan, vakum, deteksi gas) boleh dengan persetujuan BKI; BKI juga dapat meminta sebagai tambahan.', ref: 'Welding Sec. 12 I.5, hlm. 12-61' },
-      ],
-    },
-  ],
-  notes: [
-    'Dokumen menulis "Table 12.9" di I.6.1 dan I.6.2, tetapi tabel grade mutu las bernomor 12.10 (hlm. 12-64).',
-    'Rumus jumlah titik uji memuat koefisien untuk kapal kargo, bulk, kontainer, dan tanker. Tongkang dan ponton dengan daerah layar terbatas mengacu Rules for Domestic Ships (Pt.8 Vol.I) Sec. 5.',
-    'Kriteria penerimaan NDT rinci ada di Sec. 10 dan belum dimuat di sini.',
-  ],
-};
-
-export const WELDING_CRITERIA = { welder: WELDER, wps: WPS, inspect: INSPECT } as const;
+   import { addM } from './classValidity/dateUtils';
+   import type { CriteriaSet } from './newbuildingCriteria';
+   
+   export type Range = { lo: number; hi: number | null };
+   
+   /* ------------------------------------------------------------------ Welder (Sec. 3) */
+   
+   /** Rentang tebal yang terkualifikasi untuk welder, dari tebal deposit uji t (Tabel 3.10, hlm. 3-17). hi null = tanpa batas atas. */
+   export function welderThickness(t: number | null): Range | null {
+     if (t === null || !(t > 0)) return null;
+     if (t < 3) return { lo: t, hi: 2 * t };
+     if (t < 12) return { lo: 3, hi: 2 * t };
+     return { lo: 3, hi: null };
+   }
+   
+   /** Rentang diameter luar pipa yang terkualifikasi, dari D uji (Tabel 3.12, hlm. 3-17). */
+   export function welderPipeDiameter(d: number | null): Range | null {
+     if (d === null || !(d > 0)) return null;
+     if (d <= 25) return { lo: d, hi: 2 * d };
+     return { lo: Math.max(0.5 * d, 25), hi: null };
+   }
+   
+   export type MandrelMat = 'steel' | 'yp47' | 'al5754' | 'alOther';
+   /** Rasio diameter mandrel terhadap tebal (Tabel 3.1, hlm. 3-9). */
+   export const MANDREL_RATIO: Record<MandrelMat, number> = { steel: 4, yp47: 5, al5754: 3, alOther: 6 };
+   export const MANDREL_LABEL: Record<MandrelMat, string> = {
+     steel: 'Baja struktural normal dan kekuatan tinggi',
+     yp47: 'Baja YP47',
+     al5754: 'Aluminium 5754',
+     alOther: 'Aluminium 5083, 5086, 5456, 5454, 5059, 5383, 6082, 6061, 6106, 6005',
+   };
+   export const mandrelDiameter = (t: number | null, mat: MandrelMat): number | null => (t !== null && t > 0 ? t * MANDREL_RATIO[mat] : null);
+   
+   export type RevalOption = 1 | 2 | 3;
+   export const REVAL_LABEL: Record<RevalOption, string> = {
+     1: 'Uji ulang tiap 3 tahun',
+     2: 'Tiap 2 tahun, dua las dari 6 bulan terakhir diuji RT/UT/destruktif',
+     3: 'Berlaku selama ditandatangani, diverifikasi BKI paling lama tiap 3 tahun',
+   };
+   
+   /**
+    * Tanggal penting sertifikat welder (Sec. 3 F, hlm. 3-20 sampai 3-22).
+    * Tanda tangan tiap 6 bulan sejak tanggal terbit. Opsi 1: habis 3 tahun. Opsi 2: habis 2 tahun, dua las diambil pada
+    * 6 bulan terakhir periode itu. Opsi 3: tidak ada tanggal habis, tetapi verifikasi BKI paling lama 3 tahun.
+    */
+   export function welderDates(issue: Date | null, opt: RevalOption, today: Date) {
+     if (!issue) return null;
+     let k = 1;
+     let nextSign = addM(issue, 6);
+     while (nextSign < today && k < 1000) {
+       k += 1;
+       nextSign = addM(issue, 6 * k);
+     }
+     const expiry = opt === 1 ? addM(issue, 36) : opt === 2 ? addM(issue, 24) : null;
+     return {
+       nextSign,
+       expiry,
+       weldWindowFrom: opt === 2 && expiry ? addM(expiry, -6) : null,
+       verifyBy: opt === 3 ? addM(issue, 36) : null,
+     };
+   }
+   
+   /* ------------------------------------------------------------------ WPS dan WPQR (Sec. 4, Sec. 12.F) */
+   
+   export type WeldMode = 'manual' | 'auto';
+   /** Ujung test piece yang dibuang di tiap sisi panjang (Fig. 12.1, hlm. 12-9). Panjang pakai = b dikurangi dua kali nilai ini. */
+   export const DISCARD_MM = 50;
+   
+   /** Dimensi minimum test piece butt (12.F.4.2.1, hlm. 12-9). a = setengah lebar di tiap sisi las (Fig. 12.1); batas minimum 150/200 mm berlaku untuk a dan mengikuti jenis las. */
+   export function wpsTestPiece(t: number | null, mode: WeldMode) {
+     if (t === null || !(t > 0)) return null;
+     if (mode === 'manual') {
+       const a = Math.max(3 * t, 150);
+       const length = Math.max(6 * t, 350);
+       return { a, width: 2 * a, length, usable: length - 2 * DISCARD_MM, lengthIsMin: true };
+     }
+     const a = Math.max(4 * t, 200);
+     return { a, width: 2 * a, length: 1000, usable: 1000 - 2 * DISCARD_MM, lengthIsMin: true };
+   }
+   
+   export type RunKind = 'single' | 'multi';
+   export type JointKind = 'butt' | 'fillet';
+   
+   /** Rentang tebal yang disetujui WPS untuk baja (Tabel 12.6, hlm. 12-31). Null bila di luar tabel (t ≤ 3, atau single-run t > 100). */
+   export function wpsThickness(t: number | null, run: RunKind, joint: JointKind): Range | null {
+     if (t === null || !(t > 3)) return null;
+     if (joint === 'fillet') {
+       if (t < 30) return { lo: 3, hi: 2 * t };
+       return { lo: 5, hi: null };
+     }
+     if (run === 'single') {
+       if (t <= 12) return { lo: Math.max(0.5 * t, 3), hi: 1.3 * t };
+       if (t <= 40) return { lo: 0.5 * t, hi: 1.1 * t };
+       if (t <= 100) return { lo: 0.7 * t, hi: 1.1 * t };
+       return null;
+     }
+     if (t <= 12) return { lo: 3, hi: 2 * t };
+     if (t <= 100) return { lo: 0.5 * t, hi: 2 * t };
+     return { lo: 50, hi: 2 * t };
+   }
+   
+   /** Rentang throat fillet single-run untuk baja: 0,75a sampai 1,5a (12.F.9.5.2, hlm. 12-30). Multi-run: tanpa batas. */
+   export const throatRangeSingle = (a: number | null): Range | null => (a !== null && a > 0 ? { lo: 0.75 * a, hi: 1.5 * a } : null);
+   
+   export type HeatCond = 'normal' | 'hs' | 'hsQT';
+   export const HEAT_COND_LABEL: Record<HeatCond, string> = {
+     normal: 'Baja normal dan kekuatan tinggi (Sec.4.B)',
+     hs: 'Baja kekuatan sangat tinggi (Sec.4.D)',
+     hsQT: 'Baja kekuatan sangat tinggi, kondisi QT',
+   };
+   
+   /** High heat input: > 50 kJ/cm, atau > 35 kJ/cm untuk kondisi QT kekuatan ≥ 420 N/mm² (12.F.3.1.5, hlm. 12-8). */
+   export const isHighHeatInput = (hi: number, cond: HeatCond): boolean => hi > 50 || (cond === 'hsQT' && hi > 35);
+   
+   /**
+    * Batas atas heat input yang disetujui (12.F.9.10, hlm. 12-33): 25% di atas heat input uji atau 55 kJ/cm (38,5 untuk QT),
+    * mana yang lebih kecil. Untuk high heat input: 10% di atas heat input uji. Bila pelat punya notasi high heat input,
+    * nilainya tidak boleh melebihi notasi pelat yang dipakai di produksi (tidak dihitung di sini).
+    */
+   export function heatInputLimit(hi: number | null, cond: HeatCond) {
+     if (hi === null || !(hi > 0)) return null;
+     const high = isHighHeatInput(hi, cond);
+     if (high) return { limit: 1.1 * hi, high, by: 'high' as const };
+     const cap = cond === 'hsQT' ? 38.5 : 55;
+     const pct = 1.25 * hi;
+     return pct <= cap ? { limit: pct, high, by: 'pct' as const } : { limit: cap, high, by: 'cap' as const };
+   }
+   
+   /** Energi Charpy minimum untuk specimen berlebar kurang dari 10 mm (Tabel 12.3, hlm. 12-14). Lebar 10 = nilai penuh. */
+   export function charpyReduced(required: number | null, width: 10 | 7.5 | 5): number | null {
+     if (required === null || !(required > 0)) return null;
+     return width === 10 ? required : width === 7.5 ? (required * 5) / 6 : (required * 2) / 3;
+   }
+   
+   /** Kekerasan maksimum hasil uji prosedur butt (12.F.4.2.2.7, hlm. 12-15): 350 HV10, atau 380 HV10 untuk baja BCA. */
+   export const HARDNESS_MAX = { standard: 350, bca: 380 } as const;
+   
+   /* ------------------------------------------------------------------ Inspeksi (Sec. 12.I) */
+   
+   export type ShipKind = 'dry' | 'bulk' | 'container' | 'tanker1' | 'tanker2' | 'tanker2lb';
+   export const SHIP_KIND_LABEL: Record<ShipKind, string> = {
+     dry: 'Kapal kargo kering',
+     bulk: 'Bulk carrier',
+     container: 'Kapal kontainer',
+     tanker1: 'Tanker lambung tunggal',
+     tanker2: 'Tanker lambung ganda (kimia)',
+     tanker2lb: 'Tanker lambung ganda dengan sekat memanjang tambahan',
+   };
+   /** Koefisien cB dan cH (12.I.6.3, hlm. 12-62). */
+   export const SHIP_COEF: Record<ShipKind, { cB: number; cH: number }> = {
+     dry: { cB: 1.3, cH: 0.5 },
+     bulk: { cB: 1.3, cH: 1.3 },
+     container: { cB: 1.5, cH: 1.3 },
+     tanker1: { cB: 1.0, cH: 1.3 },
+     tanker2: { cB: 1.5, cH: 1.3 },
+     tanker2lb: { cB: 1.5, cH: 1.5 },
+   };
+   export type FrameKind = 'transverse' | 'mixed' | 'longitudinal';
+   export const FRAME_LABEL: Record<FrameKind, string> = { transverse: 'Gading melintang', mixed: 'Campuran melintang dan memanjang', longitudinal: 'Gading memanjang' };
+   export const FRAME_CP: Record<FrameKind, number> = { transverse: 1.5, mixed: 2.0, longitudinal: 2.3 };
+   
+   /**
+    * Jumlah titik uji grade 1 (film radiografi 480 mm; bila UT, 1 m las per titik) menurut 12.I.6.3 (hlm. 12-61 dan 12-62):
+    * A = 0,8 · AL · cp · (AB · cB + AH · cH), AL = L / (16 · a0), a0 = L/500 + 0,48 (maks. 1,5), AB = B/2,5, AH = H/2,5.
+    * Dokumen menulis "H = length of ship" untuk L; dibaca sebagai panjang kapal L (m). H = depth.
+    * reduce70: kapal tanpa bukti kekuatan memanjang khusus (umumnya < 65 m) boleh 70%, disepakati dengan BKI (6.6).
+    */
+   export function testPositions(i: { L: number | null; B: number | null; H: number | null; ship: ShipKind; frame: FrameKind; reduce70: boolean }) {
+     const { L, B, H } = i;
+     if (L === null || B === null || H === null || !(L > 0) || !(B > 0) || !(H > 0)) return null;
+     const a0 = Math.min(L / 500 + 0.48, 1.5);
+     const AL = L / (16 * a0);
+     const { cB, cH } = SHIP_COEF[i.ship];
+     const cp = FRAME_CP[i.frame];
+     const full = 0.8 * AL * cp * ((B / 2.5) * cB + (H / 2.5) * cH);
+     const A = i.reduce70 ? full * 0.7 : full;
+     return { a0, AL, A, grade1: (A * 2) / 3, grade2: A / 3 };
+   }
+   
+   /** Level ISO 5817 menurut grade mutu las (Tabel 12.10, hlm. 12-65). */
+   export const ISO5817_LEVEL: Record<1 | 2 | 3, 'B' | 'C' | 'D'> = { 1: 'B', 2: 'C', 3: 'D' };
+   
+   /* ------------------------------------------------------------------ Kapal Domestik (Pt.8 Vol.I Bab 5) */
+   
+   export type DomesticJoint = 'plate' | 'pipe' | 'tjoint';
+   export const DOMESTIC_JOINT_LABEL: Record<DomesticJoint, string> = { plate: 'Butt pelat', pipe: 'Butt pipa', tjoint: 'T-joint' };
+   /** Dimensi minimum sampel uji prosedur (Gbr. 5.1 sampai 5.3, hlm. 5-2 dan 5-3). a = tiap sisi las. b tidak ada untuk pipa. */
+   export const domesticTestPiece = (kind: DomesticJoint): { a: number; b: number | null } => ({ a: 150, b: kind === 'pipe' ? null : 250 });
+   
+   /** Rentang tebal material induk (Tabel 5.2, hlm. 5-5), butt, dari tebal sampel uji t. Baris 3 < t ≤ 12 tertulis "1,5 t sampai 2 t" di dokumen; dipakai 0,5 t (minimal 3 mm) sesuai Tabel 12.6 dan ISO 15614-1. */
+   export function domesticThickness(t: number | null): Range | null {
+     if (t === null || !(t > 3) || t > 150) return null;
+     if (t <= 12) return { lo: Math.max(0.5 * t, 3), hi: 2 * t };
+     if (t <= 40) return { lo: 5, hi: 2 * t };
+     return { lo: 5, hi: 200 };
+   }
+   
+   /** Tebal deposit maksimum per proses (Tabel 5.2): 2s; bila s ≥ 20 mm pada t > 20: 2t (t ≤ 40), 200 (t ≤ 100), 300 (t ≤ 150). */
+   export function domesticDepositMax(t: number | null, s: number | null): number | null {
+     if (t === null || s === null || !(t > 3) || t > 150 || !(s > 0)) return null;
+     if (t <= 20 || s < 20) return 2 * s;
+     if (t <= 40) return 2 * t;
+     return t <= 100 ? 200 : 300;
+   }
+   
+   /** Jumlah minimum posisi uji NDT kapal domestik (Bab 5 B.3.1, hlm. 5-5 dan 5-6): A = L(B+H)/46,5. L = Lpp, H diukur pada L/2. 2/3 grade 1, 1/3 grade 2. */
+   export function domesticTestPositions(L: number | null, B: number | null, H: number | null) {
+     if (L === null || B === null || H === null || !(L > 0) || !(B > 0) || !(H > 0)) return null;
+     const A = (L * (B + H)) / 46.5;
+     return { A, grade1: (A * 2) / 3, grade2: A / 3 };
+   }
+   
+   /* ------------------------------------------------------------------ Tabel acuan (tanpa isian) */
+   
+   const SRC = 'bkiWelding' as const;
+   
+   const WELDER: CriteriaSet = {
+     source: SRC,
+     groups: [
+       {
+         title: 'Siapa yang diuji dan siapa yang menguji',
+         columns: 'value',
+         rows: [
+           { param: 'Wajib uji kualifikasi', value: 'Welder yang mengelas manual atau semi-mekanis (SMAW, MIG/MAG, FCAW) dan mutunya bergantung pada keterampilan tangan. Operator mesin otomatis (SAW, MAG dengan auto-carriage) wajib bila ikut mengatur atau menyetel mesin.', ref: 'Welding Sec. 3 A.2.1 dan A.2.3, hlm. 3-1' },
+           { param: 'Uji awal di welding shop', value: 'Dilakukan supervisor las di hadapan Surveyor. Formulir hasil diparaf Surveyor, lalu BKI Head Office menerbitkan sertifikat.', ref: 'Welding Sec. 3 B.1, hlm. 3-2' },
+           { param: 'Uji ulang di welding shop', value: 'Welding engineer yang diakui BKI boleh menguji ulang sendiri. Perpanjangan dua tahun hanya boleh diizinkan BKI, dengan berkas lengkap (WPS, formulir uji, laporan).', ref: 'Welding Sec. 3 B.2, hlm. 3-2' },
+           { param: 'Daftar dan simbol welder', value: 'Welding shop menyimpan daftar welder: jumlah, nama atau kode, lingkup uji, tanggal uji awal dan ulang. Tiap welder punya simbol tersendiri. BKI dapat meminta komponen atau las ditandai simbol welder.', ref: 'Welding Sec. 3 A.4, hlm. 3-2' },
+         ],
+       },
+       {
+         title: 'Test piece dan pengujian',
+         columns: 'value',
+         rows: [
+           { param: 'WPS untuk uji', value: 'Welding shop membuat WPS atau pWPS terpisah untuk tiap pekerjaan las. Kondisi las uji harus sama dengan produksi.', ref: 'Welding Sec. 3 C.1, hlm. 3-2' },
+           { param: 'Test piece butt plate', value: 'Panjang minimum 200 mm, lebar minimum 100 mm (baja dan aluminium).', ref: 'Welding Sec. 3 Fig. 3.1, hlm. 3-3' },
+           { param: 'Penandaan', value: 'Sebelum las: cap spesimen KI (pipa tetap: tandai posisi jam 12). Sesudah las: kode atau nama welder, posisi las, grade material.', ref: 'Welding Sec. 3 C.3.2.1 dan C.3.2.2, hlm. 3-6' },
+           { param: 'Stop dan restart', value: 'Minimal satu stop-restart di root run dan di capping run. Tandai area itu untuk radiografi.', ref: 'Welding Sec. 3 C.3.2.3, hlm. 3-6' },
+           { param: 'Butt weld', value: 'Visual dan bend test. Boleh diganti radiografi, UT (baja ferritik tebal lebih dari 8 mm), atau fracture test, kecuali untuk proses gas-shielded dengan kawat solid atau metal cored.', ref: 'Welding Sec. 3 C.4.1, hlm. 3-7' },
+           { param: 'Fillet weld', value: 'Visual dan fracture test. Dua macro section boleh menggantikan fracture test.', ref: 'Welding Sec. 3 C.4.1, hlm. 3-7' },
+           { param: 'Visual', value: 'Tanpa retak atau cacat serius. ISO 5817 level B (ISO 10042 untuk aluminium), kecuali excess weld metal, excess penetration, excessive convexity, dan excessive throat thickness: level C.', ref: 'Welding Sec. 3 C.4.2, hlm. 3-7' },
+           { param: 'Bend test baja', value: 'Dua face dan dua root bend untuk uji awal (satu face dan satu root untuk perpanjangan). Tebal 12 mm ke atas boleh empat side bend 10 mm. Dibengkokkan 180°. Tidak boleh ada cacat terbuka lebih dari 3 mm; jumlah cacat di atas 1 mm dan di bawah 3 mm paling banyak 10 mm per spesimen. Minimal satu spesimen memuat satu stop-restart.', ref: 'Welding Sec. 3 C.4.3, hlm. 3-7 sampai 3-9' },
+           { param: 'Retest', value: 'Gagal sebagian: boleh langsung dilas satu test piece baru untuk tiap jenis sambungan dan posisi yang gagal, dengan spesimen ganda; semuanya harus lolos. Gagal seluruhnya atau gagal retest: welder wajib latihan tambahan.', ref: 'Welding Sec. 3 C.5.1, hlm. 3-12' },
+         ],
+       },
+       {
+         title: 'Rentang kualifikasi',
+         columns: 'value',
+         collapsed: true,
+         rows: [
+           { param: 'Proses las', value: 'Satu uji hanya untuk satu proses: M (111), S (131, 135, 136, 138), T (141). Pengecualian: 135 dan 138 saling mencakup; kualifikasi dip (short-circuit) mencakup mode transfer lain, tidak sebaliknya. Dua proses atau lebih boleh dengan satu test piece multi-proses.', ref: 'Welding Sec. 3 D.1, Tabel 3.3, hlm. 3-13' },
+           { param: 'Jenis sambungan', value: 'Butt mencakup fillet, tidak sebaliknya. Sambungan T penetrasi penuh atau sebagian: welder harus lulus butt untuk proses dan posisi yang sama. Welder tack-only boleh diuji dengan Fig. 3.5 atau 3.6.', ref: 'Welding Sec. 3 D.3, hlm. 3-14 dan 3-15' },
+           { param: 'Grup filler (baja)', value: 'FM1 dan FM2 saling mencakup. FM3 mencakup FM1 sampai FM3. FM4 mencakup FM1 sampai FM4. FM5 hanya FM5. FM6 mencakup FM5 dan FM6.', ref: 'Welding Sec. 3 D.4, Tabel 3.6, hlm. 3-15' },
+           { param: 'Tipe elektroda SMAW', value: 'Tipe A, RA, RB, RC, RR, R hanya mencakup kelompoknya. Tipe B (basic: 15, 16, 18, 28, 45, 48) mencakup kelompok A dan B. Tipe C (10, 11) hanya C.', ref: 'Welding Sec. 3 D.5, Tabel 3.8, hlm. 3-16' },
+           { param: 'Posisi las (butt baja)', value: 'Contoh: uji PA mencakup PA dan PB. Uji PC mencakup PA, PB, PC. Uji PE (plate) mencakup PA sampai PE. Posisi lain dan fillet: lihat Tabel 3.13 dan 3.14, diagram posisi di Annex I.', ref: 'Welding Sec. 3 D.7, Tabel 3.13, hlm. 3-18' },
+           { param: 'Tebal dan diameter', value: 'Hitung dengan kalkulator di atas.', ref: 'Welding Sec. 3 D.6, Tabel 3.10 sampai 3.12, hlm. 3-16 dan 3-17' },
+         ],
+       },
+       {
+         title: 'Sertifikat dan masa berlaku',
+         columns: 'value',
+         rows: [
+           { param: 'Isi sertifikat', value: 'Rentang kualifikasi (grup material, proses, tipe filler, jenis sambungan, tebal, posisi), tanggal kedaluwarsa, nama, tanggal lahir, identitas dan foto welder, nama galangan atau pabrikan. Laporan uji dan catatan revalidasi diarsipkan sebagai lampiran sertifikat.', ref: 'Welding Sec. 3 E.2 dan E.3, hlm. 3-20' },
+           { param: 'Tanda tangan tiap 6 bulan', value: 'Oleh personel galangan yang bertanggung jawab atas mutu las. Syarat: welder bekerja cukup kontinu dalam lingkup sertifikat (jeda maksimal 6 bulan), pekerjaannya sesuai kondisi uji, dan tidak ada alasan meragukan keterampilannya. Bila ada yang tidak terpenuhi, BKI diberi tahu dan sertifikat dibatalkan.', ref: 'Welding Sec. 3 F.1.2 dan F.1.3, hlm. 3-20 dan 3-21' },
+           { param: 'Uji ulang wajib', value: 'Tidak menggunakan suatu proses lebih dari 6 bulan (uji ulang untuk proses itu), tidak mengelas sama sekali lebih dari 6 bulan, atau BKI meragukan keterampilannya.', ref: 'Welding Sec. 3 F.2, hlm. 3-21' },
+           { param: 'Revalidasi (satu opsi, tertulis di sertifikat)', value: '(1) uji ulang tiap 3 tahun. (2) Tiap 2 tahun, dua las dari 6 bulan terakhir diuji RT, UT, atau destruktif dan dicatat; memperpanjang 2 tahun. (3) Tetap berlaku selama ditandatangani, dengan verifikasi BKI paling lama tiap 3 tahun dan sistem mutu welder di galangan.', ref: 'Welding Sec. 3 F.1.4 dan F.3.1, hlm. 3-21 dan 3-22' },
+           { param: 'Bila syarat revalidasi tidak terpenuhi', value: 'Uji ulang dengan lingkup sama seperti uji awal. Bila lingkup uji ulang lebih sempit, rentang berikutnya mengikuti lingkup itu.', ref: 'Welding Sec. 3 F.3.3, hlm. 3-22' },
+           { param: 'Pengecualian (perbaikan)', value: 'Surveyor boleh mengizinkan welder berpengalaman tanpa dokumen kualifikasi, dengan batas waktu dan batas struktur, asal mutu las dapat diverifikasi (mis. NDT).', ref: 'Welding Sec. 3 G.2, hlm. 3-22' },
+           { param: 'Uji welder dalam uji prosedur', value: 'Boleh digabung dengan uji prosedur dan namanya masuk persetujuan WPS. Sertifikat welder hanya terbit bila seluruh ketentuan standar terpenuhi dan tercatat di formulir Annex C.', ref: 'Welding Sec. 3 G.3, hlm. 3-22' },
+         ],
+       },
+     ],
+     notes: ['Formulir uji welder ada di Annex C dan format WPS/WPQR di Annex D; keduanya belum dimuat di sini.', 'Laporan uji dan hasil per spesimen dicatat p (passed) atau np (not passed) di formulir Annex C.'],
+   };
+   
+   const WPS: CriteriaSet = {
+     source: SRC,
+     groups: [
+       {
+         title: 'Pengajuan dan alur persetujuan',
+         columns: 'value',
+         rows: [
+           { param: 'Kapan uji prosedur', value: 'Di works pengguna di bawah pengawasan BKI, sebelum fabrikasi dimulai. Kondisi workshop (pelindung cuaca, jig, welder, cold-forming, heat treatment) ikut diuji.', ref: 'Welding Sec. 4 A.1.1, hlm. 4-1' },
+           { param: 'Alur pWPS ke WPS', value: 'Galangan menyusun pWPS, test piece dilas di bawah pengawasan Surveyor. Bila lolos, BKI dapat menyetujuinya sebagai WPS. Bila hasil kurang, pWPS direvisi dan test piece dilas ulang.', ref: 'Welding Sec. 12 F.2.1 sampai F.2.4, hlm. 12-7 dan 12-8' },
+           { param: 'Berkas permohonan', value: 'Ke BKI Head Office dengan tembusan Surveyor lokal: lingkup (komponen, material, tebal, diameter), proses, posisi, peralatan dan parameter, bentuk las, consumable, persiapan sambungan, cold atau hot forming, shop primer, jig, preheat dan heat input, PWHT, welder, tanggal dan lokasi uji. Sertakan pWPS dan sertifikat material.', ref: 'Welding Sec. 12 F.2.2, hlm. 12-7' },
+           { param: 'Welder dalam uji prosedur', value: 'Sebaiknya minimal dua welder atau dua tim operator. Tiap orang menyiapkan tack, menyetel alat, arus, dan feed rate sendiri.', ref: 'Welding Sec. 4 B.5.3, hlm. 4-4' },
+           { param: 'Pengecualian (perbaikan)', value: 'Surveyor boleh mengizinkan proses tanpa uji prosedur, dengan batas waktu dan struktur, bila terbukti lewat uji lain (mis. NDT atau production test).', ref: 'Welding Sec. 4 A.1.4, hlm. 4-1' },
+         ],
+       },
+       {
+         title: 'Uji butt weld baja (ReH ≤ 400 N/mm² dan YP47)',
+         columns: 'value',
+         rows: [
+           { param: 'Dimensi test piece', value: 'Gunakan kalkulator di atas.', ref: 'Welding Sec. 12 F.4.2.1, hlm. 12-9' },
+           { param: 'NDT sebelum dipotong', value: 'Visual 100%, uji retak permukaan 100% (PT atau MT), RT atau UT 100%. Penilaian ISO 5817 level B, kecuali excess weld metal dan excess penetration level C.', ref: 'Welding Sec. 12 F.4.2.2, hlm. 12-10 dan 12-11' },
+           { param: 'Spesimen', value: 'Tarik transversal 2, tarik longitudinal 1 (bila consumable belum disetujui BKI atau pengaruh pada weld metal besar), bend transversal 4 (tebal 12 mm ke atas boleh 4 side bend), Charpy V, makro 1, kekerasan.', ref: 'Welding Sec. 12 F.4.2.2, hlm. 12-10' },
+           { param: 'Bend', value: 'Mandrel 4 kali tebal spesimen, sudut 180°. Pori kecil sampai 3 mm ditoleransi. Elongasi bend harus tercapai sebelum retak pertama muncul.', ref: 'Welding Sec. 12 F.4.2.2.4, hlm. 12-12' },
+           { param: 'Charpy', value: 'Rata-rata tiga spesimen per lokasi notch (weld metal, fusion line, HAZ). Tebal di bawah 10 mm boleh specimen lebih kecil dengan energi direduksi: 10×7,5 menjadi 5/6, 10×5 menjadi 2/3. Tebal di bawah 5 mm umumnya tanpa Charpy.', ref: 'Welding Sec. 12 F.4.2.2.5, hlm. 12-12 dan 12-14' },
+           { param: 'Kekerasan', value: 'Wajib untuk baja dengan ReH 355 N/mm² ke atas dan umumnya coran dan tempa. Vickers HV10. Maksimum 350 HV10 (baja kekuatan tinggi, coran, tempa ReH ≤ 400, YP47); 380 HV10 untuk baja BCA.', ref: 'Welding Sec. 12 F.4.2.2.7, hlm. 12-14 dan 12-15' },
+           { param: 'Tambahan', value: 'CTOD dapat diminta untuk baja YP47.', ref: 'Welding Sec. 12 F.4.2.2.8, hlm. 12-15' },
+         ],
+       },
+       {
+         title: 'Persyaratan hasil uji prosedur (Tabel 12.2)',
+         columns: 'value',
+         rows: [
+           { param: 'A, B, D, E (normal)', value: 'Yield ≥ 305, tarik ≥ 400 N/mm², elongasi ≥ 22%. Charpy 47 J (PA, PC, PE), 34 J (PF, PG dan las mekanis penuh). Suhu: A +20, B dan D 0, E −20 °C.', note: 'Grade A dan B: energi minimum 27 J di fusion line dan HAZ.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
+           { param: 'A32 sampai F32', value: 'Yield ≥ 335, tarik ≥ 440 N/mm², elongasi ≥ 22%. Charpy 47 J / 34 J / 34 J. Suhu: A32 +20, D32 0, E32 −20, F32 −40 °C.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
+           { param: 'A36 sampai F36', value: 'Yield ≥ 375, tarik ≥ 490 N/mm², elongasi ≥ 22%. Charpy 47 J / 34 J / 34 J. Suhu sama seperti A32 sampai F32.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
+           { param: 'A40 sampai F40', value: 'Yield ≥ 400, tarik ≥ 510 N/mm², elongasi ≥ 22%. Charpy 47 J (PA, PC, PE), 39 J (PF, PG dan mekanis penuh). Suhu sama.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
+           { param: 'E47', value: 'Yield ≥ 460, tarik ≥ 570 N/mm², elongasi ≥ 19%. Charpy 64 J di semua posisi pada −20 °C. Mandrel bend 5 kali tebal.', ref: 'Welding Sec. 12 Tabel 12.2, hlm. 12-11' },
+         ],
+       },
+       {
+         title: 'Retest dan pelaporan',
+         columns: 'value',
+         collapsed: true,
+         rows: [
+           { param: 'NDT gagal', value: 'Satu test piece baru dilas dan diperiksa sama. Gagal lagi: pWPS dianggap tidak mampu memenuhi syarat tanpa modifikasi.', ref: 'Welding Sec. 12 F.4.4, hlm. 12-21' },
+           { param: 'Spesimen destruktif gagal karena cacat las', value: 'Dua spesimen pengganti untuk tiap yang gagal. Tarik gagal: dua tambahan, keduanya harus lolos. Kekerasan: satu nilai terlalu tinggi memicu uji tambahan, semuanya tidak boleh melebihi batas.', ref: 'Welding Sec. 12 F.4.4, hlm. 12-21 dan 12-22' },
+           { param: 'Charpy gagal', value: 'Tiga spesimen tambahan; rata-rata enam harus memenuhi, hanya dua boleh di bawah rata-rata dan hanya satu di bawah 70% nilai syarat. Selain itu uji prosedur gagal.', ref: 'Welding Sec. 4 C.2.3, hlm. 4-6; Sec. 12 F.4.4, hlm. 12-22' },
+           { param: 'WPQR dan laporan', value: 'Kondisi las dan hasil uji dicatat dalam WPQR (format Annex D), ditandatangani Surveyor penyaksi dan welding supervisor, dikirim ke BKI rangkap dua. Sisa test piece dan dokumen disimpan sampai persetujuan BKI terbit.', ref: 'Welding Sec. 12 F.4.5, hlm. 12-22; Sec. 4 C.3, hlm. 4-6' },
+         ],
+       },
+       {
+         title: 'Rentang persetujuan WPS',
+         columns: 'value',
+         rows: [
+           { param: 'Tebal', value: 'Gunakan kalkulator di atas. Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas.', ref: 'Welding Sec. 12 F.9.5, Tabel 12.6 dan 12.7, hlm. 12-30 sampai 12-32' },
+           { param: 'Posisi', value: 'Uji di satu posisi hanya berlaku untuk posisi itu. Untuk rentang posisi, las di posisi heat input tertinggi (umumnya PF) dan terendah (umumnya PC); PG diuji sendiri. Uji PC dapat mencakup PA dan PC bila heat input sesuai. Aluminium: satu posisi mencakup semua.', ref: 'Welding Sec. 12 F.9.6, hlm. 12-30' },
+           { param: 'Proses', value: 'Hanya untuk proses yang diuji. Multi-run ke single-run tidak boleh. Proses tunggal dari WPS multi-proses tidak boleh dipakai di produksi. Las mekanis dan otomatis diuji terpisah dari semi-otomatis. Gas pelindung terbatas pada komposisi nominal yang diuji.', ref: 'Welding Sec. 12 F.9.7, hlm. 12-32' },
+           { param: 'Consumable', value: 'Heat input sampai 50 kJ/cm: boleh ganti merk ke consumable BKI dengan grade mark sama dan hidrogen sama atau lebih rendah. Baja 890 dan 960 N/mm² serta high heat input: merk tidak boleh diganti.', ref: 'Welding Sec. 12 F.9.8, hlm. 12-32' },
+           { param: 'Jenis arus', value: 'Ganti jenis arus (AC, DC, pulsa) atau polaritas perlu kualifikasi baru. Proses 111 (SMAW): AC mencakup DC bila tanpa uji impact.', ref: 'Welding Sec. 12 F.9.9, hlm. 12-32' },
+           { param: 'Heat input', value: 'Gunakan kalkulator di atas.', ref: 'Welding Sec. 12 F.9.10, hlm. 12-33' },
+           { param: 'Grup aluminium', value: 'Grup A: 5754. Grup B: 5059, 5083, 5086, 5383, 5456. Grup C: 6005A, 6061, 6082. Uji satu paduan mencakup paduan grup yang sama dengan kekuatan tarik sama atau lebih rendah. Grup B mencakup grup A.', ref: 'Welding Sec. 12 F.9.4.6, hlm. 12-29 dan 12-30' },
+         ],
+       },
+       {
+         title: 'Masa berlaku dan production test',
+         columns: 'value',
+         rows: [
+           { param: 'Berpindah works', value: 'Persetujuan prosedur umumnya tidak dapat dipindahkan. Cabang terdekat di bawah pengawasan tetap works induk bisa dikecualikan. Uji di workshop tidak otomatis berlaku untuk las di lapangan.', ref: 'Welding Sec. 4 D.1, hlm. 4-6 dan 4-7' },
+           { param: 'Masa berlaku (lambung)', value: 'Umumnya tanpa batas waktu selama kondisi uji tidak berubah signifikan. Terikat pada persetujuan welding shop dan berakhir bersamanya. BKI memeriksa saat pembaruan tiga tahunan.', ref: 'Welding Sec. 4 D.3.1 sampai D.3.3 dan Tabel 4.1, hlm. 4-7 dan 4-8' },
+           { param: 'Dicabut', value: 'BKI dapat mencabut sebagian atau seluruhnya dan meminta uji baru bila ragu proses diterapkan benar, atau ada cacat atau kerusakan las.', ref: 'Welding Sec. 4 D.3.4, hlm. 4-7' },
+           { param: 'Production test', value: 'Dilakukan selama fabrikasi bila proses lama tidak dipakai di bawah pengawasan BKI, ada keraguan mutu, atau parameter, consumable, atau personel berubah. Lingkup ditentukan kasus per kasus.', ref: 'Welding Sec. 4 A.3.2 dan A.3.3, hlm. 4-2; Sec. 12 I.4, hlm. 12-61' },
+         ],
+       },
+     ],
+     notes: [
+       'Belum dimuat di sini, buka dokumen: uji fillet dan cruciform (12.F.4.3, Tabel 12.4), baja kekuatan sangat tinggi (12.F.5), aluminium (12.F.6), dan Annex D (format WPS dan WPQR).',
+       'Persyaratan impact Tabel 12.2 berlaku untuk test piece dengan las tegak lurus arah rol pelat.',
+     ],
+   };
+   
+   const INSPECT: CriteriaSet = {
+     source: SRC,
+     groups: [
+       {
+         title: 'Grade mutu las (Tabel 12.10)',
+         columns: 'value',
+         rows: [
+           { param: 'Grade 1: ISO 5817 level B', value: 'Tegangan statis berat atau terutama dinamis, dan atau esensial bagi keutuhan struktur. Contoh: sambungan transversal pada flens atas dan bawah dalam 0,5 L tengah kapal (kulit dasar termasuk bilge strake, strength deck termasuk sheer strake), girder dan stiffener longitudinal, hatch coaming longitudinal, rudder heel, kopling rudder, shaft strut, main girder engine bed. Inspeksi: visual, cek dimensi acak, NDT intensitas lebih besar, leak test bila perlu.', ref: 'Welding Sec. 12 Tabel 12.10, hlm. 12-64 dan 12-65' },
+           { param: 'Grade 2: ISO 5817 level C', value: 'Tegangan sedang, atau kegagalan hanya menghilangkan fungsi komponen tanpa membahayakan struktur. Contoh: sekat longitudinal di daerah flens, sambungan transversal di luar 0,5 L, kulit lainnya dan double bottom, sekat transversal kedap air kapal kargo kering, web frame, tutup palka. NDT intensitas lebih ringan.', ref: 'Welding Sec. 12 Tabel 12.10, hlm. 12-64 dan 12-65' },
+           { param: 'Grade 3: ISO 5817 level D', value: 'Tegangan kecil, komponen sekunder: geladak, sekat dan stiffener di luar struktur utama, geladak superstruktur dan rumah geladak, bulwark. Visual; NDT bila ragu.', ref: 'Welding Sec. 12 Tabel 12.10, hlm. 12-64 dan 12-65' },
+           { param: 'Standar lain', value: 'Ketentuan sebanding dari standar lain boleh dipakai untuk penilaian dengan persetujuan BKI.', ref: 'Welding Sec. 12 Tabel 12.10 catatan 4, hlm. 12-65' },
+         ],
+       },
+       {
+         title: 'Lingkup NDT (12.I.6)',
+         columns: 'value',
+         rows: [
+           { param: 'Jumlah titik uji grade 1 dan 2', value: 'Gunakan kalkulator di atas. Sekitar 2/3 pada grade 1 dan 1/3 pada grade 2. Kapal tanpa bukti kekuatan memanjang khusus (umumnya panjang di bawah 65 m) boleh 70%, disepakati dengan BKI dan dicatat di inspection schedule.', ref: 'Welding Sec. 12 I.6.3, I.6.4, I.6.6, hlm. 12-61 dan 12-62' },
+           { param: 'Pengurangan lingkup', value: 'BKI Head Office dapat menyetujui bila kondisi produksi tetap (welder, proses, consumable sama, repetisi, atau las otomatis) dan terbukti hasil seragam baik dengan repair rate rendah.', ref: 'Welding Sec. 12 I.6.7, hlm. 12-62' },
+           { param: 'Lokasi RT acak', value: 'Utamanya di persilangan las longitudinal dan transversal, sambungan seksi, serta sambungan sulit atau dilas di posisi tetap.', ref: 'Welding Sec. 12 I.6.8, hlm. 12-62 dan 12-63' },
+           { param: 'RT atau UT', value: 'UT boleh menggantikan sebagian RT; untuk tebal 30 mm ke atas UT lebih dipilih. Satu titik RT adalah film 480 mm, satu titik UT adalah 1 m las.', ref: 'Welding Sec. 12 I.6.3 dan I.6.9, hlm. 12-61 dan 12-63' },
+           { param: 'Uji retak permukaan', value: 'Umumnya setelah las seksi besar, coran dan tempa, las di bawah tegangan atau suhu rendah, bevel volume besar (tebal sekitar 30 mm ke atas), dan fillet tebal (mis. sternpost, pemasangan mast, stool sekat).', ref: 'Welding Sec. 12 I.6.11, hlm. 12-63' },
+           { param: 'Komponen khusus', value: 'Deck stringer dan sheer strake dalam 0,5 L: grade 1, UT 100% bila perlu penetrasi penuh; di luar 0,5 L: grade 2, UT 10%. Kopling rudder horizontal ke badan rudder dan rudderstock ke kopling: grade 1, UT 100% dan uji retak permukaan 100%. T-joint bevel penetrasi penuh: grade 1 atau 2 menurut posisi, UT 100% atau 10%. Restart electroslag atau electrogas: RT atau UT 100% atau 10% menurut grade, UT dengan sensitivitas naik 12 dB.', ref: 'Welding Sec. 12 I.6.5, hlm. 12-62' },
+         ],
+       },
+       {
+         title: 'Specimen produksi dan leak test',
+         columns: 'value',
+         rows: [
+           { param: 'Specimen produksi', value: 'Dapat diminta bila material, proses, atau beban memerlukan bukti sifat mekanis sambungan produksi. Dilas dan diuji seperti uji prosedur; lingkup ditentukan kasus per kasus.', ref: 'Welding Sec. 12 I.4, hlm. 12-61' },
+           { param: 'Leak test las', value: 'Sesuai Rules for Hull, sebelum cat atau semen. Metode lain (udara bertekanan, vakum, deteksi gas) boleh dengan persetujuan BKI; BKI juga dapat meminta sebagai tambahan.', ref: 'Welding Sec. 12 I.5, hlm. 12-61' },
+         ],
+       },
+     ],
+     notes: [
+       'Dokumen menulis "Table 12.9" di I.6.1 dan I.6.2, tetapi tabel grade mutu las bernomor 12.10 (hlm. 12-64).',
+       'Rumus jumlah titik uji memuat koefisien untuk kapal kargo, bulk, kontainer, dan tanker. Tongkang dan ponton dengan daerah layar terbatas mengacu Peraturan Kapal Domestik (Pt.8 Vol.I) Bab 5: pilih rezim Domestik.',
+       'Kriteria penerimaan NDT rinci ada di Sec. 10 dan belum dimuat di sini.',
+     ],
+   };
+   
+   const DSRC = 'bkiDomestic' as const;
+   
+   const DOM_WPS: CriteriaSet = {
+     source: DSRC,
+     groups: [
+       {
+         title: 'Persetujuan dan prosedur',
+         columns: 'value',
+         rows: [
+           { param: 'Welding shop', value: 'Galangan dan bengkel las perlu persetujuan BKI mengikuti Rules for Welding, kecuali welding supervisor: cukup punya pengetahuan las dan sertifikat kualifikasi setara welding inspector.', ref: 'Domestik Bab 5 B.1, hlm. 5-1' },
+           { param: 'Uji prosedur', value: 'Untuk konstruksi lambung dan perpipaan mengikuti ISO 15614-1 Level 1 edisi terbaru, bukan Sec. 12.F. Sampel dilas sesuai pWPS; pengelasan dan pengujian disaksikan Surveyor.', ref: 'Domestik Bab 5 B.2 dan B.2.1, hlm. 5-1' },
+           { param: 'Rentang kualifikasi selain tebal', value: 'Mengikuti Rules for Welding (Sec. 12.F.9). Tebal mengikuti Tabel 5.2.', ref: 'Domestik Bab 5 B.2.2.3.1, hlm. 5-5' },
+           { param: 'Fillet', value: 'Sambungan butt dan fillet mengkualifikasi semua ukuran las fillet dan semua tebal material.', ref: 'Domestik Bab 5 B.2.2.3.2, hlm. 5-5' },
+         ],
+       },
+       {
+         title: 'Sampel uji dan pengujian',
+         columns: 'value',
+         rows: [
+           { param: 'Dimensi sampel', value: 'Pelat butt: a minimal 150 mm di tiap sisi las, b minimal 250 mm. Pipa butt: a minimal 150 mm. T-joint: a minimal 150 mm, b minimal 250 mm. Gunakan kalkulator di atas.', ref: 'Domestik Bab 5 B.2.1, Gbr. 5.1 sampai 5.3, hlm. 5-2 dan 5-3' },
+           { param: 'Butt penetrasi penuh', value: 'Pemeriksaan visual 100%, uji tarik melintang 2 spesimen, uji tekuk melintang 4 spesimen, uji makroskopik 1 spesimen, uji kekerasan.', ref: 'Domestik Bab 5 B.2.2.1, Tabel 5.1, hlm. 5-3' },
+           { param: 'Fillet', value: 'Pemeriksaan visual 100%, pengecekan retak permukaan (surface crack detection) 100%, uji makroskopik 2 spesimen, uji kekerasan.', ref: 'Domestik Bab 5 B.2.2.1, Tabel 5.1, hlm. 5-3' },
+           { param: 'Uji kekerasan', value: 'Hanya disyaratkan untuk baja dengan yield strength 355 N/mm² ke atas.', ref: 'Domestik Bab 5 Tabel 5.1 catatan 1, hlm. 5-3' },
+           { param: 'Lokasi spesimen', value: 'Ujung pelat dibuang 25 mm. Butt pelat: area tarik, tekuk, dan makro menurut Gbr. 5.4. Butt pipa: Gbr. 5.5. Fillet: area makro menurut Gbr. 5.6.', ref: 'Domestik Bab 5 B.2.2.2, Gbr. 5.4 sampai 5.6, hlm. 5-4 dan 5-5' },
+         ],
+       },
+       {
+         title: 'Rentang tebal butt (Tabel 5.2)',
+         columns: 'value',
+         collapsed: true,
+         rows: [
+           { param: '3 < t ≤ 12', value: 'Material induk 0,5t (minimal 3 mm) sampai 2t. Deposit per proses maksimal 2s.', ref: 'Domestik Bab 5 Tabel 5.2, hlm. 5-5' },
+           { param: '12 < t ≤ 20', value: 'Material induk 5 sampai 2t. Deposit maksimal 2s.', ref: 'Domestik Bab 5 Tabel 5.2, hlm. 5-5' },
+           { param: '20 < t ≤ 40', value: 'Material induk 5 sampai 2t. Deposit maksimal 2s bila s < 20; maksimal 2t bila s ≥ 20.', ref: 'Domestik Bab 5 Tabel 5.2, hlm. 5-5' },
+           { param: '40 < t ≤ 100', value: 'Material induk 5 sampai 200. Deposit maksimal 2s bila s < 20; maksimal 200 bila s ≥ 20.', ref: 'Domestik Bab 5 Tabel 5.2, hlm. 5-5' },
+           { param: '100 < t ≤ 150', value: 'Material induk 5 sampai 200. Deposit maksimal 2s bila s < 20; maksimal 300 bila s ≥ 20.', ref: 'Domestik Bab 5 Tabel 5.2, hlm. 5-5' },
+         ],
+       },
+     ],
+     notes: [
+       'Baris 3 < t ≤ 12 tertulis "1,5t sampai 2t" di dokumen. Di sini dipakai 0,5t (minimal 3 mm) sesuai Rules for Welding Tabel 12.6 dan ISO 15614-1.',
+       'Tabel 5.1 tidak memuat uji impact (Charpy) dan tidak memuat batas heat input. Bila material atau notasi mensyaratkannya, cek ke BKI.',
+       'Satu s = tebal deposit las untuk masing-masing proses.',
+     ],
+   };
+   
+   const DOM_INSPECT: CriteriaSet = {
+     source: DSRC,
+     groups: [
+       {
+         title: 'Jumlah titik uji NDT',
+         columns: 'value',
+         rows: [
+           { param: 'Rumus', value: 'A = L(B + H) / 46,5. A adalah jumlah minimum posisi uji NDT. L = panjang antara garis tegak lurus Lpp (m), B = lebar kapal (m), H = tinggi kapal diukur pada L/2 (m). Gunakan kalkulator di atas.', ref: 'Domestik Bab 5 B.3.1, hlm. 5-5 dan 5-6' },
+           { param: 'Distribusi', value: '2/3 dari jumlah posisi uji pada sambungan grade kualitas 1, 1/3 sisanya pada grade 2. Pembagian grade mengikuti Rules for Welding Tabel 12.10.', ref: 'Domestik Bab 5 B.3.2, hlm. 5-6' },
+           { param: 'Pengurangan', value: 'Dapat dipertimbangkan untuk las yang dibuat mesin las otomatis bila hasil pemeriksaan menunjukkan mutu las konsisten dan memuaskan.', ref: 'Domestik Bab 5 B.3.1, hlm. 5-6' },
+           { param: 'Ketentuan inspeksi lain', value: 'Mengikuti Rules for Welding Sec. 12.I (grade mutu las, metode dan lingkup NDT lain).', ref: 'Domestik Bab 5 B.3.1, hlm. 5-5' },
+         ],
+       },
+     ],
+     notes: ['Ketentuan Sec. 12.I yang berlaku untuk domestik ada di acuan Seagoing di bawah, kecuali rumus jumlah titik uji, yang diganti rumus domestik di atas.'],
+   };
+   
+   export const WELDING_CRITERIA = { welder: WELDER, wps: WPS, inspect: INSPECT, domWps: DOM_WPS, domInspect: DOM_INSPECT } as const;
+   

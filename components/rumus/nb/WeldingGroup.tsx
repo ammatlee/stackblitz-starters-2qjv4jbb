@@ -10,15 +10,16 @@ import {
   WELDING_CRITERIA, HEAT_COND_LABEL, MANDREL_LABEL, REVAL_LABEL, SHIP_KIND_LABEL, FRAME_LABEL,
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
   heatInputLimit, charpyReduced, testPositions,
+  DOMESTIC_JOINT_LABEL, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../../../lib/weldingRules';
-import type { Range, MandrelMat, RevalOption, WeldMode, RunKind, JointKind, HeatCond, ShipKind, FrameKind } from '../../../lib/weldingRules';
+import type { Range, MandrelMat, RevalOption, WeldMode, RunKind, JointKind, HeatCond, ShipKind, FrameKind, DomesticJoint } from '../../../lib/weldingRules';
 import { Block, NumField, SelectField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 
 const rng = (r: Range | null): string => (r ? (r.hi === null ? `≥ ${nf(r.lo)}` : `${nf(r.lo)} sampai ${nf(r.hi)}`) : '—');
 
 /* ------------------------------------------------------------------ Welder (Sec. 3) */
-function WelderPanel() {
+function WelderPanel({ domestic }: { domestic: boolean }) {
   const [t, setT] = useState('');
   const [dia, setDia] = useState('');
   const [mat, setMat] = useState<MandrelMat>('steel');
@@ -33,6 +34,7 @@ function WelderPanel() {
 
   return (
     <>
+      {domestic && <Note>Kapal domestik: Bab 5 tidak mengubah ketentuan welder, jadi Sec. 3 Rules for Welding tetap berlaku. Yang dilonggarkan hanya syarat welding supervisor (lihat tab WPS dan WPQR).</Note>}
       <Block title="Rentang kualifikasi welder" formula="Tabel 3.10 (tebal deposit), Tabel 3.12 (diameter pipa), Tabel 3.1 (mandrel bend test)">
         <div className="grid grid-cols-2 gap-2">
           <NumField label="Tebal deposit test piece t" unit="mm" value={t} onChange={setT} />
@@ -87,8 +89,8 @@ function WelderPanel() {
   );
 }
 
-/* ------------------------------------------------------------------ WPS dan WPQR (Sec. 4, Sec. 12.F) */
-function WpsPanel() {
+/* ------------------------------------------------------------------ WPS dan WPQR, Seagoing (Sec. 4, Sec. 12.F) */
+function WpsSeagoing() {
   const [mode, setMode] = useState<WeldMode>('manual');
   const [tp, setTp] = useState('');
   const [joint, setJoint] = useState<JointKind>('butt');
@@ -116,12 +118,13 @@ function WpsPanel() {
         <div className="mt-2 grid grid-cols-2 gap-2">
           <NumField label="Tebal pelat t" unit="mm" value={tp} onChange={setTp} />
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <Out label="a" value={nf(piece?.a ?? null)} unit="mm" />
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Out label="a (tiap sisi las)" value={nf(piece?.a ?? null)} unit="mm" />
           <Out label="Lebar 2a" value={nf(piece?.width ?? null)} unit="mm" />
-          <Out label="Panjang minimum" value={piece ? `≥ ${nf(piece.length)}` : '—'} unit="mm" />
+          <Out label="Panjang b minimum" value={piece ? `≥ ${nf(piece.length)}` : '—'} unit="mm" />
+          <Out label="Panjang pakai" value={piece ? `≥ ${nf(piece.usable)}` : '—'} unit="mm" />
         </div>
-        <Note>Batas minimum 150 mm (manual) dan 200 mm (otomatis) dibaca untuk a. Cek Fig. 12.1, hlm. 12-9. Untuk test piece yang jauh lebih pendek dari las produksi, las produksi pertama ikut diperiksa visual dan NDT (12.F.4.2.1.2).</Note>
+        <Note>Batas minimum 150 mm (manual) dan 200 mm (otomatis) berlaku untuk a, setengah lebar di tiap sisi las (Fig. 12.1, hlm. 12-9). Ujung sepanjang 50 mm di kedua sisi dibuang, jadi panjang pakai untuk spesimen adalah b dikurangi 100 mm. Untuk test piece yang jauh lebih pendek dari las produksi, las produksi pertama ikut diperiksa visual dan NDT (12.F.4.2.1.2).</Note>
       </Block>
 
       <Block title="Rentang tebal yang disetujui WPS (baja)" formula="Tabel 12.6 (hlm. 12-31)">
@@ -185,8 +188,8 @@ function WpsPanel() {
   );
 }
 
-/* ------------------------------------------------------------------ Inspeksi dan mutu las (Sec. 12.I) */
-function InspectPanel() {
+/* ------------------------------------------------------------------ Inspeksi dan mutu las, Seagoing (Sec. 12.I) */
+function InspectSeagoing() {
   const [L, setL] = useState('');
   const [B, setB] = useState('');
   const [H, setH] = useState('');
@@ -227,10 +230,88 @@ function InspectPanel() {
           <Out label="Grade 1 (sekitar 2/3)" value={nf(r?.grade1 ?? null, 1)} />
           <Out label="Grade 2 (sekitar 1/3)" value={nf(r?.grade2 ?? null, 1)} />
         </div>
-        <Note>Satu titik adalah film radiografi 480 mm; bila diganti UT, 1 m las per titik. Pembulatan dan distribusi akhir disepakati dengan Surveyor dan dicatat di inspection schedule. Pengurangan 70% untuk kapal tanpa bukti kekuatan memanjang khusus (umumnya di bawah 65 m) harus disepakati dengan BKI. Tongkang dan ponton dengan daerah layar terbatas mengacu Rules for Domestic Ships (Pt.8 Vol.I) Sec. 5, yang tidak dimuat di sini.</Note>
+        <Note>Satu titik adalah film radiografi 480 mm; bila diganti UT, 1 m las per titik. Pembulatan dan distribusi akhir disepakati dengan Surveyor dan dicatat di inspection schedule. Pengurangan 70% untuk kapal tanpa bukti kekuatan memanjang khusus (umumnya di bawah 65 m) harus disepakati dengan BKI. Tongkang dan ponton dengan daerah layar terbatas mengacu Peraturan Kapal Domestik (Pt.8 Vol.I) Bab 5: pilih rezim Domestik di atas.</Note>
       </Block>
 
       <Block title="Acuan inspeksi dan mutu las (Sec. 12.I)">
+        <CriteriaFold bare set={WELDING_CRITERIA.inspect} />
+      </Block>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ WPS dan WPQR, Domestik (Pt.8 Vol.I Bab 5) */
+function WpsDomestic() {
+  const [kind, setKind] = useState<DomesticJoint>('plate');
+  const [t, setT] = useState('');
+  const [s, setS] = useState('');
+  const piece = domesticTestPiece(kind);
+  const tN = num(t);
+  const parent = domesticThickness(tN);
+  const dep = domesticDepositMax(tN, num(s));
+
+  return (
+    <>
+      <Block title="Sampel uji prosedur (ISO 15614-1 Level 1)" formula="Gbr. 5.1 sampai 5.3 (hlm. 5-2 dan 5-3)">
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(DOMESTIC_JOINT_LABEL) as DomesticJoint[]).map((k) => (
+            <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
+              {DOMESTIC_JOINT_LABEL[k]}
+            </Chip>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Out label="a minimum (tiap sisi las)" value={`≥ ${nf(piece.a)}`} unit="mm" />
+          <Out label="b minimum" value={piece.b === null ? 'tidak ada' : `≥ ${nf(piece.b)}`} unit={piece.b === null ? undefined : 'mm'} />
+        </div>
+        <Note>Berbeda dengan seagoing: ukuran tidak bergantung pada tebal atau jenis las. Pipa: a minimal 150 mm dan D adalah diameter luar pipa. Ujung pelat dibuang 25 mm saat spesimen diambil (Gbr. 5.4 dan 5.6).</Note>
+      </Block>
+
+      <Block title="Rentang tebal butt yang dikualifikasi" formula="Tabel 5.2 (hlm. 5-5)">
+        <div className="grid grid-cols-2 gap-2">
+          <NumField label="Tebal sampel uji t" unit="mm" value={t} onChange={setT} />
+          <NumField label="Tebal deposit per proses s" unit="mm" value={s} onChange={setS} />
+          <Out label="Tebal material induk" value={rng(parent)} unit="mm" tone={parent ? 'ok' : 'idle'} />
+          <Out label="Deposit maksimal" value={nf(dep)} unit="mm" />
+        </div>
+        {tN !== null && parent === null && <p className="mt-2 text-xs text-slate-600">Tabel 5.2 memuat t di atas 3 mm sampai 150 mm.</p>}
+        <Note>Baris 3 &lt; t ≤ 12 tertulis "1,5t sampai 2t" di dokumen; di sini dipakai 0,5t (minimal 3 mm) sesuai Rules for Welding Tabel 12.6. Butt dan fillet mengkualifikasi semua ukuran fillet dan semua tebal.</Note>
+      </Block>
+
+      <Block title="Acuan WPS dan WPQR (Domestik Bab 5)">
+        <CriteriaFold bare set={WELDING_CRITERIA.domWps} />
+      </Block>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Inspeksi dan mutu las, Domestik */
+function InspectDomestic() {
+  const [L, setL] = useState('');
+  const [B, setB] = useState('');
+  const [H, setH] = useState('');
+  const r = domesticTestPositions(num(L), num(B), num(H));
+  return (
+    <>
+      <Block title="Jumlah titik uji NDT (domestik)" formula="A = L (B + H) / 46,5 · L = Lpp · H diukur pada L/2 (Bab 5 B.3.1)">
+        <div className="grid grid-cols-3 gap-2">
+          <NumField label="Lpp" unit="m" value={L} onChange={setL} />
+          <NumField label="Lebar B" unit="m" value={B} onChange={setB} />
+          <NumField label="Tinggi H" unit="m" value={H} onChange={setH} />
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Out label="Jumlah minimum posisi uji A" value={nf(r?.A ?? null, 1)} tone={r ? 'ok' : 'idle'} />
+          <Out label="Grade 1 (2/3)" value={nf(r?.grade1 ?? null, 1)} />
+          <Out label="Grade 2 (1/3)" value={nf(r?.grade2 ?? null, 1)} />
+        </div>
+        <Note>Pembagian grade mengikuti Rules for Welding Tabel 12.10 (lihat acuan Seagoing di bawah). Pengurangan dapat dipertimbangkan untuk las otomatis dengan mutu konsisten. Pembulatan dan distribusi akhir disepakati dengan Surveyor.</Note>
+      </Block>
+
+      <Block title="Acuan inspeksi domestik (Bab 5 B.3)">
+        <CriteriaFold bare set={WELDING_CRITERIA.domInspect} />
+      </Block>
+
+      <Block title="Acuan Seagoing yang tetap berlaku (Sec. 12.I)">
         <CriteriaFold bare set={WELDING_CRITERIA.inspect} />
       </Block>
     </>
@@ -244,20 +325,36 @@ const SUBS: { key: Sub; label: string }[] = [
   { key: 'wps', label: 'WPS dan WPQR' },
   { key: 'inspect', label: 'Inspeksi dan mutu las' },
 ];
+type Regime = 'seagoing' | 'domestic';
 
 export default function WeldingGroup() {
   const [sub, setSub] = useState<Sub>('welder');
+  const [regime, setRegime] = useState<Regime>('seagoing');
+  const sea = regime === 'seagoing';
   return (
     <div className="space-y-3">
+      <div>
+        <div className="flex flex-wrap gap-2">
+          <Chip selected={sea} onClick={() => setRegime('seagoing')}>Seagoing (Rules for Welding)</Chip>
+          <Chip selected={!sea} onClick={() => setRegime('domestic')}>Domestik (Pt.8 Vol.I Bab 5)</Chip>
+        </div>
+        <p className="mt-1 text-[11px] text-slate-500">Pilih sesuai peraturan yang berlaku untuk kapal. Bab 5 Domestik mengubah uji prosedur, rentang tebal, dan jumlah titik NDT; welder tetap Sec. 3.</p>
+      </div>
       <SubChips items={SUBS} value={sub} onChange={setSub} />
       <Panel show={sub === 'welder'}>
-        <WelderPanel />
+        <WelderPanel domestic={!sea} />
       </Panel>
-      <Panel show={sub === 'wps'}>
-        <WpsPanel />
+      <Panel show={sub === 'wps' && sea}>
+        <WpsSeagoing />
       </Panel>
-      <Panel show={sub === 'inspect'}>
-        <InspectPanel />
+      <Panel show={sub === 'wps' && !sea}>
+        <WpsDomestic />
+      </Panel>
+      <Panel show={sub === 'inspect' && sea}>
+        <InspectSeagoing />
+      </Panel>
+      <Panel show={sub === 'inspect' && !sea}>
+        <InspectDomestic />
       </Panel>
     </div>
   );

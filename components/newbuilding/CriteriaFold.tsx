@@ -117,7 +117,7 @@ export default function CriteriaFold({ set, regimeHint = null, bare = false }: {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : set.source === 'bkiWelding' ? CRITERIA_DISCLAIMER_WELDING : CRITERIA_DISCLAIMER}</p>
+        <p className="mt-3 text-[11px] italic text-slate-500">{set.source === 'bkiSeaTrial' ? CRITERIA_DISCLAIMER_SEATRIAL : set.source === 'bkiWelding' || set.source === 'bkiDomestic' ? CRITERIA_DISCLAIMER_WELDING : CRITERIA_DISCLAIMER}</p>
     </div>
   );
   if (bare) return <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50">{body}</div>;

@@ -8,10 +8,11 @@
     rec47: 'IACS Rec. 47 Rev.10 Corr.1 (Oct 2025)',
     bkiSeaTrial: 'BKI Guidance for Sea Trials of Motor Vessels, Pt.1 Vol.B (edisi 2019)',
     bkiWelding: 'BKI Rules for Welding, Pt.1 Seagoing Ships Vol.VI (edisi Juli 2026), Sec. 3, 4, dan 12',
+    bkiDomestic: 'BKI Peraturan Kapal Domestik, Pt.8 Vol.I (edisi Konsolidasi 2022), Bab 5 Material dan Pengelasan',
   } as const;
   
   export const CRITERIA_DISCLAIMER = 'Acuan IACS. Keputusan akhir mengikuti Rules BKI, ITP, dan standar yang disetujui.';
-  export const CRITERIA_DISCLAIMER_WELDING = 'Acuan Rules BKI Welding. Keputusan akhir mengikuti persetujuan BKI untuk welding shop, WPS, dan welder yang bersangkutan, serta ITP yang disetujui.';
+  export const CRITERIA_DISCLAIMER_WELDING = 'Acuan Rules BKI (Welding atau Kapal Domestik). Keputusan akhir mengikuti persetujuan BKI untuk welding shop, WPS, dan welder yang bersangkutan, serta ITP yang disetujui.';
   export const CRITERIA_DISCLAIMER_SEATRIAL = 'Acuan Guidance BKI 2019. Keputusan akhir mengikuti Rules BKI, sea trial program yang disetujui, dan persyaratan Flag.';
   
   export type CriteriaRow = {

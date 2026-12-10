@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
   heatInputLimit, isHighHeatInput, charpyReduced, testPositions, WELDING_CRITERIA, HARDNESS_MAX, ISO5817_LEVEL,
+  DISCARD_MM, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../lib/weldingRules';
 import { CRITERIA_SOURCES } from '../lib/newbuildingCriteria';
 import { parseD } from '../lib/classValidity/dateUtils';
@@ -67,6 +68,11 @@ describe('WPS: test piece, rentang tebal, heat input (Sec. 12 F)', () => {
   it('test piece otomatis: a = 4t (min 200), panjang minimal 1000', () => {
     expect(wpsTestPiece(30, 'auto')).toMatchObject({ a: 200, width: 400, length: 1000 });
     expect(wpsTestPiece(60, 'auto')).toMatchObject({ a: 240, width: 480, length: 1000 });
+  });
+  it('panjang pakai = panjang b dikurangi 50 mm di tiap ujung (Fig. 12.1)', () => {
+    expect(DISCARD_MM).toBe(50);
+    expect(wpsTestPiece(20, 'manual')).toMatchObject({ length: 350, usable: 250 });
+    expect(wpsTestPiece(30, 'auto')).toMatchObject({ length: 1000, usable: 900 });
   });
   it('Tabel 12.6 butt multi-run', () => {
     expect(wpsThickness(10, 'multi', 'butt')).toEqual({ lo: 3, hi: 20 });
@@ -144,9 +150,53 @@ describe('Inspeksi: jumlah titik uji (12.I.6.3)', () => {
   });
 });
 
+describe('Kapal domestik (Pt.8 Vol.I Bab 5)', () => {
+  it('sampel uji: a 150 mm; b 250 mm kecuali pipa', () => {
+    expect(domesticTestPiece('plate')).toEqual({ a: 150, b: 250 });
+    expect(domesticTestPiece('tjoint')).toEqual({ a: 150, b: 250 });
+    expect(domesticTestPiece('pipe')).toEqual({ a: 150, b: null });
+  });
+  it('Tabel 5.2: rentang tebal material induk', () => {
+    expect(domesticThickness(10)).toEqual({ lo: 5, hi: 20 });
+    expect(domesticThickness(4)).toEqual({ lo: 3, hi: 8 });
+    expect(domesticThickness(15)).toEqual({ lo: 5, hi: 30 });
+    expect(domesticThickness(40)).toEqual({ lo: 5, hi: 80 });
+    expect(domesticThickness(41)).toEqual({ lo: 5, hi: 200 });
+    expect(domesticThickness(150)).toEqual({ lo: 5, hi: 200 });
+  });
+  it('Tabel 5.2: di luar tabel = null', () => {
+    expect(domesticThickness(3)).toBeNull();
+    expect(domesticThickness(151)).toBeNull();
+    expect(domesticThickness(null)).toBeNull();
+  });
+  it('Tabel 5.2: deposit maksimal', () => {
+    expect(domesticDepositMax(10, 6)).toBe(12);
+    expect(domesticDepositMax(30, 10)).toBe(20);
+    expect(domesticDepositMax(30, 20)).toBe(60);
+    expect(domesticDepositMax(60, 25)).toBe(200);
+    expect(domesticDepositMax(120, 25)).toBe(300);
+    expect(domesticDepositMax(120, 10)).toBe(20);
+    expect(domesticDepositMax(2, 1)).toBeNull();
+  });
+  it('titik uji NDT: A = L(B+H)/46,5, dibagi 2/3 dan 1/3', () => {
+    const r = domesticTestPositions(100, 16, 8)!;
+    expect(r.A).toBeCloseTo(51.6129, 3);
+    expect(r.grade1).toBeCloseTo((r.A * 2) / 3, 6);
+    expect(r.grade1 + r.grade2).toBeCloseTo(r.A, 6);
+    expect(domesticTestPositions(100, null, 8)).toBeNull();
+  });
+  it('set acuan domestik memakai sumber Kapal Domestik dan rujukan halaman', () => {
+    for (const s of [WELDING_CRITERIA.domWps, WELDING_CRITERIA.domInspect]) {
+      expect(s.source).toBe('bkiDomestic');
+      expect(CRITERIA_SOURCES[s.source]).toMatch(/Kapal Domestik/);
+      for (const g of s.groups) for (const r of g.rows) expect(r.ref).toMatch(/hlm\. /);
+    }
+  });
+});
+
 describe('Tabel acuan las', () => {
-  it('semua set memakai sumber BKI Welding', () => {
-    for (const s of Object.values(WELDING_CRITERIA)) {
+  it('semua set seagoing memakai sumber BKI Welding', () => {
+    for (const s of [WELDING_CRITERIA.welder, WELDING_CRITERIA.wps, WELDING_CRITERIA.inspect]) {
       expect(s.source).toBe('bkiWelding');
       expect(CRITERIA_SOURCES[s.source]).toMatch(/Rules for Welding/);
     }
