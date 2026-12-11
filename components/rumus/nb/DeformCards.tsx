@@ -12,16 +12,16 @@ import type { Sk } from './FitUpCards';
 
 /** Ringkasan Standard/Limit per baris MEMBER_CHECKS (teks dari tabel Rec. 47). */
 const MEMBER_SUM: Record<string, { sum: string; sk: Sk }> = {
-  flangeBreadth: { sum: 'Standard ± 3 · Limit ± 5 mm', sk: 'flange' },
-  flangeAngle: { sum: 'Standard ± 3 · Limit ± 5 mm per 100 mm lebar flange', sk: 'flange' },
-  flangeStraight: { sum: 'Standard ± 10 · Limit ± 25 mm per 10 m', sk: 'flange' },
-  builtTilt: { sum: 'Standard ± 1,5 · Limit ± 3 mm per 100 mm a', sk: 'fillet' },
-  facePlate: { sum: 'Standard d ≤ 3 + a/100 · Limit d ≤ 5 + a/100 mm', sk: 'flange' },
-  builtStraight: { sum: 'Standard ± 10 · Limit ± 25 mm per 10 m', sk: 'flange' },
-  pillar: { sum: 'Standard 4 · Limit 6 mm', sk: 'pillar' },
-  cylDiameter: { sum: 'Standard ± D/200 (maks. 5) · Limit ± D/150 (maks. 7,5) mm', sk: 'pillar' },
-  tripping: { sum: 'Standard a ≤ t/2 · Limit a = t', sk: 'fair' },
-  ovality: { sum: 'Limit dmax − dmin ≤ 0,02 dmax', sk: 'pillar' },
+  flangeBreadth: { sum: 'Standard ± 3 · Limit ± 5 mm', sk: 'dBreadth' },
+  flangeAngle: { sum: 'Standard ± 3 · Limit ± 5 mm per 100 mm lebar flange', sk: 'dAngle' },
+  flangeStraight: { sum: 'Standard ± 10 · Limit ± 25 mm per 10 m', sk: 'dStraight' },
+  builtTilt: { sum: 'Standard ± 1,5 · Limit ± 3 mm per 100 mm a', sk: 'dTilt' },
+  facePlate: { sum: 'Standard d ≤ 3 + a/100 · Limit d ≤ 5 + a/100 mm', sk: 'dFace' },
+  builtStraight: { sum: 'Standard ± 10 · Limit ± 25 mm per 10 m', sk: 'dStraight' },
+  pillar: { sum: 'Standard 4 · Limit 6 mm', sk: 'dPillar' },
+  cylDiameter: { sum: 'Standard ± D/200 (maks. 5) · Limit ± D/150 (maks. 7,5) mm', sk: 'dCyl' },
+  tripping: { sum: 'Standard a ≤ t/2 · Limit a = t', sk: 'dTrip' },
+  ovality: { sum: 'Limit dmax − dmin ≤ 0,02 dmax', sk: 'dOval' },
 };
 
 function FairBetween() {
@@ -89,11 +89,11 @@ export default function DeformCards() {
       <div>
         <h3 className="mb-2 text-xs font-bold text-slate-700">Fairness pelat</h3>
         <ul className="grid gap-2 sm:grid-cols-2">
-          <Card sk="fair" title="Antar frame (lenturan maksimum)" sum="Umumnya Standard 4–7 · Limit 6–9 mm, tergantung bagian" fix="Tabel tidak memuat remedial; di luar Limit ajukan ke Kelas." refText="Rec. 47 Tabel 6.10 (hlm. 21)">
+          <Card sk="dFairBetween" title="Antar frame (lenturan maksimum)" sum="Umumnya Standard 4–7 · Limit 6–9 mm, tergantung bagian" fix="Tabel tidak memuat remedial; di luar Limit ajukan ke Kelas." refText="Rec. 47 Tabel 6.10 (hlm. 21)">
             <Rows rows={FAIR_BETWEEN.map((f) => ({ label: f.label, val: `${f.std} / ${f.lim}` }))} />
             <div className="mt-2"><FairBetween /></div>
           </Card>
-          <Card sk="fair" title="Dengan frame (satu transverse space)" sum={`± k × l/1000 mm, l = span, min. ${FAIR_WITH_MIN_SPAN} mm`} fix="Shell paralel ± 2 / 3, bulkhead Limit ± 5 (k Standard / Limit)." refText="Rec. 47 Tabel 6.11 (hlm. 22)">
+          <Card sk="dFairWith" title="Dengan frame (satu transverse space)" sum={`± k × l/1000 mm, l = span, min. ${FAIR_WITH_MIN_SPAN} mm`} fix="Shell paralel ± 2 / 3, bulkhead Limit ± 5 (k Standard / Limit)." refText="Rec. 47 Tabel 6.11 (hlm. 22)">
             <Rows rows={FAIR_WITH.map((f) => ({ label: f.label, val: `${f.kStd ?? '–'} / ${f.kLim}` }))} />
             <div className="mt-2"><FairWith /></div>
           </Card>

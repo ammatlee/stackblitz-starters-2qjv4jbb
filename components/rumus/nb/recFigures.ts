@@ -19,7 +19,11 @@ export type FigKey =
   // Tabel 8.3, 8.4 persiapan tepi tee
   | 'tTee' | 'tIncl' | 'tSbBack' | 'tSb' | 'tJ' | 'tDb' | 'tDbA' | 'tDj'
   // Tabel 8.7 jarak antar las
-  | 'dScallop' | 'dButtFillet' | 'dCut';
+  | 'dScallop' | 'dButtFillet' | 'dCut'
+  // Tabel 6.1, 6.2, 6.4 deformasi komponen
+  | 'dBreadth' | 'dAngle' | 'dStraight' | 'dTilt' | 'dFace' | 'dPillar' | 'dCyl' | 'dTrip' | 'dOval'
+  // Tabel 6.10, 6.11 fairness pelat
+  | 'dFairBetween' | 'dFairWith';
 
 const S = '#475569';      // garis pelat
 const PLATE = '#e2e8f0';  // isi pelat
@@ -382,6 +386,119 @@ const dCut = () =>
     dim(36, 62, 72, 62), txt(54, 58, 'd', 'middle'),
   );
 
+
+/* ------------------------------------------------------------------ Tabel 6.1, 6.2, 6.4: deformasi komponen */
+
+/** Tabel 6.1: lebar flange a dan tinggi web b dibanding ukuran benar. */
+const dBreadth = () =>
+  wrap(
+    path('M56 92 V30 Q56 20 66 20 H132 V31 H68 V92 Z'),
+    ext(56, 20, 56, 8), ext(132, 20, 132, 8),
+    dim(56, 11, 132, 11), txt(94, 9, 'a', 'middle'),
+    ext(56, 20, 38, 20), ext(56, 92, 38, 92),
+    dim(42, 20, 42, 92), txt(36, 58, 'b', 'end'),
+  );
+
+/** Tabel 6.1: sudut flange-web dibanding template, simpangan per 100 mm lebar flange a. */
+const dAngle = () =>
+  wrap(
+    rect(56, 26, 10, 66),
+    poly([[56, 26], [132, 35], [132, 43], [66, 36]]),
+    line(56, 26, 142, 26, CLC, 0.8, '4 2'),
+    ext(56, 26, 56, 12), ext(132, 35, 132, 12),
+    dim(56, 15, 132, 15), txt(94, 11, 'a', 'middle'),
+    ext(132, 35, 150, 35), dim(146, 26, 146, 35, true), txt(150, 33, 'd', 'start'),
+    txt(34, 96, 'template', 'middle', 7, CLC),
+  );
+
+/** Tabel 6.1 dan 6.2: lenturan dalam bidang flange (tampak atas), per 10 m. */
+const dStraight = () =>
+  wrap(
+    path('M10 40 Q80 22 150 40 L150 52 Q80 34 10 52 Z'),
+    line(10, 46, 150, 46, CLC, 0.8, '4 2'),
+    dim(80, 37, 80, 46, true), txt(88, 58, 'd', 'start'),
+    txt(80, 80, 'per 10 m', 'middle', 8),
+  );
+
+/** Tabel 6.2: kemiringan flange (face plate) terhadap web, per 100 mm lebar a. */
+const dTilt = () =>
+  wrap(
+    rect(70, 52, 78, 8),
+    `<g transform="rotate(14 68 56)"><rect x="62" y="26" width="12" height="60" fill="${PLATE}" stroke="${S}" stroke-width="1"/></g>`,
+    cl(68, 14, 68, 96),
+    ext(75.3, 27, 75.3, 12), dim(68, 16, 75.3, 16, true), txt(88, 19, 'd', 'start'),
+    txt(52, 44, 'a', 'end'),
+  );
+
+/** Tabel 6.2: distorsi face plate d pada lebar a. */
+const dFace = () =>
+  wrap(
+    rect(76, 46, 8, 46),
+    poly([[16, 56], [80, 46], [144, 56], [144, 62], [80, 52], [16, 62]]),
+    line(80, 46, 152, 46, CLC, 0.8, '4 2'),
+    ext(80, 46, 80, 30), ext(144, 56, 144, 30),
+    dim(80, 33, 144, 33), txt(112, 29, 'a', 'middle'),
+    ext(144, 56, 152, 56), dim(150, 46, 150, 56, true), txt(154, 54, 'd', 'start', 8),
+  );
+
+/** Tabel 6.4: lengkung pillar antar geladak. */
+const dPillar = () =>
+  wrap(
+    line(30, 8, 130, 8, S, 2.2), line(30, 92, 130, 92, S, 2.2),
+    cl(80, 8, 80, 92),
+    `<path d="M80 8 Q96 50 80 92" fill="none" stroke="${S}" stroke-width="6"/>`,
+    `<path d="M80 8 Q96 50 80 92" fill="none" stroke="${PLATE}" stroke-width="4"/>`,
+    dim(80, 50, 88, 50, true), txt(98, 53, 'd', 'start'),
+  );
+
+/** Tabel 6.4: diameter struktur silinder D. */
+const dCyl = () =>
+  wrap(
+    `<circle cx="80" cy="50" r="32" fill="${PLATE}" stroke="${S}" stroke-width="1"/>`,
+    dim(48, 50, 112, 50), txt(80, 44, 'D', 'middle', 10),
+  );
+
+/** Tabel 6.4: distorsi tepi bebas tripping bracket / small stiffener, a ≤ t/2. */
+const dTrip = () =>
+  wrap(
+    `<path d="M24 18 Q88.5 39.4 136 88 L24 88 Z" fill="${PLATE}" stroke="${S}" stroke-width="1" stroke-linejoin="round"/>`,
+    line(24, 18, 136, 88, CLC, 0.8, '4 2'),
+    dim(84.25, 46.2, 80, 53, true), txt(92, 44, 'a', 'start'),
+    rect(138, 20, 8, 24), dim(138, 14, 146, 14, true), txt(142, 10, 't', 'middle', 8),
+  );
+
+/** Tabel 6.4: ovality struktur silinder, dmax dan dmin. */
+const dOval = () =>
+  wrap(
+    `<ellipse cx="80" cy="50" rx="38" ry="28" fill="${PLATE}" stroke="${S}" stroke-width="1"/>`,
+    dim(42, 50, 118, 50), txt(60, 46, sb('d', 'max'), 'middle', 9),
+    dim(80, 22, 80, 78), txt(86, 36, sb('d', 'min'), 'start', 9),
+  );
+
+/* ------------------------------------------------------------------ Tabel 6.10, 6.11: fairness pelat */
+
+/** Tabel 6.10: lenturan pelat di antara frame (span s). */
+const dFairBetween = () =>
+  wrap(
+    rect(27, 34, 6, 40, BACK), rect(127, 34, 6, 40, BACK),
+    line(14, 34, 146, 34, CLC, 0.8, '4 2'),
+    `<path d="M14 34 Q80 54 146 34" fill="none" stroke="${S}" stroke-width="3"/>`,
+    dim(80, 34, 80, 44, true), txt(90, 42, 'δ', 'start', 9),
+    ext(30, 74, 30, 88), ext(130, 74, 130, 88),
+    dim(30, 85, 130, 85), txt(80, 96, 's', 'middle'),
+  );
+
+/** Tabel 6.11: fairness pelat dengan frame, diukur dengan penggaris pada satu transverse space (l). */
+const dFairWith = () =>
+  wrap(
+    rect(27, 52, 6, 34, BACK), rect(77, 52, 6, 34, BACK), rect(127, 52, 6, 34, BACK),
+    `<path d="M14 52 L30 52 Q55 66 80 52 Q105 38 130 52 L146 52" fill="none" stroke="${S}" stroke-width="3"/>`,
+    rect(16, 40, 128, 4, BACK),
+    dim(55, 45, 55, 59, true), txt(64, 55, 'δ', 'start', 9),
+    ext(30, 86, 30, 94), ext(80, 86, 80, 94),
+    dim(30, 91, 80, 91), txt(55, 99, 'l', 'middle'),
+  );
+
 export const FIGURES: Record<FigKey, string> = {
   btoe: btoe(), bund: bund(), fleg: fleg(), ftoe: ftoe(), fund: fund(),
   abut: abut(), afil1: afil1(), afil2: afil2(), aflange: aflange(), atbar: atbar(), apanel: apanel(),
@@ -391,6 +508,9 @@ export const FIGURES: Record<FigKey, string> = {
   bVeeBack: buttPrep('svb', 'svb', { backing: true }), bVee: buttPrep('sv', 'sv'), bSaw: bSaw(),
   tTee: tTee(), tIncl: tIncl(), tSbBack: tSbBack(), tSb: tSb(), tJ: tJ(), tDb: tDb(), tDbA: tDbA(), tDj: tDj(),
   dScallop: dScallop(), dButtFillet: dButtFillet(), dCut: dCut(),
+  dBreadth: dBreadth(), dAngle: dAngle(), dStraight: dStraight(), dTilt: dTilt(), dFace: dFace(),
+  dPillar: dPillar(), dCyl: dCyl(), dTrip: dTrip(), dOval: dOval(),
+  dFairBetween: dFairBetween(), dFairWith: dFairWith(),
 };
 
 export const isFigKey = (k: string): k is FigKey => k in FIGURES;
