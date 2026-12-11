@@ -9,7 +9,8 @@ import type { Regime } from '../../../lib/newbuildingCriteria';
 import { Block, NumField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import WeldImperfections from './WeldImperfections';
-import { DeformationPanel, DimensionalPanel, FitUpPanel, KeelPanel, LevellingPanel, WeldProfilePanel } from './FabricationCalcs';
+import FitUpCards from './FitUpCards';
+import { DeformationPanel, DimensionalPanel, KeelPanel, LevellingPanel, WeldProfilePanel } from './FabricationCalcs';
 
 /* ------------------------------------------------------------------ Tinggi uji struktural (S14) */
 function StructPanel() {
@@ -71,7 +72,7 @@ export default function FabricationGroup() {
     <div className="space-y-3">
       <SubChips items={SUBS} value={sub} onChange={setSub} />
       <Panel show={sub === 'fitup'}>
-        <FitUpPanel />
+        <FitUpCards />
         <RefBlock k="fabrication.fitup" title="Fit-up (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'visual'}>

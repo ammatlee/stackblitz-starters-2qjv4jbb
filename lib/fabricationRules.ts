@@ -5,11 +5,13 @@
 
 /** standard, limit: diterima. remedial: di luar Limit tetapi Rec. 47 punya perbaikan lokal (Tabel 9.x).
  *  luar: di luar batas tanpa perbaikan lokal (perbaikan besar atau keputusan Kelas). */
-export type Band = 'standard' | 'limit' | 'remedial' | 'luar' | 'tidak_berlaku' | 'belum';
+export type Band = 'standard' | 'limit' | 'bersyarat' | 'kelas' | 'remedial' | 'luar' | 'tidak_berlaku' | 'belum';
 
 export const BAND_LABEL: Record<Band, string> = {
   standard: 'Dalam Standard',
   limit: 'Dalam Limit (diterima)',
+  bersyarat: 'Dalam Limit, tetap perlu tindakan',
+  kelas: 'Di luar Standard: keputusan Kelas',
   remedial: 'Di luar Limit: perlu perbaikan',
   luar: 'Di luar batas',
   tidak_berlaku: 'Tidak berlaku',
@@ -21,8 +23,11 @@ const MAJOR_REMEDY = /insert plate|collar plate|lepas dan sesuaikan|disejajarkan
 export const isMajorRemedy = (action: string | null): boolean => action !== null && MAJOR_REMEDY.test(action);
 
 /** Di luar Limit dengan perbaikan lokal yang tercantum di Rec. 47 = band 'remedial'; perbaikan besar tetap 'luar'. */
+/** Dalam Limit tetapi Tabel 9.x tetap meminta tindakan = band 'bersyarat' (tidak ditandai hijau). */
 function withRemedy<T extends { band: Band }>(chk: T, action: string | null): T {
-  return chk.band === 'luar' && action !== null && !isMajorRemedy(action) ? { ...chk, band: 'remedial' } : chk;
+  if (action === null) return chk;
+  if (chk.band === 'limit') return { ...chk, band: 'bersyarat' };
+  return chk.band === 'luar' && !isMajorRemedy(action) ? { ...chk, band: 'remedial' } : chk;
 }
 
 /** Nilai mutlak terhadap Standard dan Limit. std null = tabel tidak punya Standard; lim null = tabel tidak punya Limit. */
@@ -247,6 +252,8 @@ export type AlignCheck = {
   action: (a: number, c: AlignCtx) => string | null;
   ref: string;
   note?: string;
+  /** Peringatan tafsiran untuk konteks tertentu (mis. Standard melebihi Limit). */
+  warn?: (c: AlignCtx) => string | null;
 };
 
 const cap4 = (x: number) => Math.min(x, 4);
@@ -286,14 +293,15 @@ export const ALIGN_CHECKS: AlignCheck[] = [
   },
   {
     key: 'tbar', label: 'Alignment tinggi T-bar, L-angle bar, bulb', needs: 't', needLabel: 'Tebal web t (mm)', usesStrength: true,
-    limits: (c) => (c.t === null ? null : { std: (c.strength ? 0.15 : 0.2) * c.t, lim: 3 }),
+    limits: (c) => (c.t === null ? null : { std: Math.min((c.strength ? 0.15 : 0.2) * c.t, 3), lim: 3 }),
     action: (a, c) => {
       if (c.t === null) return null;
-      if (a <= (c.strength ? 0.15 : 0.2) * c.t) return null;
+      if (a <= 3) return null; // Tabel 9.1 baru meminta tindakan di atas 3 mm
       if (a <= 6) return 'Bangun dengan pengelasan (build up).';
       return c.strength ? 'Lepas dan sesuaikan ulang pada jarak minimal 50a.' : 'Lepas dan sesuaikan ulang pada jarak minimal 30a.';
     },
     ref: 'Tabel 7.2 (hlm. 25) dan 9.1 (hlm. 34)',
+    warn: (c) => (c.t !== null && (c.strength ? 0.15 : 0.2) * c.t > 3 ? `Rumus Standard memberi ${fmtMm((c.strength ? 0.15 : 0.2) * c.t)} mm, lebih besar dari Limit 3 mm. Kalkulator membatasi Standard di 3 mm; tafsiran lain harus disepakati dengan Kelas.` : null),
   },
   {
     key: 'panel', label: 'Alignment panel stiffener (d)', needs: 'L', needLabel: 'Panjang L antar titik acuan (mm)', usesStrength: false,
@@ -394,7 +402,8 @@ export function checkGap(key: GapKey, g: number | null, t: number | null): GapRe
   const def = GAP_CHECKS.find((x) => x.key === key);
   if (!def) return { ...make(null, null, null), action: null };
   let chk = make(g, def.std, def.lim);
-  if (def.stdMin !== undefined && g !== null && g < def.stdMin && g <= def.lim) chk = { ...chk, band: 'limit' };
+  // Tabel 8.2 tidak memberi batas bawah Limit: gap di bawah Standard minimum diputuskan Kelas.
+  if (def.stdMin !== undefined && g !== null && g < def.stdMin) chk = { ...chk, band: 'kelas' };
   const action = g !== null && chk.band !== 'standard' ? def.action(g, t) : null;
   return { ...withRemedy(chk, action), action };
 }

@@ -39,10 +39,10 @@ import type { Band, BlockType, Check, GapKey, MainDim } from '../../../lib/fabri
 import { Block, NumField, Note, SelectField } from '../parts';
 
 const toneOfBand = (b: Band): string =>
-  b === 'standard' || b === 'limit' ? 'border-emerald-200 bg-emerald-50' : b === 'remedial' ? 'border-orange-200 bg-orange-50' : b === 'luar' ? 'border-red-200 bg-red-50' : b === 'tidak_berlaku' ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50';
+  b === 'standard' || b === 'limit' ? 'border-emerald-200 bg-emerald-50' : b === 'bersyarat' || b === 'kelas' ? 'border-amber-200 bg-amber-50' : b === 'remedial' ? 'border-orange-200 bg-orange-50' : b === 'luar' ? 'border-red-200 bg-red-50' : b === 'tidak_berlaku' ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50';
 
 /** Hasil satu pemeriksaan: batas Standard/Limit, nilai terukur, dan vonis. */
-function Result({ check, label, unit = 'mm', min = false, signed = false, extra, action = null }: { check: Check; label?: string; unit?: string; min?: boolean; signed?: boolean; extra?: React.ReactNode; action?: string | null }) {
+export function Result({ check, label, unit = 'mm', min = false, signed = false, extra, action = null }: { check: Check; label?: string; unit?: string; min?: boolean; signed?: boolean; extra?: React.ReactNode; action?: string | null }) {
   const { band } = check;
   return (
     <div className={cx('rounded-xl border px-3 py-2', toneOfBand(band))}>
@@ -53,6 +53,8 @@ function Result({ check, label, unit = 'mm', min = false, signed = false, extra,
         {limitText(check.std, check.lim, unit)}
         {check.value !== null && band !== 'belum' && band !== 'tidak_berlaku' ? ` · terukur ${fmtMm(check.value)} ${unit}` : ''}
       </p>
+      {band === 'bersyarat' && <p className="mt-1 text-[11px] font-semibold text-amber-800">Masih dalam Limit Tabel 7/8, tetapi Tabel 9.x tetap meminta tindakan di bawah.</p>}
+      {band === 'kelas' && <p className="mt-1 text-[11px] font-semibold text-amber-800">Tabel tidak memberi batas untuk nilai ini: ajukan ke Kelas (Rec. 47 Sec. 1.2).</p>}
       {band === 'remedial' && <p className="mt-1 text-[11px] font-semibold text-orange-800">Di luar Limit, tetapi Rec. 47 punya perbaikan lokal. Ikuti tindakan di bawah, lalu ukur ulang.</p>}
       {band === 'luar' && isMajorRemedy(action) && <p className="mt-1 text-[11px] font-semibold text-red-700">Perlu perbaikan besar. Laporkan ke Kelas untuk persetujuan (Rec. 47 Sec. 9, hlm. 9).</p>}
       {band === 'luar' && !isMajorRemedy(action) && <p className="mt-1 text-[11px] font-semibold text-red-700">{outsideNote(check.lim)}</p>}
@@ -61,7 +63,7 @@ function Result({ check, label, unit = 'mm', min = false, signed = false, extra,
   );
 }
 
-const ActionNote = ({ text, band }: { text: string | null; band?: Band }) =>
+export const ActionNote = ({ text, band }: { text: string | null; band?: Band }) =>
   text ? (
     <p className={cx('mt-2 rounded-lg border p-2 text-xs', band === 'luar' ? 'border-red-200 bg-red-50 text-red-900' : band === 'remedial' ? 'border-orange-200 bg-orange-50 text-orange-900' : 'border-amber-200 bg-amber-50 text-amber-900')}>
       <b>{band === 'luar' ? 'Perbaikan besar menurut Rec. 47:' : band === 'remedial' ? 'Perbaikan menurut Rec. 47:' : 'Tindakan menurut Rec. 47:'}</b> {text}

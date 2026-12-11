@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALIGN_CHECKS,
   BLOCK_PARAMS,
   BLOCK_TABLE,
   FAIR_BETWEEN,
@@ -186,7 +187,7 @@ describe('Fit-up: alignment', () => {
   });
   it('flange T-longitudinal: 0,04b dan 8 mm', () => {
     expect(checkAlign('tflange', c({ b: 100 }), 4)!.band).toBe('standard');
-    expect(checkAlign('tflange', c({ b: 100 }), 6)!.band).toBe('limit');
+    expect(checkAlign('tflange', c({ b: 100 }), 6)!.band).toBe('bersyarat');
     expect(checkAlign('tflange', c({ b: 100 }), 6)!.action).toMatch(/3a/);
     expect(checkAlign('tflange', c({ b: 100 }), 9)!.band).toBe('luar');
     expect(checkAlign('tflange', c({ b: 100 }), 9)!.action).toMatch(/50a/);
@@ -221,7 +222,7 @@ describe('Fit-up: gap dan jarak las', () => {
   });
   it('gap butt dengan backing strip: Standard 3 sampai 9, Limit 16', () => {
     expect(checkGap('buttBack', 6, 12).band).toBe('standard');
-    expect(checkGap('buttBack', 2, 12).band).toBe('limit');
+    expect(checkGap('buttBack', 2, 12).band).toBe('kelas');
     expect(checkGap('buttBack', 12, 12).band).toBe('limit');
     expect(checkGap('buttBack', 17, 12).band).toBe('remedial');
   });
@@ -289,3 +290,33 @@ describe('Empat zona: Standard, Limit, remedial, perbaikan besar', () => {
     expect(isMajorRemedy(null)).toBe(false);
   });
 });
+
+describe('perbaikan logika fit-up (Des 2026)', () => {
+  const c = (o: Partial<{ strength: boolean; t: number | null; b: number | null; L: number | null }>) => ({ strength: true, t: null, b: null, L: null, ...o });
+  it('T-bar: tidak ada tindakan selama a ≤ 3 mm', () => {
+    const r = checkAlign('tbar', c({ t: 10 }), 2.5)!;
+    expect(r.band).toBe('limit');
+    expect(r.action).toBeNull();
+    expect(checkAlign('tbar', c({ t: 10 }), 4)!.band).toBe('remedial');
+  });
+  it('T-bar tebal: Standard dibatasi 3 mm dan ada peringatan', () => {
+    expect(checkAlign('tbar', c({ t: 25 }), 3.5)!.band).toBe('luar');
+    expect(checkAlign('tbar', c({ t: 25 }), 3)!.std).toBe(3);
+    expect(ALIGN_CHECKS.find((x) => x.key === 'tbar')!.warn!(c({ t: 25 }))).toMatch(/Limit 3 mm/);
+    expect(ALIGN_CHECKS.find((x) => x.key === 'tbar')!.warn!(c({ t: 10 }))).toBeNull();
+  });
+  it('Flange T kecil: dalam 8 mm tetapi > 0,08b tidak lagi hijau', () => {
+    const r = checkAlign('tflange', c({ b: 50 }), 5)!;
+    expect(r.band).toBe('bersyarat');
+    expect(r.action).toMatch(/50a/);
+  });
+  it('Gap beam-frame 3 sampai 5 mm: bersyarat', () => {
+    expect(checkGap('beamFrame', 4, null).band).toBe('bersyarat');
+    expect(checkGap('beamFrame', 3, null).band).toBe('limit');
+  });
+  it('Gap butt dengan backing di bawah 3 mm: keputusan Kelas', () => {
+    expect(checkGap('buttBack', 2, null).band).toBe('kelas');
+    expect(checkGap('buttBack', 5, null).band).toBe('standard');
+  });
+});
+
