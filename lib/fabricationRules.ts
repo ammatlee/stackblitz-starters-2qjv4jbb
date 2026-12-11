@@ -22,8 +22,7 @@ export const BAND_LABEL: Record<Band, string> = {
 const MAJOR_REMEDY = /insert plate|collar plate|lepas dan sesuaikan|disejajarkan ulang/i;
 export const isMajorRemedy = (action: string | null): boolean => action !== null && MAJOR_REMEDY.test(action);
 
-/** Di luar Limit dengan perbaikan lokal yang tercantum di Rec. 47 = band 'remedial'; perbaikan besar tetap 'luar'. */
-/** Dalam Limit tetapi Tabel 9.x tetap meminta tindakan = band 'bersyarat' (tidak ditandai hijau). */
+/** Di luar Limit dengan perbaikan lokal yang tercantum di Rec. 47 = band 'remedial'; perbaikan besar tetap 'luar'. Dalam Limit tetapi Tabel 9.x tetap meminta tindakan = band 'bersyarat'. */
 function withRemedy<T extends { band: Band }>(chk: T, action: string | null): T {
   if (action === null) return chk;
   if (chk.band === 'limit') return { ...chk, band: 'bersyarat' };
@@ -372,7 +371,7 @@ export const GAP_CHECKS: GapCheck[] = [
   },
   {
     key: 'sbTee', label: 'Gap single bevel tee', std: 3, lim: null,
-    action: (g) => (g <= 3 ? null : g <= 5 ? 'Bangun dengan las (build up weld).' : g <= 16 ? 'Bangun dengan pengelasan (backing strip bila perlu), lepas backing, back gouge, back weld.' : 'Sisipkan pelat baru, lebar minimal 300 mm.'),
+    action: (g) => (g <= 3 ? null : g <= 5 ? 'Bangun dengan las (build up weld).' : g <= 16 ? 'Bangun dengan pengelasan (backing strip bila perlu), lepas backing, back gouge, back weld.' : 'Insert plate baru, lebar minimal 300 mm.'),
     ref: 'Tabel 8.3 (hlm. 29) dan 9.7 (hlm. 40)',
   },
   {

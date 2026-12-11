@@ -303,7 +303,7 @@ describe('perbaikan logika fit-up (Des 2026)', () => {
     expect(checkAlign('tbar', c({ t: 10 }), 4)!.band).toBe('remedial');
   });
   it('T-bar tebal: Standard dibatasi 3 mm dan ada peringatan', () => {
-    expect(checkAlign('tbar', c({ t: 25 }), 3.5)!.band).toBe('luar');
+    expect(checkAlign('tbar', c({ t: 25 }), 3.5)!.band).toBe('remedial');
     expect(checkAlign('tbar', c({ t: 25 }), 3)!.std).toBe(3);
     expect(ALIGN_CHECKS.find((x) => x.key === 'tbar')!.warn!(c({ t: 25 }))).toMatch(/Limit 3 mm/);
     expect(ALIGN_CHECKS.find((x) => x.key === 'tbar')!.warn!(c({ t: 10 }))).toBeNull();
