@@ -26,6 +26,8 @@ import {
   checkMember,
   checkShape,
   checkTwist,
+  checkUndercut,
+  isMajorRemedy,
   fmtMm,
   keelDeflection,
   limitText,
@@ -37,10 +39,10 @@ import type { Band, BlockType, Check, GapKey, MainDim } from '../../../lib/fabri
 import { Block, NumField, Note, SelectField } from '../parts';
 
 const toneOfBand = (b: Band): string =>
-  b === 'standard' || b === 'limit' ? 'border-emerald-200 bg-emerald-50' : b === 'luar' ? 'border-red-200 bg-red-50' : b === 'tidak_berlaku' ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50';
+  b === 'standard' || b === 'limit' ? 'border-emerald-200 bg-emerald-50' : b === 'remedial' ? 'border-orange-200 bg-orange-50' : b === 'luar' ? 'border-red-200 bg-red-50' : b === 'tidak_berlaku' ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50';
 
 /** Hasil satu pemeriksaan: batas Standard/Limit, nilai terukur, dan vonis. */
-function Result({ check, label, unit = 'mm', min = false, signed = false, extra }: { check: Check; label?: string; unit?: string; min?: boolean; signed?: boolean; extra?: React.ReactNode }) {
+function Result({ check, label, unit = 'mm', min = false, signed = false, extra, action = null }: { check: Check; label?: string; unit?: string; min?: boolean; signed?: boolean; extra?: React.ReactNode; action?: string | null }) {
   const { band } = check;
   return (
     <div className={cx('rounded-xl border px-3 py-2', toneOfBand(band))}>
@@ -51,16 +53,18 @@ function Result({ check, label, unit = 'mm', min = false, signed = false, extra 
         {limitText(check.std, check.lim, unit)}
         {check.value !== null && band !== 'belum' && band !== 'tidak_berlaku' ? ` · terukur ${fmtMm(check.value)} ${unit}` : ''}
       </p>
-      {band === 'luar' && <p className="mt-1 text-[11px] font-semibold text-red-700">{outsideNote(check.lim)}</p>}
+      {band === 'remedial' && <p className="mt-1 text-[11px] font-semibold text-orange-800">Di luar Limit, tetapi Rec. 47 punya perbaikan lokal. Ikuti tindakan di bawah, lalu ukur ulang.</p>}
+      {band === 'luar' && isMajorRemedy(action) && <p className="mt-1 text-[11px] font-semibold text-red-700">Perlu perbaikan besar. Laporkan ke Kelas untuk persetujuan (Rec. 47 Sec. 9, hlm. 9).</p>}
+      {band === 'luar' && !isMajorRemedy(action) && <p className="mt-1 text-[11px] font-semibold text-red-700">{outsideNote(check.lim)}</p>}
       {extra}
     </div>
   );
 }
 
-const ActionNote = ({ text }: { text: string | null }) =>
+const ActionNote = ({ text, band }: { text: string | null; band?: Band }) =>
   text ? (
-    <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-      <b>Tindakan menurut Rec. 47:</b> {text}
+    <p className={cx('mt-2 rounded-lg border p-2 text-xs', band === 'luar' ? 'border-red-200 bg-red-50 text-red-900' : band === 'remedial' ? 'border-orange-200 bg-orange-50 text-orange-900' : 'border-amber-200 bg-amber-50 text-amber-900')}>
+      <b>{band === 'luar' ? 'Perbaikan besar menurut Rec. 47:' : band === 'remedial' ? 'Perbaikan menurut Rec. 47:' : 'Tindakan menurut Rec. 47:'}</b> {text}
     </p>
   ) : null;
 
@@ -302,8 +306,8 @@ function AlignmentCalc() {
         <NumField label={def.needLabel} value={p} onChange={setP} />
         <NumField label="Misalignment terukur a" unit="mm" value={a} onChange={setA} />
       </div>
-      <div className="mt-2">{res && <Result check={res} />}</div>
-      <ActionNote text={res ? res.action : null} />
+      <div className="mt-2">{res && <Result check={res} action={res.action} />}</div>
+      <ActionNote text={res ? res.action : null} band={res?.band} />
       <p className="mt-2 text-[11px] text-slate-500">
         {def.ref}. {def.note ?? ''}
       </p>
@@ -331,9 +335,9 @@ function GapCalc() {
         {def.needsT && <NumField label="Tebal pelat t" unit="mm" value={t} onChange={setT} hint="Opsional, menentukan tindakan 1,5t." />}
       </div>
       <div className="mt-2">
-        <Result check={res} />
+        <Result check={res} action={res.action} />
       </div>
-      <ActionNote text={res.action} />
+      <ActionNote text={res.action} band={res.band} />
       <p className="mt-2 text-[11px] text-slate-500">{def.ref}</p>
     </Block>
   );
@@ -356,12 +360,51 @@ function DistanceCalc() {
       </SelectField>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <NumField label="Jarak terukur d" unit="mm" value={d} onChange={setD} />
-        <Result check={asCheck} min />
+        <Result check={asCheck} min action={r.action} />
       </div>
-      <ActionNote text={r.action} />
+      <ActionNote text={r.action} band={r.band} />
       <p className="mt-2 text-[11px] text-slate-500">{def.ref}</p>
     </Block>
   );
+}
+
+function UndercutCalc() {
+  const [kind, setKind] = useState<'butt' | 'fillet'>('butt');
+  const [strength, setStrength] = useState(true);
+  const [d, setD] = useState('');
+  const res = checkUndercut(kind, strength, num(d));
+  return (
+    <Block title="Undercut las (Rec. 47 Tabel 8.5 dan 9.9)" formula="Limit butt: D ≤ 0,5 (strength member) atau 0,8 · Limit fillet: D ≤ 0,8 · perbaikan sampai 1 mm gerinda atau isi las, di atas 1 mm isi las">
+      <div className="flex flex-wrap gap-2">
+        <Chip selected={kind === 'butt'} onClick={() => setKind('butt')}>
+          Butt weld
+        </Chip>
+        <Chip selected={kind === 'fillet'} onClick={() => setKind('fillet')}>
+          Fillet weld
+        </Chip>
+      </div>
+      {kind === 'butt' && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Chip selected={strength} onClick={() => setStrength(true)}>
+            Strength member
+          </Chip>
+          <Chip selected={!strength} onClick={() => setStrength(false)}>
+            Lainnya
+          </Chip>
+        </div>
+      )}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <NumField label="Kedalaman undercut D" unit="mm" value={d} onChange={setD} />
+        <Result check={res} action={res.action} />
+      </div>
+      <ActionNote text={res.action} band={res.band} />
+      <p className="mt-2 text-[11px] text-slate-500">Tabel 8.5 (hlm. 31) dan 9.9 (hlm. 42). Tabel tidak memuat Standard untuk undercut.</p>
+    </Block>
+  );
+}
+
+export function WeldProfilePanel() {
+  return <UndercutCalc />;
 }
 
 export function FitUpPanel() {

@@ -3,15 +3,27 @@
    Rec. 47 Sec. 1.2: nilai dalam Standard = target; di luar Standard tetapi dalam Limit = boleh diterima;
    bila Limit tidak dicantumkan, nilai di luar Standard diputuskan Kelas. */
 
-export type Band = 'standard' | 'limit' | 'luar' | 'tidak_berlaku' | 'belum';
+/** standard, limit: diterima. remedial: di luar Limit tetapi Rec. 47 punya perbaikan lokal (Tabel 9.x).
+ *  luar: di luar batas tanpa perbaikan lokal (perbaikan besar atau keputusan Kelas). */
+export type Band = 'standard' | 'limit' | 'remedial' | 'luar' | 'tidak_berlaku' | 'belum';
 
 export const BAND_LABEL: Record<Band, string> = {
   standard: 'Dalam Standard',
   limit: 'Dalam Limit (diterima)',
+  remedial: 'Di luar Limit: perlu perbaikan',
   luar: 'Di luar batas',
   tidak_berlaku: 'Tidak berlaku',
   belum: 'Belum diukur',
 };
+
+/** Teks tindakan Rec. 47 yang termasuk perbaikan besar (insert plate, lepas dan sesuaikan ulang, collar plate). */
+const MAJOR_REMEDY = /insert plate|collar plate|lepas dan sesuaikan|disejajarkan ulang/i;
+export const isMajorRemedy = (action: string | null): boolean => action !== null && MAJOR_REMEDY.test(action);
+
+/** Di luar Limit dengan perbaikan lokal yang tercantum di Rec. 47 = band 'remedial'; perbaikan besar tetap 'luar'. */
+function withRemedy<T extends { band: Band }>(chk: T, action: string | null): T {
+  return chk.band === 'luar' && action !== null && !isMajorRemedy(action) ? { ...chk, band: 'remedial' } : chk;
+}
 
 /** Nilai mutlak terhadap Standard dan Limit. std null = tabel tidak punya Standard; lim null = tabel tidak punya Limit. */
 export function bandOf(absValue: number | null, std: number | null, lim: number | null): Band {
@@ -299,7 +311,7 @@ export function checkAlign(key: string, c: AlignCtx, measured: number | null): (
   if (!l) return { ...make(null, null, null), action: null };
   const chk = make(measured, l.std, l.lim);
   const action = measured !== null && chk.band !== 'standard' && !(chk.band === 'limit' && l.std === null) ? def.action(Math.abs(measured), c) : null;
-  return { ...chk, action };
+  return { ...withRemedy(chk, action), action };
 }
 
 export type GapKey = 'bracket' | 'lap' | 'beamFrame' | 'cutout' | 'tee' | 'buttNoBack' | 'buttBack' | 'saw';
@@ -384,7 +396,7 @@ export function checkGap(key: GapKey, g: number | null, t: number | null): GapRe
   let chk = make(g, def.std, def.lim);
   if (def.stdMin !== undefined && g !== null && g < def.stdMin && g <= def.lim) chk = { ...chk, band: 'limit' };
   const action = g !== null && chk.band !== 'standard' ? def.action(g, t) : null;
-  return { ...chk, action };
+  return { ...withRemedy(chk, action), action };
 }
 
 /** Tabel 8.7: jarak minimum antar las (mm). */
@@ -402,7 +414,25 @@ export function checkDistance(key: string, d: number | null): { band: Band; min:
   if (d === null || !Number.isFinite(d)) return { band: 'belum', min: def.std, limitMin: def.lim, action: null };
   const stdMin = def.std ?? def.lim ?? 0;
   const band: Band = d >= stdMin ? 'standard' : def.lim !== null && d >= def.lim ? 'limit' : 'luar';
-  return { band, min: def.std, limitMin: def.lim, action: band === 'luar' ? def.action ?? null : null };
+  const action = band === 'luar' ? def.action ?? null : null;
+  return { band: withRemedy({ band }, action).band, min: def.std, limitMin: def.lim, action };
+}
+
+/* ------------------------------------------------------------------ Undercut (Tabel 8.5 dan 9.9) */
+
+export type UndercutKind = 'butt' | 'fillet';
+
+/** Limit undercut D (mm): butt strength member 0,5; butt lainnya 0,8; fillet 0,8. Tabel tidak memuat Standard. */
+export const undercutLimit = (kind: UndercutKind, strength: boolean): number => (kind === 'butt' && strength ? 0.5 : 0.8);
+
+/** Tabel 9.9: sampai 1 mm boleh digerinda halus (lokal) atau diisi las; di atas 1 mm wajib diisi las. */
+export function checkUndercut(kind: UndercutKind, strength: boolean, d: number | null): Check & { action: string | null } {
+  const lim = undercutLimit(kind, strength);
+  const chk = make(d, null, lim);
+  if (d === null || !Number.isFinite(d)) return { ...chk, action: null };
+  if (chk.band !== 'luar') return { ...chk, action: null };
+  const action = d <= 1 + 1e-9 ? 'Undercut digerinda halus (lokal saja) atau diisi las.' : 'Undercut diisi las (D di atas 1 mm).';
+  return { ...withRemedy(chk, action), action };
 }
 
 /* ------------------------------------------------------------------ Penampil angka */

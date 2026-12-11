@@ -8,6 +8,8 @@ import {
   checkAlign,
   checkBlock,
   checkDistance,
+  checkUndercut,
+  isMajorRemedy,
   checkFairBetween,
   checkFairWith,
   checkGap,
@@ -221,7 +223,7 @@ describe('Fit-up: gap dan jarak las', () => {
     expect(checkGap('buttBack', 6, 12).band).toBe('standard');
     expect(checkGap('buttBack', 2, 12).band).toBe('limit');
     expect(checkGap('buttBack', 12, 12).band).toBe('limit');
-    expect(checkGap('buttBack', 17, 12).band).toBe('luar');
+    expect(checkGap('buttBack', 17, 12).band).toBe('remedial');
   });
   it('tee fillet: tindakan Tabel 9.6', () => {
     expect(checkGap('tee', 4, 12).action).toMatch(/Rule/);
@@ -236,7 +238,7 @@ describe('Fit-up: gap dan jarak las', () => {
   });
   it('jarak minimum antar las', () => {
     expect(checkDistance('scallopStrength', 5).band).toBe('standard');
-    expect(checkDistance('scallopStrength', 4).band).toBe('luar');
+    expect(checkDistance('scallopStrength', 4).band).toBe('remedial');
     expect(checkDistance('scallopStrength', 4).action).toMatch(/gerinda/);
     expect(checkDistance('margin', 300).band).toBe('standard');
     expect(checkDistance('margin', 200).band).toBe('limit');
@@ -245,5 +247,45 @@ describe('Fit-up: gap dan jarak las', () => {
     expect(checkDistance('cutout', 29).band).toBe('luar');
     expect(checkDistance('cutout', 29).limitMin).toBeNull();
     expect(checkDistance('cutout', null).band).toBe('belum');
+  });
+});
+
+describe('Empat zona: Standard, Limit, remedial, perbaikan besar', () => {
+  it('gap tee: lokal sampai 16 mm (atau 1,5t) = remedial, insert plate = luar (perbaikan besar)', () => {
+    expect(checkGap('tee', 2, 12).band).toBe('standard');
+    expect(checkGap('tee', 3, 12).band).toBe('limit');
+    expect(checkGap('tee', 4, 12).band).toBe('remedial');
+    expect(checkGap('tee', 16, 12).band).toBe('remedial');
+    expect(checkGap('tee', 17, 12).band).toBe('luar');
+    expect(checkGap('tee', 10, 6).band).toBe('luar'); // 10 > 1,5 × 6
+  });
+  it('gap butt tanpa backing: 5 mm Limit, sampai 1,5t (maks 25) remedial, di atasnya insert plate', () => {
+    expect(checkGap('buttNoBack', 5, 20).band).toBe('limit');
+    expect(checkGap('buttNoBack', 12, 20).band).toBe('remedial');
+    expect(checkGap('buttNoBack', 25, 20).band).toBe('remedial');
+    expect(checkGap('buttNoBack', 31, 20).band).toBe('luar');
+  });
+  it('alignment: throat naik 10% = remedial, release and adjust = luar', () => {
+    const ctx = { strength: true, t: 12, b: null, L: null };
+    expect(checkAlign('fillet', ctx, 5)!.band).toBe('remedial');
+    expect(checkAlign('fillet', ctx, 7)!.band).toBe('luar');
+  });
+  it('undercut: Limit, lalu gerinda atau isi las sampai 1 mm, lalu isi las', () => {
+    expect(checkUndercut('butt', true, 0.5).band).toBe('limit');
+    expect(checkUndercut('butt', true, 0.8).band).toBe('remedial');
+    expect(checkUndercut('butt', true, 1).action).toMatch(/gerinda/);
+    expect(checkUndercut('butt', true, 1.2).action).toMatch(/isi las/);
+    expect(checkUndercut('butt', false, 0.8).band).toBe('limit');
+    expect(checkUndercut('fillet', true, 0.9).band).toBe('remedial');
+    expect(checkUndercut('fillet', true, 1.5).band).toBe('remedial');
+    expect(checkUndercut('fillet', true, null).band).toBe('belum');
+  });
+  it('perbaikan besar dikenali dari tindakannya', () => {
+    expect(isMajorRemedy('Pasang insert plate, lebar minimal 300 mm.')).toBe(true);
+    expect(isMajorRemedy('Lepas dan sesuaikan ulang pada jarak minimal 50a.')).toBe(true);
+    expect(isMajorRemedy('Perbesar gap sekitar 50 mm dan pasang collar plate.')).toBe(true);
+    expect(isMajorRemedy('Member harus disejajarkan ulang.')).toBe(true);
+    expect(isMajorRemedy('Chamfer 30° sampai 45°, bangun dengan pengelasan.')).toBe(false);
+    expect(isMajorRemedy(null)).toBe(false);
   });
 });
