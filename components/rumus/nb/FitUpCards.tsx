@@ -10,7 +10,7 @@ import { ActionNote, Result } from './FabricationCalcs';
 
 /* Fit-up: ringkasan dulu (sketsa, Standard/Limit, tindakan), kalkulator dibuka dari kartunya sendiri. */
 
-type Sk = 'butt' | 'fillet' | 'flange' | 'gap' | 'tee' | 'dist';
+export type Sk = 'butt' | 'fillet' | 'flange' | 'gap' | 'tee' | 'dist' | 'buttWeld' | 'filletWeld';
 type Item = { id: string; kind: 'align' | 'gap' | 'dist'; key: string; title: string; sk: Sk; sum: string; fix: string };
 
 const ITEMS: { group: string; items: Item[] }[] = [
@@ -29,6 +29,10 @@ const ITEMS: { group: string; items: Item[] }[] = [
   ] },
   { group: 'Gap persiapan tepi', items: [
     { id: 'e1', kind: 'gap', key: 'tee', sk: 'tee', title: 'Tee / inclined fillet', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki Rule + (G − 2). 5–16: chamfer, build up. > 16 atau > 1,5t: insert 300 mm.' },
+    { id: 'e5', kind: 'gap', key: 'sbTee', sk: 'tee', title: 'Single bevel tee', sum: 'Standard G ≤ 3 mm, tanpa Limit', fix: '3–5: build up las. 5–16: build up + backing, back gouge. > 16: pelat baru 300 mm.' },
+    { id: 'e6', kind: 'gap', key: 'sbTeeBack', sk: 'tee', title: 'Single bevel tee, permanent backing', sum: 'Standard G 4–6 · Limit 16 mm', fix: 'Biasanya tidak untuk strength member. Tanpa remedial di Tabel 9.' },
+    { id: 'e7', kind: 'gap', key: 'jTee', sk: 'tee', title: 'Single / double J bevel tee', sum: 'Standard G 2,5–4 mm, tanpa Limit', fix: 'Seperti single bevel tee. > 16: insert tinggi 300 mm.' },
+    { id: 'e8', kind: 'gap', key: 'dbTee', sk: 'tee', title: 'Double bevel tee (t > 19)', sum: 'Standard G ≤ 3 mm, tanpa Limit', fix: '5–16: backing keramik, back gouge. > 16: insert 300 mm. 3–5: keputusan Kelas.' },
     { id: 'e2', kind: 'gap', key: 'buttNoBack', sk: 'gap', title: 'Butt manual tanpa backing', sum: 'Standard ≤ 3 · Limit 5 mm', fix: '5 – 1,5t (maks. 25): build up ≤ 0,5t. Lebih: insert 300 mm.' },
     { id: 'e3', kind: 'gap', key: 'buttBack', sk: 'gap', title: 'Single vee, satu sisi dengan backing', sum: 'Standard 3–9 · Limit 16 mm', fix: '< 3 mm: keputusan Kelas. > 16: build up atau insert 300 mm.' },
     { id: 'e4', kind: 'gap', key: 'saw', sk: 'gap', title: 'Butt las otomatis SAW', sum: 'Standard 0–0,8 · Limit 2 mm', fix: 'Tabel tidak memberi remedial: ajukan ke Kelas.' },
@@ -42,7 +46,7 @@ const ITEMS: { group: string; items: Item[] }[] = [
 ];
 
 /** Sketsa skematis (bukan salinan gambar Rec. 47), cukup untuk mengenali item. */
-function Sketch({ k }: { k: Sk }) {
+export function Sketch({ k }: { k: Sk }) {
   const p = 'fill-slate-200 stroke-slate-500';
   const w = 'fill-amber-300 stroke-amber-600';
   const m = 'stroke-rose-600';
@@ -53,6 +57,8 @@ function Sketch({ k }: { k: Sk }) {
       {k === 'flange' && (<><rect x="4" y="12" width="44" height="10" className={p} /><rect x="48" y="18" width="44" height="10" className={p} /><line x1="4" y1="40" x2="92" y2="40" className="stroke-slate-400" strokeDasharray="3 2" /><text x="44" y="52" className="fill-rose-700 text-[9px]">a</text></>)}
       {k === 'gap' && (<><rect x="4" y="20" width="38" height="14" className={p} /><rect x="54" y="20" width="38" height="14" className={p} /><line x1="42" y1="44" x2="54" y2="44" className={m} strokeWidth="2" /><text x="44" y="14" className="fill-rose-700 text-[9px]">G</text></>)}
       {k === 'tee' && (<><rect x="4" y="38" width="88" height="12" className={p} /><rect x="42" y="4" width="12" height="28" className={p} /><line x1="62" y1="32" x2="62" y2="38" className={m} strokeWidth="2" /><text x="66" y="37" className="fill-rose-700 text-[9px]">G</text></>)}
+      {k === 'buttWeld' && (<><rect x="4" y="28" width="88" height="14" className={p} /><path d="M34 28 Q48 14 62 28 Z" className={w} /><text x="66" y="20" className="fill-rose-700 text-[9px]">θ, h</text></>)}
+      {k === 'filletWeld' && (<><rect x="4" y="40" width="88" height="10" className={p} /><rect x="30" y="4" width="10" height="36" className={p} /><path d="M40 40 L40 22 L58 40 Z" className={w} /><text x="60" y="30" className="fill-rose-700 text-[9px]">s, a</text></>)}
       {k === 'dist' && (<><rect x="4" y="30" width="88" height="10" className={p} /><rect x="24" y="26" width="5" height="4" className={w} /><rect x="64" y="26" width="5" height="4" className={w} /><line x1="29" y1="20" x2="64" y2="20" className={m} strokeWidth="2" /><text x="44" y="14" className="fill-rose-700 text-[9px]">d</text></>)}
     </svg>
   );

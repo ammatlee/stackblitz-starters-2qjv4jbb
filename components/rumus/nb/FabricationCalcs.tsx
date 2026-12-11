@@ -325,7 +325,7 @@ function GapCalc() {
   const res = checkGap(def.key, num(g), num(t));
   return (
     <Block title="Gap sambungan (Rec. 47 Tabel 7.2, 7.3, 8.1 sampai 8.6)" formula="Standard dan Limit menurut jenis sambungan, tindakan menurut Tabel 9.1 sampai 9.8">
-      <SelectField label="Jenis gap" value={key} onChange={(v) => setKey(v as GapKey)} hint={def.stdMin !== undefined ? `Standard ${def.stdMin} sampai ${def.std} mm, Limit ${def.lim} mm.` : `Standard ${def.std} mm, Limit ${def.lim} mm.`}>
+      <SelectField label="Jenis gap" value={key} onChange={(v) => setKey(v as GapKey)} hint={def.stdMin !== undefined ? `Standard ${def.stdMin} sampai ${def.std} mm, ${def.lim === null ? "tanpa Limit" : `Limit ${def.lim} mm`}.` : `Standard ${def.std} mm, ${def.lim === null ? "tanpa Limit" : `Limit ${def.lim} mm`}.`}>
         {GAP_CHECKS.map((x) => (
           <option key={x.key} value={x.key}>
             {x.label}
@@ -427,7 +427,7 @@ function FairBetweenCalc() {
   const def = FAIR_BETWEEN.find((x) => x.key === key) ?? FAIR_BETWEEN[0];
   return (
     <Block title="Fairness pelat antar frame (Rec. 47 Tabel 6.10)" formula="Lenturan maksimum pelat di antara dua frame (s), mm">
-      <SelectField label="Bagian struktur" value={key} onChange={setKey} hint={`Standard ${def.std} mm, Limit ${def.lim} mm.`}>
+      <SelectField label="Bagian struktur" value={key} onChange={setKey} hint={`Standard ${def.std} mm, ${def.lim === null ? "tanpa Limit" : `Limit ${def.lim} mm`}.`}>
         {FAIR_BETWEEN.map((x) => (
           <option key={x.key} value={x.key}>
             {x.label}

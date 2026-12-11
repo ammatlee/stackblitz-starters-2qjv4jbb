@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkToeAngle,
+  checkReinforcement,
+  checkFilletSize,
   ALIGN_CHECKS,
   BLOCK_PARAMS,
   BLOCK_TABLE,
@@ -320,3 +323,31 @@ describe('perbaikan logika fit-up (Des 2026)', () => {
   });
 });
 
+
+describe('gap tee tambahan dan profil las', () => {
+  it('single bevel tee tanpa Limit', () => {
+    expect(checkGap('sbTee', 3, null).band).toBe('standard');
+    expect(checkGap('sbTee', 4, null).band).toBe('remedial');
+    expect(checkGap('sbTee', 20, null).band).toBe('luar');
+  });
+  it('J bevel tee di bawah 2,5 mm: keputusan Kelas', () => {
+    expect(checkGap('jTee', 2, null).band).toBe('kelas');
+    expect(checkGap('jTee', 3, null).band).toBe('standard');
+  });
+  it('double bevel tee 3 sampai 5 mm: tanpa remedial, keputusan Kelas', () => {
+    const r = checkGap('dbTee', 4, null);
+    expect(r.band).toBe('luar');
+    expect(r.action).toBeNull();
+    expect(checkGap('dbTee', 8, null).band).toBe('remedial');
+  });
+  it('toe angle', () => {
+    expect(checkToeAngle('butt', 55).band).toBe('standard');
+    expect(checkToeAngle('butt', 80).band).toBe('limit');
+    expect(checkToeAngle('fillet', 95).band).toBe('remedial');
+    expect(checkReinforcement(7).band).toBe('luar');
+  });
+  it('ukuran fillet minimal 0,9 desain', () => {
+    expect(checkFilletSize(6, 5.4).band).toBe('limit');
+    expect(checkFilletSize(6, 5).band).toBe('remedial');
+  });
+});

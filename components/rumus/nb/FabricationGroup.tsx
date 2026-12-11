@@ -8,9 +8,9 @@ import { PART_A_MIN_HEAD, governingHead, governingHeadA, partCMinHead, CRITERIA 
 import type { Regime } from '../../../lib/newbuildingCriteria';
 import { Block, NumField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
-import WeldImperfections from './WeldImperfections';
 import FitUpCards from './FitUpCards';
-import { DeformationPanel, DimensionalPanel, KeelPanel, LevellingPanel, WeldProfilePanel } from './FabricationCalcs';
+import VisualCards from './VisualCards';
+import { DeformationPanel, DimensionalPanel, KeelPanel, LevellingPanel } from './FabricationCalcs';
 
 /* ------------------------------------------------------------------ Tinggi uji struktural (S14) */
 function StructPanel() {
@@ -55,10 +55,11 @@ function RefBlock({ k, title }: { k: string; title: string }) {
   );
 }
 
-type Sub = 'dimensional' | 'fitup' | 'visual' | 'keel' | 'levelling' | 'leak' | 'struct';
+type Sub = 'dimensional' | 'fitup' | 'visual' | 'deform' | 'keel' | 'levelling' | 'leak' | 'struct';
 const SUBS: { key: Sub; label: string }[] = [
   { key: 'fitup', label: 'Fit-up' },
-  { key: 'visual', label: 'Visual weld' },
+  { key: 'visual', label: 'Visual las' },
+  { key: 'deform', label: 'Deformasi & fairness' },
   { key: 'leak', label: 'Leak test' },
   { key: 'struct', label: 'Structural test' },
   { key: 'keel', label: 'Keel deflection' },
@@ -76,10 +77,11 @@ export default function FabricationGroup() {
         <RefBlock k="fabrication.fitup" title="Fit-up (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'visual'}>
-        <WeldProfilePanel />
-        <WeldImperfections />
+        <VisualCards />
+        <RefBlock k="fabrication.visual" title="Acuan visual, deformasi, fairness (Rec. 47)" />
+      </Panel>
+      <Panel show={sub === 'deform'}>
         <DeformationPanel />
-        <RefBlock k="fabrication.visual" title="Visual weld, deformasi, fairness (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'leak'}>
         <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />

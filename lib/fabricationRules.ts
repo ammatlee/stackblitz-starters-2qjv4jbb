@@ -322,13 +322,14 @@ export function checkAlign(key: string, c: AlignCtx, measured: number | null): (
   return { ...withRemedy(chk, action), action };
 }
 
-export type GapKey = 'bracket' | 'lap' | 'beamFrame' | 'cutout' | 'tee' | 'buttNoBack' | 'buttBack' | 'saw';
+export type GapKey = 'bracket' | 'lap' | 'beamFrame' | 'cutout' | 'tee' | 'sbTee' | 'sbTeeBack' | 'jTee' | 'dbTee' | 'buttNoBack' | 'buttBack' | 'saw';
 
 export type GapCheck = {
   key: GapKey;
   label: string;
   std: number;
-  lim: number;
+  /** null = tabel tidak memuat Limit. */
+  lim: number | null;
   /** Batas bawah Standard (hanya butt dengan backing strip: 3 sampai 9 mm). */
   stdMin?: number;
   needsT?: boolean;
@@ -368,6 +369,26 @@ export const GAP_CHECKS: GapCheck[] = [
       return 'Chamfer 30° sampai 45°, bangun dengan pengelasan satu sisi (backing strip bila perlu), gerinda, lalu las.';
     },
     ref: 'Tabel 8.3 (hlm. 29) dan 9.6 (hlm. 39)',
+  },
+  {
+    key: 'sbTee', label: 'Gap single bevel tee', std: 3, lim: null,
+    action: (g) => (g <= 3 ? null : g <= 5 ? 'Bangun dengan las (build up weld).' : g <= 16 ? 'Bangun dengan pengelasan (backing strip bila perlu), lepas backing, back gouge, back weld.' : 'Sisipkan pelat baru, lebar minimal 300 mm.'),
+    ref: 'Tabel 8.3 (hlm. 29) dan 9.7 (hlm. 40)',
+  },
+  {
+    key: 'sbTeeBack', label: 'Gap single bevel tee dengan permanent backing', std: 6, stdMin: 4, lim: 16,
+    action: () => null,
+    ref: 'Tabel 8.3 (hlm. 29), biasanya tidak untuk strength member',
+  },
+  {
+    key: 'jTee', label: 'Gap single / double J bevel tee', std: 4, stdMin: 2.5, lim: null,
+    action: (g) => (g <= 4 ? null : g <= 5 ? 'Bangun dengan las (build up weld), seperti single bevel tee.' : g <= 16 ? 'Bangun dengan pengelasan memakai backing, lepas backing, back gouge, back weld.' : 'Insert plate, tinggi minimal 300 mm.'),
+    ref: 'Tabel 8.4 (hlm. 30), 9.7 dan 9.8 (hlm. 40 dan 41)',
+  },
+  {
+    key: 'dbTee', label: 'Gap double bevel tee (t > 19)', std: 3, lim: null,
+    action: (g) => (g <= 5 ? null : g <= 16 ? 'Bangun dengan backing bar keramik atau yang disetujui, lepas, back gouge, back weld.' : 'Insert plate, tinggi minimal 300 mm.'),
+    ref: 'Tabel 8.4 (hlm. 30) dan 9.8 (hlm. 41)',
   },
   {
     key: 'buttNoBack', label: 'Gap butt manual / semi-otomatis (square, bevel, vee, tanpa backing)', std: 3, lim: 5, needsT: true,
@@ -442,6 +463,30 @@ export function checkUndercut(kind: UndercutKind, strength: boolean, d: number |
   if (chk.band !== 'luar') return { ...chk, action: null };
   const action = d <= 1 + 1e-9 ? 'Undercut digerinda halus (lokal saja) atau diisi las.' : 'Undercut diisi las (D di atas 1 mm).';
   return { ...withRemedy(chk, action), action };
+}
+
+/* ------------------------------------------------------------------ Profil las (Tabel 8.5 dan 9.9) */
+
+const ANGLE_FIX = 'Gerinda, dan las bila perlu, sampai θ ≤ 90°.';
+
+/** Toe angle: butt Standard θ ≤ 60° dan Limit 90°; fillet hanya Limit 90°. */
+export function checkToeAngle(kind: UndercutKind, theta: number | null): Check & { action: string | null } {
+  const chk = make(theta, kind === 'butt' ? 60 : null, 90);
+  const action = chk.band === 'luar' ? ANGLE_FIX : null;
+  return { ...withRemedy(chk, action), action };
+}
+
+/** Tinggi reinforcement butt h: Standard ≤ 6 mm, tanpa Limit. */
+export const checkReinforcement = (h: number | null): Check => make(h, 6, null);
+
+/** Kaki s atau throat a fillet: minimal 0,9 × desain (pada las pendek). */
+export function checkFilletSize(design: number | null, measured: number | null): Check & { action: string | null } {
+  if (design === null || design <= 0) return { ...make(null, null, null), action: null };
+  const min = 0.9 * design;
+  if (measured === null || !Number.isFinite(measured)) return { band: 'belum', std: null, lim: min, value: null, action: null };
+  const ok = measured >= min - 1e-9;
+  const action = ok ? null : 'Tambah kaki atau throat dengan las tumpang. Short bead minimum: Tabel 9.14.';
+  return { band: ok ? 'limit' : 'remedial', std: null, lim: min, value: measured, action };
 }
 
 /* ------------------------------------------------------------------ Penampil angka */
