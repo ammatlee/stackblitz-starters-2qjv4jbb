@@ -325,7 +325,7 @@
     notes: [
       ...REC47_NOTES,
       'Tidak dimuat di sini, buka Rec. 47: distorsi block assembly (Tabel 6.6, hlm. 17 dan 18; ada di tab Levelling dan Dimensional), serta remedial cacat permukaan pelat (4.2.3 dan 4.2.4, hlm. 8).',
-      'Pengukuran fairness: lenturan maksimum pelat di antara dua frame (Tabel 6.10) atau terhadap garis lurus sepanjang satu transverse space (Tabel 6.11). Kalkulator ada di halaman Rumus, tab Fabrication, Visual weld.',
+      'Pengukuran fairness: lenturan maksimum pelat di antara dua frame (Tabel 6.10) atau terhadap garis lurus sepanjang satu transverse space (Tabel 6.11). Kalkulator ada di halaman Rumus, tab Fabrication, Deformasi & fairness.',
     ],
   };
 

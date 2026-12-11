@@ -11,7 +11,7 @@ import type { Sk } from './FitUpCards';
 
 /* Visual las: profil las Rec. 47 Tabel 8.5 (batas) dan 9.9 (perbaikan), pola kartu seperti Fit-up. */
 
-function Card({ sk, title, sum, fix, refText, children }: { sk: Sk; title: string; sum: string; fix: string; refText: string; children: React.ReactNode }) {
+export function Card({ sk, title, sum, fix, refText, children }: { sk: Sk; title: string; sum: string; fix: string; refText: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-3">

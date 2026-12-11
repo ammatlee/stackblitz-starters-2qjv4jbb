@@ -10,7 +10,8 @@ import { Block, NumField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import FitUpCards from './FitUpCards';
 import VisualCards from './VisualCards';
-import { DeformationPanel, DimensionalPanel, KeelPanel, LevellingPanel } from './FabricationCalcs';
+import DeformCards from './DeformCards';
+import { DimensionalPanel, KeelPanel, LevellingPanel } from './FabricationCalcs';
 
 /* ------------------------------------------------------------------ Tinggi uji struktural (S14) */
 function StructPanel() {
@@ -81,7 +82,7 @@ export default function FabricationGroup() {
         <RefBlock k="fabrication.visual" title="Acuan visual, deformasi, fairness (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'deform'}>
-        <DeformationPanel />
+        <DeformCards />
       </Panel>
       <Panel show={sub === 'leak'}>
         <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />

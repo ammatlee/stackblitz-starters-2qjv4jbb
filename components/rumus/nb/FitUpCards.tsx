@@ -10,7 +10,7 @@ import { ActionNote, Result } from './FabricationCalcs';
 
 /* Fit-up: ringkasan dulu (sketsa, Standard/Limit, tindakan), kalkulator dibuka dari kartunya sendiri. */
 
-export type Sk = 'butt' | 'fillet' | 'flange' | 'gap' | 'tee' | 'dist' | 'buttWeld' | 'filletWeld';
+export type Sk = 'butt' | 'fillet' | 'flange' | 'gap' | 'tee' | 'dist' | 'buttWeld' | 'filletWeld' | 'fair' | 'pillar';
 type Item = { id: string; kind: 'align' | 'gap' | 'dist'; key: string; title: string; sk: Sk; sum: string; fix: string };
 
 const ITEMS: { group: string; items: Item[] }[] = [
@@ -59,6 +59,8 @@ export function Sketch({ k }: { k: Sk }) {
       {k === 'tee' && (<><rect x="4" y="38" width="88" height="12" className={p} /><rect x="42" y="4" width="12" height="28" className={p} /><line x1="62" y1="32" x2="62" y2="38" className={m} strokeWidth="2" /><text x="66" y="37" className="fill-rose-700 text-[9px]">G</text></>)}
       {k === 'buttWeld' && (<><rect x="4" y="28" width="88" height="14" className={p} /><path d="M34 28 Q48 14 62 28 Z" className={w} /><text x="66" y="20" className="fill-rose-700 text-[9px]">θ, h</text></>)}
       {k === 'filletWeld' && (<><rect x="4" y="40" width="88" height="10" className={p} /><rect x="30" y="4" width="10" height="36" className={p} /><path d="M40 40 L40 22 L58 40 Z" className={w} /><text x="60" y="30" className="fill-rose-700 text-[9px]">s, a</text></>)}
+      {k === 'fair' && (<><line x1="4" y1="18" x2="92" y2="18" className="stroke-slate-400" strokeDasharray="3 2" /><path d="M6 18 Q48 40 90 18" className="fill-none stroke-slate-600" strokeWidth="2" /><rect x="4" y="18" width="4" height="22" className={p} /><rect x="88" y="18" width="4" height="22" className={p} /><line x1="48" y1="18" x2="48" y2="29" className={m} strokeWidth="2" /></>)}
+      {k === 'pillar' && (<><line x1="10" y1="4" x2="86" y2="4" className="stroke-slate-500" strokeWidth="2" /><line x1="10" y1="52" x2="86" y2="52" className="stroke-slate-500" strokeWidth="2" /><path d="M48 4 Q60 28 48 52" className="fill-none stroke-slate-600" strokeWidth="3" /><line x1="48" y1="28" x2="54" y2="28" className={m} strokeWidth="2" /></>)}
       {k === 'dist' && (<><rect x="4" y="30" width="88" height="10" className={p} /><rect x="24" y="26" width="5" height="4" className={w} /><rect x="64" y="26" width="5" height="4" className={w} /><line x1="29" y1="20" x2="64" y2="20" className={m} strokeWidth="2" /><text x="44" y="14" className="fill-rose-700 text-[9px]">d</text></>)}
     </svg>
   );
