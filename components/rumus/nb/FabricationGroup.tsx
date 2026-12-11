@@ -10,6 +10,7 @@ import { Block, NumField, Out, Note, Panel, nf } from '../parts';
 import SubChips from './SubChips';
 import FitUpCards from './FitUpCards';
 import VisualCards from './VisualCards';
+import RemedialCards from './RemedialCards';
 import DeformCards from './DeformCards';
 import { DimensionalCards, KeelCards, LevellingCards } from './ShapeCards';
 
@@ -56,11 +57,12 @@ function RefBlock({ k, title }: { k: string; title: string }) {
   );
 }
 
-type Sub = 'dimensional' | 'fitup' | 'visual' | 'deform' | 'keel' | 'levelling' | 'leak' | 'struct';
+type Sub = 'dimensional' | 'fitup' | 'visual' | 'deform' | 'remedial' | 'keel' | 'levelling' | 'leak' | 'struct';
 const SUBS: { key: Sub; label: string }[] = [
   { key: 'fitup', label: 'Fit-up' },
   { key: 'visual', label: 'Visual las' },
   { key: 'deform', label: 'Deformasi & fairness' },
+  { key: 'remedial', label: 'Perbaikan (remedial)' },
   { key: 'leak', label: 'Leak test' },
   { key: 'struct', label: 'Structural test' },
   { key: 'keel', label: 'Keel deflection' },
@@ -83,6 +85,9 @@ export default function FabricationGroup() {
       </Panel>
       <Panel show={sub === 'deform'}>
         <DeformCards />
+      </Panel>
+      <Panel show={sub === 'remedial'}>
+        <RemedialCards />
       </Panel>
       <Panel show={sub === 'leak'}>
         <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />

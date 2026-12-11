@@ -25,7 +25,9 @@ export type FigKey =
   // Tabel 6.10, 6.11 fairness pelat
   | 'dFairBetween' | 'dFairWith'
   // Tabel 6.8 bentuk lambung; Tabel 6.6 dan 6.9 (Rec. 47 tanpa gambar: ilustrasi saja)
-  | 'sKeel' | 'sBhd' | 'sFore' | 'sAft' | 'sFloor' | 'sMain' | 'sBlock' | 'sTwist';
+  | 'sKeel' | 'sBhd' | 'sFore' | 'sAft' | 'sFloor' | 'sMain' | 'sBlock' | 'sTwist'
+  // Tabel 9.11 - 9.14 remedial
+  | 'hSpigot' | 'hLap' | 'hInsert' | 'hSpatter' | 'hBead';
 
 const S = '#475569';      // garis pelat
 const PLATE = '#e2e8f0';  // isi pelat
@@ -586,6 +588,65 @@ const sTwist = () =>
     dim(140, 60, 140, 52, true), txt(146, 50, 'δ', 'start'),
   );
 
+/* ------------------------------------------------------------------ Tabel 9.11 - 9.14: remedial */
+
+/** Tabel 9.11: spigot piece dengan pelat cincin di bawah (t1, l), lubang D, gap G. */
+const hSpigot = () =>
+  wrap(
+    poly([[14, 40], [52, 40], [58, 56], [14, 56]]), poly([[108, 40], [146, 40], [146, 56], [102, 56]]),
+    rect(64, 40, 32, 16),
+    poly([[52, 40], [64, 40], [64, 56], [58, 56]], DARK), poly([[96, 40], [108, 40], [102, 56], [96, 56]], DARK),
+    rect(40, 56, 80, 6, BACK),
+    poly([[34, 56], [40, 56], [40, 62]], DARK), poly([[120, 56], [126, 56], [120, 62]], DARK),
+    tDimLeft(40, 56),
+    dim(64, 30, 96, 30), txt(80, 26, 'D'),
+    txt(48, 35, 'θ°', 'end', 8),
+    dim(58, 70, 64, 70, true), txt(61, 80, 'G', 'middle', 8),
+    dim(132, 56, 132, 62, true), txt(138, 62, sb('t', '1'), 'start', 8),
+    ext(102, 62, 102, 92), ext(120, 62, 120, 92), dim(102, 88, 120, 88), txt(111, 98, 'l', 'middle', 8),
+  );
+
+/** Tabel 9.11: lap plate di atas lubang, t1 = t2, overlap L. */
+const hLap = () =>
+  wrap(
+    rect(10, 50, 62, 8), rect(88, 50, 62, 8),
+    rect(50, 42, 60, 8, BACK),
+    poly([[44, 50], [50, 50], [50, 44]], DARK), poly([[110, 50], [116, 50], [110, 44]], DARK),
+    poly([[66, 58], [72, 58], [72, 64]], DARK), poly([[88, 58], [94, 58], [88, 64]], DARK),
+    dim(6, 50, 6, 58, true), txt(4, 70, sb('t', '1'), 'start', 8),
+    dim(128, 42, 128, 50, true), txt(134, 40, sb('t', '2'), 'start', 8),
+    ext(88, 64, 88, 84), ext(110, 50, 110, 84), dim(88, 80, 110, 80), txt(99, 92, 'L', 'middle', 8),
+  );
+
+/** Tabel 9.12: insert plate L × B, sudut R, urutan las (1) lalu (2). */
+const hInsert = () =>
+  wrap(
+    rect(8, 12, 144, 76),
+    path('M30 26 L126 26 L126 72 L46 72 Q30 72 30 56 Z', BACK),
+    dim(30, 20, 126, 20), txt(78, 17, 'L', 'middle', 8),
+    dim(138, 26, 138, 72), txt(144, 52, 'B', 'start', 8),
+    txt(40, 64, 'R', 'start', 8),
+    txt(78, 84, '(1)', 'middle', 8), txt(20, 52, '(2)', 'middle', 8), txt(130, 82, '(2)', 'middle', 8),
+  );
+
+/** Tabel 9.13: spatter tajam (kiri) dan sesudah sudutnya digerinda tumpul (kanan). */
+const hSpatter = () =>
+  wrap(
+    rect(14, 50, 132, 16),
+    `<path d="M38 50 Q36 36 46 36 Q56 36 54 50 Z" fill="${DARK}"/>`,
+    `<path d="M100 50 Q112 40 124 50 Z" fill="${DARK}"/>`,
+    txt(46, 80, 'sebelum', 'middle', 7.5, CLC), txt(112, 80, 'sesudah', 'middle', 7.5, CLC),
+  );
+
+/** Tabel 9.14: short bead pada goresan atau bead, panjang minimum L. */
+const hBead = () =>
+  wrap(
+    rect(14, 48, 132, 18),
+    `<rect x="48" y="42" width="64" height="6" rx="3" fill="${DARK}"/>`,
+    ext(48, 42, 48, 28), ext(112, 42, 112, 28), dim(48, 32, 112, 32), txt(80, 28, 'L', 'middle', 8),
+    txt(80, 82, 'preheat 100 ± 25 °C', 'middle', 7.5, CLC),
+  );
+
 export const FIGURES: Record<FigKey, string> = {
   btoe: btoe(), bund: bund(), fleg: fleg(), ftoe: ftoe(), fund: fund(),
   abut: abut(), afil1: afil1(), afil2: afil2(), aflange: aflange(), atbar: atbar(), apanel: apanel(),
@@ -600,6 +661,7 @@ export const FIGURES: Record<FigKey, string> = {
   dFairBetween: dFairBetween(), dFairWith: dFairWith(),
   sKeel: sKeel(), sBhd: sBhd(), sFore: sFore(), sAft: sAft(), sFloor: sFloor(),
   sMain: sMain(), sBlock: sBlock(), sTwist: sTwist(),
+  hSpigot: hSpigot(), hLap: hLap(), hInsert: hInsert(), hSpatter: hSpatter(), hBead: hBead(),
 };
 
 export const isFigKey = (k: string): k is FigKey => k in FIGURES;
