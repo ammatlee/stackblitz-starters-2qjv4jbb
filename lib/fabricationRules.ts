@@ -388,10 +388,10 @@ export function checkGap(key: GapKey, g: number | null, t: number | null): GapRe
 }
 
 /** Tabel 8.7: jarak minimum antar las (mm). */
-export const DISTANCE_CHECKS: { key: string; label: string; std: number | null; lim: number; ref: string; action?: string }[] = [
+export const DISTANCE_CHECKS: { key: string; label: string; std: number | null; lim: number | null; ref: string; action?: string }[] = [
   { key: 'scallopStrength', label: 'Scallop di atas weld seam, strength member (d)', std: null, lim: 5, ref: 'Tabel 8.7 (hlm. 33)', action: 'Potong lubang dan gerinda halus sampai jarak tercapai (Tabel 9.10).' },
   { key: 'buttFilletStrength', label: 'Butt weld ke fillet weld, strength member (d)', std: null, lim: 10, ref: 'Tabel 8.7 (hlm. 33)' },
-  { key: 'cutout', label: 'Butt weld ke cut-out (d)', std: 30, lim: 30, ref: 'Tabel 8.7 (hlm. 33)' },
+  { key: 'cutout', label: 'Butt weld ke cut-out (d)', std: 30, lim: null, ref: 'Tabel 8.7 (hlm. 33), hanya Standard: di bawah 30 mm diputuskan Kelas (Sec. 1.2)' },
   { key: 'margin', label: 'Butt weld pada margin plate (d)', std: 300, lim: 150, ref: 'Tabel 8.7 (hlm. 33)' },
 ];
 
@@ -400,8 +400,8 @@ export function checkDistance(key: string, d: number | null): { band: Band; min:
   const def = DISTANCE_CHECKS.find((x) => x.key === key);
   if (!def) return { band: 'belum', min: null, limitMin: null, action: null };
   if (d === null || !Number.isFinite(d)) return { band: 'belum', min: def.std, limitMin: def.lim, action: null };
-  const stdMin = def.std ?? def.lim;
-  const band: Band = d >= stdMin ? 'standard' : d >= def.lim ? 'limit' : 'luar';
+  const stdMin = def.std ?? def.lim ?? 0;
+  const band: Band = d >= stdMin ? 'standard' : def.lim !== null && d >= def.lim ? 'limit' : 'luar';
   return { band, min: def.std, limitMin: def.lim, action: band === 'luar' ? def.action ?? null : null };
 }
 

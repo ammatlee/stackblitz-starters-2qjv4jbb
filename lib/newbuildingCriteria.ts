@@ -266,6 +266,40 @@
         ],
       },
       {
+        title: 'Suhu maksimum permukaan saat line heating (Tabel 6.5)',
+        columns: 'value',
+        collapsed: true,
+        rows: [
+          { param: 'Proses konvensional AH32 sampai EH32 dan AH36 sampai EH36, dan TMCP AH36 sampai EH36 (Ceq > 0,38%): pendinginan air langsung setelah pemanasan', value: 'Di bawah 650 °C', ref: 'Rec. 47 Tabel 6.5, hlm. 16' },
+          { param: 'Kelompok yang sama: pendinginan udara setelah pemanasan', value: 'Di bawah 900 °C', ref: 'Rec. 47 Tabel 6.5, hlm. 16' },
+          { param: 'Kelompok yang sama: pendinginan udara lalu air', value: 'Di bawah 900 °C; suhu awal pendinginan air harus di bawah 500 °C', ref: 'Rec. 47 Tabel 6.5, hlm. 16' },
+          { param: 'TMCP AH32 sampai DH32 dan AH36 sampai DH36 (Ceq ≤ 0,38%): pendinginan air langsung atau udara', value: 'Di bawah 1000 °C', ref: 'Rec. 47 Tabel 6.5, hlm. 16' },
+          { param: 'TMCP EH32 dan EH36 (Ceq ≤ 0,38%): pendinginan air langsung atau udara', value: 'Di bawah 900 °C', ref: 'Rec. 47 Tabel 6.5, hlm. 16', note: 'Ceq = C + Mn/6 + (Cr + Mo + V)/5 + (Ni + Cu)/15 (%). Tabel tidak memuat kolom Limit.' },
+        ],
+      },
+      {
+        title: 'Preheating pada suhu rendah (Tabel 6.12)',
+        columns: 'value',
+        collapsed: true,
+        rows: [
+          { param: 'Baja normal strength A, B, D, E', value: 'Preheat bila suhu base metal di bawah −5 °C. Suhu preheat minimum 20 °C.', ref: 'Rec. 47 Tabel 6.12, hlm. 23' },
+          { param: 'Baja higher strength AH32 sampai EH32 dan AH36 sampai EH36 (TMCP maupun konvensional)', value: 'Preheat bila suhu base metal di bawah 0 °C. Suhu preheat minimum 20 °C.', ref: 'Rec. 47 Tabel 6.12, hlm. 23', note: 'Berlaku kecuali prosedur las yang disetujui menetapkan suhu lebih tinggi.' },
+        ],
+      },
+      {
+        title: 'Panjang short bead untuk perbaikan scar dan weld bead (Tabel 9.14)',
+        columns: 'value',
+        collapsed: true,
+        rows: [
+          { param: 'Perbaikan scar: HT steel, cast steel, TMCP HT (Ceq > 0,36%), baja suhu rendah (Ceq > 0,36%)', value: 'Short bead minimum 50 mm', ref: 'Rec. 47 Tabel 9.14, hlm. 47' },
+          { param: 'Perbaikan scar: mild steel grade E', value: 'Short bead minimum 30 mm', ref: 'Rec. 47 Tabel 9.14, hlm. 47' },
+          { param: 'Perbaikan scar: TMCP HT dan baja suhu rendah (Ceq ≤ 0,36%)', value: 'Short bead minimum 10 mm', ref: 'Rec. 47 Tabel 9.14, hlm. 47', note: 'Preheat 100 ± 25 °C untuk perbaikan scar.' },
+          { param: 'Perbaikan weld bead: HT steel, cast steel, TMCP HT (Ceq > 0,36%), baja suhu rendah (Ceq > 0,36%)', value: 'Short bead minimum 50 mm', ref: 'Rec. 47 Tabel 9.14, hlm. 47' },
+          { param: 'Perbaikan weld bead: mild steel grade E', value: 'Short bead minimum 30 mm', ref: 'Rec. 47 Tabel 9.14, hlm. 47' },
+          { param: 'Perbaikan weld bead: TMCP HT dan baja suhu rendah (Ceq ≤ 0,36%)', value: 'Short bead minimum 30 mm', ref: 'Rec. 47 Tabel 9.14, hlm. 47', note: 'Bila short bead dibuat keliru, hilangkan dengan gerinda. Ceq = C + Mn/6 + (Cr + Mo + V)/5 + (Ni + Cu)/15 (%).' },
+        ],
+      },
+      {
         title: 'Kekasaran potongan gas (Sec. 5)',
         columns: 'stdlimit',
         collapsed: true,
@@ -290,7 +324,7 @@
     ],
     notes: [
       ...REC47_NOTES,
-      'Tidak dimuat di sini, buka Rec. 47: distorsi block assembly (Tabel 6.6, hlm. 17 dan 18), temperatur maksimum line heating untuk fairing (Tabel 6.5, hlm. 16), dan remedial cacat permukaan pelat (4.2.3 dan 4.2.4, hlm. 8).',
+      'Tidak dimuat di sini, buka Rec. 47: distorsi block assembly (Tabel 6.6, hlm. 17 dan 18; ada di tab Levelling dan Dimensional), serta remedial cacat permukaan pelat (4.2.3 dan 4.2.4, hlm. 8).',
       'Pengukuran fairness: lenturan maksimum pelat di antara dua frame (Tabel 6.10) atau terhadap garis lurus sepanjang satu transverse space (Tabel 6.11). Kalkulator ada di halaman Rumus, tab Fabrication, Visual weld.',
     ],
   };

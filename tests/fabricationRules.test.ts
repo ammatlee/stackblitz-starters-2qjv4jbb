@@ -241,7 +241,9 @@ describe('Fit-up: gap dan jarak las', () => {
     expect(checkDistance('margin', 300).band).toBe('standard');
     expect(checkDistance('margin', 200).band).toBe('limit');
     expect(checkDistance('margin', 149).band).toBe('luar');
+    expect(checkDistance('cutout', 30).band).toBe('standard');
     expect(checkDistance('cutout', 29).band).toBe('luar');
+    expect(checkDistance('cutout', 29).limitMin).toBeNull();
     expect(checkDistance('cutout', null).band).toBe('belum');
   });
 });
