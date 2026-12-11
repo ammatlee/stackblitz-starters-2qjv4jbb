@@ -11,7 +11,7 @@ import type { Sk } from './FitUpCards';
 
 /* Visual las: profil las Rec. 47 Tabel 8.5 (batas) dan 9.9 (perbaikan), pola kartu seperti Fit-up. */
 
-export function Card({ sk, title, sum, fix, refText, children }: { sk: Sk; title: string; sum: string; fix: string; refText: string; children: React.ReactNode }) {
+export function Card({ sk, more, title, sum, fix, refText, children }: { sk: Sk; more?: Sk[]; title: string; sum: string; fix: string; refText: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-3">
@@ -24,6 +24,11 @@ export function Card({ sk, title, sum, fix, refText, children }: { sk: Sk; title
           <p className="mt-0.5 text-[11px] text-slate-400">{refText}</p>
         </div>
       </div>
+      {more && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+          {more.map((m) => <Sketch key={m} k={m} small />)}
+        </div>
+      )}
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="mt-2 text-xs font-semibold text-teal-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600">
         {open ? 'Tutup cek angka' : 'Cek angka'}
       </button>
@@ -102,10 +107,10 @@ export default function VisualCards() {
   return (
     <section className="space-y-2">
       <ul className="grid gap-2 sm:grid-cols-2">
-        <Card sk="buttWeld" title="Butt weld: toe angle dan reinforcement" sum="Standard θ ≤ 60°, h ≤ 6 mm · Limit θ ≤ 90°" fix="θ > 90°: gerinda, las bila perlu, sampai θ ≤ 90°." refText="Rec. 47 Tabel 8.5 (hlm. 31) dan 9.9 (hlm. 42)"><ButtProfile /></Card>
-        <Card sk="filletWeld" title="Fillet weld: toe angle" sum="Limit θ ≤ 90°" fix="Di area tegangan tinggi/fatigue Kelas bisa minta lebih kecil. θ > 90°: gerinda dan las." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletToe /></Card>
-        <Card sk="filletWeld" title="Fillet weld: kaki s dan throat a" sum="Limit s ≥ 0,9 sd, a ≥ 0,9 ad (las pendek)" fix="Kurang: tambah dengan las tumpang, short bead min. Tabel 9.14." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletSize /></Card>
-        <Card sk="buttWeld" title="Undercut" sum="Limit butt D ≤ 0,5 (strength) / 0,8 · fillet D ≤ 0,8 mm" fix="Sampai 1 mm: gerinda halus lokal atau isi las. > 1 mm: isi las." refText="Rec. 47 Tabel 8.5 dan 9.9"><Undercut /></Card>
+        <Card sk="btoe" title="Butt weld: toe angle dan reinforcement" sum="Standard θ ≤ 60°, h ≤ 6 mm · Limit θ ≤ 90°" fix="θ > 90°: gerinda, las bila perlu, sampai θ ≤ 90°." refText="Rec. 47 Tabel 8.5 (hlm. 31) dan 9.9 (hlm. 42)"><ButtProfile /></Card>
+        <Card sk="ftoe" title="Fillet weld: toe angle" sum="Limit θ ≤ 90°" fix="Di area tegangan tinggi/fatigue Kelas bisa minta lebih kecil. θ > 90°: gerinda dan las." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletToe /></Card>
+        <Card sk="fleg" title="Fillet weld: kaki s dan throat a" sum="Limit s ≥ 0,9 sd, a ≥ 0,9 ad (las pendek)" fix="Kurang: tambah dengan las tumpang, short bead min. Tabel 9.14." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletSize /></Card>
+        <Card sk="bund" more={['fund']} title="Undercut" sum="Limit butt D ≤ 0,5 (strength) / 0,8 · fillet D ≤ 0,8 mm" fix="Sampai 1 mm: gerinda halus lokal atau isi las. > 1 mm: isi las." refText="Rec. 47 Tabel 8.5 dan 9.9"><Undercut /></Card>
       </ul>
       <p className="text-[11px] text-slate-500">Batas cacat ISO 5817 untuk uji welder dan WPS ada di grup Welding.</p>
     </section>

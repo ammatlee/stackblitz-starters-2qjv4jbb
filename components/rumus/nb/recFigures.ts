@@ -1,0 +1,382 @@
+/*
+ * Pustaka gambar untuk kartu Rec. 47 (IACS Rec. 47 Rev.10 Corr.1, Okt 2025).
+ *
+ * Gambar ini DIGAMBAR ULANG sebagai SVG skematis (bukan salinan atau trace gambar IACS).
+ * Geometri, kondisi, dan simbol dimensi (a, t, t1/2, G, θ, h, D, s, sd, d, L) mengikuti tabel
+ * yang dirujuk, supaya mudah dibandingkan dengan dokumen aslinya.
+ *
+ * Semua gambar berukuran viewBox 0 0 160 100 dan memakai warna inline, jadi tidak
+ * bergantung pada kelas Tailwind. String SVG di sini statis dan dibuat sendiri (bukan input pengguna).
+ */
+
+export type FigKey =
+  // Tabel 8.5 profil las
+  | 'btoe' | 'bund' | 'fleg' | 'ftoe' | 'fund'
+  // Tabel 7.1 - 7.3 alignment dan gap
+  | 'abut' | 'afil1' | 'afil2' | 'aflange' | 'atbar' | 'apanel' | 'abracket' | 'alap' | 'abeam' | 'acut'
+  // Tabel 8.1, 8.2, 8.6 persiapan tepi butt
+  | 'bSq' | 'bSb' | 'bDb' | 'bDv' | 'bDvn' | 'bVeeBack' | 'bVee' | 'bSaw'
+  // Tabel 8.3, 8.4 persiapan tepi tee
+  | 'tTee' | 'tIncl' | 'tSbBack' | 'tSb' | 'tJ' | 'tDb' | 'tDbA' | 'tDj'
+  // Tabel 8.7 jarak antar las
+  | 'dScallop' | 'dButtFillet' | 'dCut';
+
+const S = '#475569';      // garis pelat
+const PLATE = '#e2e8f0';  // isi pelat
+const BACK = '#94a3b8';   // backing strip, flange
+const DARK = '#0f172a';   // las
+const DIM = '#be123c';    // garis ukur
+const LBL = '#9f1239';    // label
+const CLC = '#64748b';    // garis bantu dan centerline
+
+const n = (v: number) => Math.round(v * 100) / 100;
+const pts = (p: number[][]) => p.map((q) => `${n(q[0])},${n(q[1])}`).join(' ');
+
+const poly = (p: number[][], fill = PLATE) =>
+  `<polygon points="${pts(p)}" fill="${fill}" stroke="${S}" stroke-width="1" stroke-linejoin="round"/>`;
+const rect = (x: number, y: number, w: number, h: number, fill = PLATE) =>
+  poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill);
+const path = (d: string, fill = PLATE, stroke = S) =>
+  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1" stroke-linejoin="round"/>`;
+const line = (x1: number, y1: number, x2: number, y2: number, c = S, w = 1, dash = '') =>
+  `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const ext = (x1: number, y1: number, x2: number, y2: number) => line(x1, y1, x2, y2, CLC, 0.6, '2 1.5');
+const cl = (x1: number, y1: number, x2: number, y2: number) => line(x1, y1, x2, y2, CLC, 0.8, '4 2');
+
+/** Kepala panah dengan ujung di (x,y) menghadap sudut ang (radian). */
+const ah = (x: number, y: number, ang: number) => {
+  const bx = x - 4.4 * Math.cos(ang);
+  const by = y - 4.4 * Math.sin(ang);
+  const px = -Math.sin(ang) * 1.5;
+  const py = Math.cos(ang) * 1.5;
+  return `<polygon points="${pts([[x, y], [bx + px, by + py], [bx - px, by - py]])}" fill="${DIM}"/>`;
+};
+
+/** Garis ukur. out = panah di luar menunjuk ke dalam (untuk jarak pendek). */
+const dim = (x1: number, y1: number, x2: number, y2: number, out = false) => {
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const ux = Math.cos(ang);
+  const uy = Math.sin(ang);
+  if (!out) {
+    return line(x1, y1, x2, y2, DIM, 0.9) + ah(x1, y1, ang + Math.PI) + ah(x2, y2, ang);
+  }
+  const t = 7;
+  return (
+    line(x1 - ux * t, y1 - uy * t, x1, y1, DIM, 0.9) +
+    line(x2, y2, x2 + ux * t, y2 + uy * t, DIM, 0.9) +
+    ah(x1, y1, ang) + ah(x2, y2, ang + Math.PI)
+  );
+};
+
+const txt = (x: number, y: number, s: string, anchor: 'start' | 'middle' | 'end' = 'middle', size = 9, fill = LBL) =>
+  `<text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${size}" fill="${fill}">${s}</text>`;
+/** Subskrip: a, b, sisa (mis. sb('t','1','/2') = t1/2). */
+const sb = (a: string, b: string, rest = '') =>
+  `${a}<tspan font-size="6.5" dy="2.2">${b}</tspan>${rest ? `<tspan dy="-2.2">${rest}</tspan>` : ''}`;
+
+/** Busur sudut: pusat, radius, sudut awal dan akhir (derajat, konvensi SVG: 0 kanan, 90 bawah). */
+const arc = (cx: number, cy: number, r: number, a1: number, a2: number) => {
+  const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+  const [x1, y1] = p(a1);
+  const [x2, y2] = p(a2);
+  return `<path d="M${n(x1)} ${n(y1)} A${r} ${r} 0 0 ${a2 > a1 ? 1 : 0} ${n(x2)} ${n(y2)}" fill="none" stroke="${DIM}" stroke-width="0.9"/>`;
+};
+
+const WHITE = '#ffffff';
+const wrap = (...parts: string[]) => parts.join('');
+
+/* ------------------------------------------------------------------ Tabel 8.5: profil las */
+
+/** Butt weld dua sisi (bentuk X) pada pelat tebal 20, permukaan atas y=40. */
+const buttBody = () =>
+  rect(14, 40, 66, 20) + rect(80, 40, 66, 20) +
+  `<path d="M60 40 Q80 28 100 40 Q86 50 100 60 Q80 72 60 60 Q74 50 60 40 Z" fill="${DARK}"/>`;
+
+const tDimLeft = (y0: number, y1: number, x = 8) => dim(x, y0, x, y1) + txt(x - 3, (y0 + y1) / 2 + 3, 't', 'end');
+
+const btoe = () =>
+  wrap(
+    buttBody(),
+    // tangen di toe kiri (30° terhadap permukaan pelat) dan garis permukaan pelat
+    line(60, 40, 86, 24.4, DARK, 0.9),
+    line(60, 40, 94, 40, '#cbd5e1', 0.8, '2 1.5'),
+    arc(60, 40, 20, 0, -31),
+    txt(86, 22, 'θ°', 'start'),
+    // reinforcement h
+    ext(80, 34, 128, 34),
+    dim(122, 34, 122, 40, true), txt(130, 40, 'h', 'start'),
+    tDimLeft(40, 60),
+  );
+
+const bund = () =>
+  wrap(
+    buttBody(),
+    poly([[100, 40], [104, 45.5], [108, 40]], WHITE),
+    poly([[60, 40], [56, 45.5], [52, 40]], WHITE),
+    ext(104, 45.5, 128, 45.5),
+    dim(122, 40, 122, 45.5, true), txt(130, 47, 'D', 'start'),
+    tDimLeft(40, 60),
+  );
+
+const fleg = () =>
+  wrap(
+    rect(12, 70, 136, 18), rect(30, 8, 16, 62),
+    poly([[46, 70], [46, 38], [78, 70]], DARK),
+    line(46, 70, 62, 54, DIM, 1.1), txt(70, 52, 'a', 'start'),
+    arc(78, 70, 14, 180, 225), txt(86, 66, '45°', 'start', 8),
+    ext(46, 70, 46, 82), ext(78, 70, 78, 82),
+    dim(46, 78, 78, 78), txt(62, 87, 's', 'middle', 8),
+  );
+
+const ftoe = () =>
+  wrap(
+    rect(12, 70, 136, 18), rect(30, 8, 16, 62),
+    `<path d="M46 70 L46 34 Q72 40 80 70 Z" fill="${DARK}"/>`,
+    line(80, 70, 69.6, 31, DARK, 0.8, '3 2'),
+    arc(80, 70, 16, 180, 255), txt(88, 52, 'θ°', 'start'),
+  );
+
+const fund = () =>
+  wrap(
+    rect(12, 70, 136, 18), rect(30, 8, 16, 62),
+    poly([[46, 70], [46, 40], [78, 70]], DARK),
+    poly([[46, 30], [41.5, 34], [46, 38]], WHITE),
+    ext(41.5, 34, 41.5, 20), ext(46, 30, 46, 20),
+    dim(41.5, 22, 46, 22, true), txt(56, 25, 'D', 'start'),
+  );
+
+/* ------------------------------------------------------------------ Tabel 7.1 - 7.3: alignment */
+
+/** Butt weld offset a: dua kondisi seperti Tabel 7.1 (pelat bergeser ke bawah dan ke atas). */
+const abut = () => {
+  const one = (dy: number, off: number) => {
+    const yb = 24 + dy;
+    const yr = 24 + off + dy;
+    return wrap(
+      poly([[18, 8 + dy], [62, 8 + dy], [72, 16 + dy], [72, 24 + dy], [18, 24 + dy]]),
+      poly([[90, 8 + off + dy], [80, 16 + off + dy], [80, 24 + off + dy], [148, 24 + off + dy], [148, 8 + off + dy]]),
+      ext(72, yb, 118, yb),
+      dim(112, Math.min(yb, yr), 112, Math.max(yb, yr), true), txt(120, (yb + yr) / 2 + 3, 'a', 'start'),
+    );
+  };
+  return wrap(one(4, 6), one(54, -6), dim(10, 12, 10, 28), txt(7, 23, 't', 'end'), dim(10, 62, 10, 78), txt(7, 73, 't', 'end'));
+};
+
+/** Fillet: member berseberangan t1 dan t2 pada pelat t3, selisih garis tengah a. */
+const afil1 = () =>
+  wrap(
+    rect(26, 26, 46, 12), rect(88, 46, 48, 18), rect(72, 16, 16, 80),
+    cl(26, 32, 104, 32), cl(58, 55, 136, 55),
+    dim(98, 32, 98, 55), txt(104, 47, 'a', 'start'),
+    dim(72, 11, 88, 11, true), txt(80, 7, sb('t', '3'), 'middle', 8),
+    dim(20, 26, 20, 32, true), dim(20, 32, 20, 38, true),
+    txt(16, 31, sb('t', '1', '/2'), 'end', 7), txt(16, 40, sb('t', '1', '/2'), 'end', 7),
+    dim(142, 46, 142, 55, true), dim(142, 55, 142, 64, true),
+    txt(146, 53, sb('t', '2', '/2'), 'start', 7), txt(146, 66, sb('t', '2', '/2'), 'start', 7),
+    txt(46, 97, sb('t', '1', ' < ') + sb('t', '2'), 'middle', 8),
+  );
+
+/** Fillet: member miring θ pada pelat t3 dengan member tegak t1 di bawahnya. */
+const afil2 = () =>
+  wrap(
+    rect(14, 44, 122, 12), rect(50, 56, 12, 28),
+    `<g transform="translate(82 50) rotate(-30)"><rect x="-6" y="-44" width="12" height="44" fill="${PLATE}" stroke="${S}" stroke-width="1"/></g>`,
+    cl(56, 38, 56, 90), cl(82, 50, 61, 14), cl(14, 50, 136, 50),
+    dim(56, 50, 82, 50), txt(69, 47, 'a', 'middle'),
+    arc(78.5, 44, 22, 180, 240), txt(52, 30, 'θ°', 'middle'),
+    dim(142, 44, 142, 56, true), txt(146, 53, sb('t', '3'), 'start', 8),
+    dim(50, 88, 62, 88, true), txt(56, 97, sb('t', '1'), 'middle', 8),
+    txt(92, 24, sb('t', '2'), 'start', 8),
+  );
+
+/** Alignment flange T-longitudinal (tampak atas): offset a, lebar flange b. */
+const aflange = () =>
+  wrap(
+    rect(22, 28, 60, 32), rect(82, 34, 60, 32),
+    cl(14, 44, 148, 44),
+    ext(82, 60, 120, 60), dim(114, 60, 114, 66, true), txt(122, 68, 'a', 'start'),
+    dim(14, 28, 14, 60), txt(10, 46, 'b', 'end'),
+    txt(52, 80, 'b (mm)', 'middle', 8),
+  );
+
+/** Alignment tinggi T-bar / L-angle / bulb: selisih tinggi a, tebal t. */
+const atbar = () =>
+  wrap(
+    rect(16, 38, 62, 46), rect(78, 46, 62, 38),
+    rect(16, 30, 62, 8, BACK), rect(78, 38, 62, 8, BACK),
+    ext(78, 30, 100, 30), dim(94, 30, 94, 38, true), txt(102, 37, 'a', 'start'),
+    dim(148, 38, 148, 46, true), txt(150, 44, 't', 'start'),
+  );
+
+/** Panel stiffener: tegak lurus terhadap garis stiffener, simpangan d pada panjang L. */
+const apanel = () =>
+  wrap(
+    `<rect x="20" y="6" width="120" height="78" fill="#f8fafc" stroke="${S}" stroke-width="0.8"/>`,
+    line(20, 84, 140, 84, S, 2.5),
+    `<polyline points="62,6 62,30 70,58 70,84" fill="none" stroke="${DARK}" stroke-width="3" stroke-linejoin="round"/>`,
+    ext(62, 30, 40, 30), ext(70, 58, 40, 58),
+    dim(44, 30, 44, 58), txt(38, 47, 'L', 'end'),
+    ext(62, 58, 62, 94), ext(70, 84, 70, 94),
+    dim(62, 92, 70, 92, true), txt(80, 97, 'd', 'start'),
+  );
+
+/** Gap bracket/intercostal ke stiffener. */
+const abracket = () =>
+  wrap(
+    rect(14, 10, 132, 8),
+    rect(52, 18, 6, 62), rect(40, 74, 18, 6, BACK),
+    poly([[66, 18], [146, 18], [146, 88], [66, 60]]),
+    dim(58, 34, 66, 34, true), txt(62, 28, 'a', 'middle'),
+  );
+
+/** Lap weld: dua kondisi (plat sejajar dan miring) dengan gap a. */
+const alap = () => {
+  const lower = (dy: number) => rect(60, 32 + dy, 86, 10);
+  return wrap(
+    rect(14, 14, 78, 10), lower(0),
+    ext(92, 24, 112, 24), dim(106, 24, 106, 32, true), txt(114, 31, 'a', 'start'),
+    `<g transform="translate(0 52) rotate(-4 14 19)"><rect x="14" y="14" width="78" height="10" fill="${PLATE}" stroke="${S}" stroke-width="1"/></g>`,
+    lower(52),
+    ext(92.2, 70.5, 112, 70.5), dim(106, 70.5, 106, 84, true), txt(114, 80, 'a', 'start'),
+  );
+};
+
+/** Gap beam ke frame (Tabel 7.3). */
+const abeam = () =>
+  wrap(
+    line(14, 12, 146, 12, DARK, 2.5),
+    `<polyline points="60,12 60,36 46,36" fill="none" stroke="${DARK}" stroke-width="3" stroke-linejoin="round"/>`,
+    poly([[76, 26], [82, 22], [82, 92], [76, 92]]),
+    cl(79, 20, 79, 96),
+    dim(60, 28, 76, 28, true), txt(68, 23, 'a', 'middle'),
+  );
+
+/** Gap sekitar cut-out stiffener: flat bar (s kedua sisi) dan angle bar (s satu sisi). */
+const acut = () => {
+  const hole = (dx: number) =>
+    `<path d="M${31 + dx} 82 V68 Q${22 + dx} 62 ${22 + dx} 46 A16 16 0 0 1 ${54 + dx} 46 Q${54 + dx} 62 ${45 + dx} 68 V82 Z" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`;
+  return wrap(
+    `<rect x="6" y="12" width="68" height="70" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
+    `<rect x="82" y="12" width="68" height="70" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
+    rect(6, 82, 144, 7),
+    hole(0), rect(36, 34, 4, 48, BACK),
+    hole(66), rect(103, 34, 4, 48, BACK), rect(88, 34, 19, 5, BACK),
+    ext(31, 82, 31, 94), ext(36, 82, 36, 94), ext(40, 82, 40, 94), ext(45, 82, 45, 94),
+    dim(31, 93, 36, 93, true), dim(40, 93, 45, 93, true), txt(26, 99, 's', 'end', 8), txt(50, 99, 's', 'start', 8),
+    ext(107, 82, 107, 94), ext(111, 82, 111, 94),
+    dim(107, 93, 111, 93, true), txt(116, 99, 's', 'start', 8),
+  );
+};
+
+/* ------------------------------------------------------------------ Tabel 8.1, 8.2, 8.6: persiapan tepi butt */
+
+type Edge = [number, number][];
+const EDGE: Record<string, Edge> = {
+  sq: [[0, 0], [0, 1]],
+  sb: [[0.6, 0], [0, 0.4], [0, 1]],
+  db: [[0.6, 0], [0, 0.35], [0, 0.65], [0.6, 1]],
+  dvn: [[0.8, 0], [0, 0.55], [0, 0.7], [0.3, 1]],
+  svb: [[0.7, 0], [0, 1]],
+  sv: [[0.6, 0], [0, 0.45], [0, 1]],
+};
+
+const buttPrep = (le: string, re: string, o: { y0?: number; t?: number; xl?: number; xr?: number; backing?: boolean; x0?: number; x1?: number } = {}) => {
+  const { y0 = 30, t = 20, xl = 74, xr = 86, backing = false, x0 = 18, x1 = 146 } = o;
+  const L = EDGE[le].map(([dx, fy]) => [xl - dx * t, y0 + fy * t]).concat([[x0, y0 + t], [x0, y0]]);
+  const R = EDGE[re].map(([dx, fy]) => [xr + dx * t, y0 + fy * t]).concat([[x1, y0 + t], [x1, y0]]);
+  const gy = y0 + t + (backing ? 6 : 0) + 9;
+  return wrap(
+    backing ? rect(xl - 7, y0 + t, xr - xl + 14, 6, BACK) : '',
+    poly(L), poly(R),
+    ext(xl, y0 + t, xl, gy + 3), ext(xr, y0 + t, xr, gy + 3),
+    dim(xl, gy, xr, gy, true), txt(xr + 10, gy + 3.5, 'G', 'start', t < 18 ? 8 : 9),
+    dim(x0 - 8, y0, x0 - 8, y0 + t), txt(x0 - 11, y0 + t / 2 + 3, 't', 'end', t < 18 ? 8 : 9),
+  );
+};
+
+const bSaw = () =>
+  wrap(
+    buttPrep('sq', 'sq', { y0: 6, t: 14, xl: 77, xr: 83 }),
+    buttPrep('sv', 'sv', { y0: 38, t: 14, xl: 77, xr: 83 }),
+    buttPrep('db', 'db', { y0: 70, t: 14, xl: 77, xr: 83 }),
+  );
+
+/* ------------------------------------------------------------------ Tabel 8.3, 8.4: persiapan tepi tee */
+
+const teeBase = () => rect(14, 70, 132, 16);
+const teeDims = (yBottom: number) =>
+  wrap(
+    ext(82, yBottom, 52, yBottom),
+    dim(58, yBottom, 58, 70, true), txt(50, (yBottom + 70) / 2 + 3, 'G', 'end'),
+    dim(70, 9, 90, 9, true), txt(80, 6, 't', 'middle'),
+  );
+
+const tTee = () => wrap(teeBase(), poly([[70, 16], [90, 16], [90, 60], [70, 60]]), teeDims(60));
+const tSb = () => wrap(teeBase(), poly([[70, 16], [90, 16], [90, 60], [80, 60], [70, 48]]), teeDims(60));
+const tDb = () => wrap(teeBase(), poly([[70, 16], [90, 16], [90, 46], [82, 60], [78, 60], [70, 46]]), teeDims(60));
+const tDbA = () => wrap(teeBase(), poly([[70, 16], [90, 16], [90, 52], [84, 60], [78, 60], [70, 42]]), teeDims(60));
+const tJ = () => wrap(teeBase(), path('M70 16 L90 16 L90 60 L80 60 Q70 56 70 46 Z'), teeDims(60));
+const tDj = () => wrap(teeBase(), path('M70 16 L90 16 L90 46 Q90 56 83 60 L77 60 Q70 56 70 46 Z'), teeDims(60));
+const tSbBack = () =>
+  wrap(
+    teeBase(),
+    poly([[70, 16], [90, 16], [90, 56], [86, 56], [86, 52], [70, 36]]),
+    rect(90, 48, 8, 22, BACK),
+    line(70, 36, 70, 58, CLC, 0.7, '2 1.5'),
+    arc(70, 36, 16, 90, 45), txt(78, 62, 'θ°', 'start', 8),
+    ext(86, 56, 52, 56), dim(58, 56, 58, 70, true), txt(50, 65, 'G', 'end'),
+    dim(70, 9, 90, 9, true), txt(80, 6, 't', 'middle'),
+  );
+const tIncl = () =>
+  wrap(
+    teeBase(),
+    `<g transform="rotate(35 78 58)"><rect x="68" y="8" width="20" height="50" fill="${PLATE}" stroke="${S}" stroke-width="1"/></g>`,
+    ext(86.2, 63.7, 118, 63.7), dim(112, 63.7, 112, 70, true), txt(120, 69, 'G', 'start'),
+  );
+
+/* ------------------------------------------------------------------ Tabel 8.7: jarak antar las */
+
+const dScallop = () =>
+  wrap(
+    `<rect x="14" y="8" width="132" height="62" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
+    rect(10, 70, 140, 8),
+    `<path d="M62 70 A24 24 0 0 1 110 70" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`,
+    line(86, 70, 104, 53, DIM, 0.9), ah(104, 53, -Math.PI / 4), txt(98, 66, 'r', 'start', 8),
+    line(70, 70, 70, 78, S, 1.2),
+    poly([[82, 70], [88, 70], [82, 62]], DARK),
+    ext(70, 78, 70, 90), ext(82, 78, 82, 90),
+    dim(70, 88, 82, 88, true), txt(90, 94, 'd', 'start'),
+  );
+
+const dButtFillet = () =>
+  wrap(
+    rect(10, 66, 140, 12),
+    `<path d="M44 66 Q50 61 56 66 Q50 72 44 66 Z" fill="${DARK}"/>`,
+    `<path d="M44 78 Q50 83 56 78 Q50 72 44 78 Z" fill="${DARK}"/>`,
+    rect(100, 14, 8, 52),
+    poly([[92, 66], [100, 66], [100, 58]], DARK), poly([[108, 66], [116, 66], [108, 58]], DARK),
+    ext(56, 78, 56, 92), ext(92, 78, 92, 92),
+    dim(56, 90, 92, 90), txt(74, 98, 'd', 'middle'),
+  );
+
+const dCut = () =>
+  wrap(
+    rect(14, 8, 132, 78),
+    line(14, 22, 146, 22, S, 1.6), line(36, 8, 36, 86, S, 1.6),
+    `<rect x="72" y="40" width="26" height="40" rx="13" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`,
+    dim(85, 22, 85, 40), txt(91, 34, 'd', 'start'),
+    dim(36, 62, 72, 62), txt(54, 58, 'd', 'middle'),
+  );
+
+export const FIGURES: Record<FigKey, string> = {
+  btoe: btoe(), bund: bund(), fleg: fleg(), ftoe: ftoe(), fund: fund(),
+  abut: abut(), afil1: afil1(), afil2: afil2(), aflange: aflange(), atbar: atbar(), apanel: apanel(),
+  abracket: abracket(), alap: alap(), abeam: abeam(), acut: acut(),
+  bSq: buttPrep('sq', 'sq'), bSb: buttPrep('sq', 'sb'), bDb: buttPrep('sq', 'db'),
+  bDv: buttPrep('db', 'db'), bDvn: buttPrep('dvn', 'dvn'),
+  bVeeBack: buttPrep('svb', 'svb', { backing: true }), bVee: buttPrep('sv', 'sv'), bSaw: bSaw(),
+  tTee: tTee(), tIncl: tIncl(), tSbBack: tSbBack(), tSb: tSb(), tJ: tJ(), tDb: tDb(), tDbA: tDbA(), tDj: tDj(),
+  dScallop: dScallop(), dButtFillet: dButtFillet(), dCut: dCut(),
+};
+
+export const isFigKey = (k: string): k is FigKey => k in FIGURES;

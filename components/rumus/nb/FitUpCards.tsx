@@ -7,46 +7,53 @@ import { ALIGN_CHECKS, DISTANCE_CHECKS, GAP_CHECKS, checkAlign, checkDistance, c
 import type { Check, GapKey } from '../../../lib/fabricationRules';
 import { NumField } from '../parts';
 import { ActionNote, Result } from './FabricationCalcs';
+import { FIGURES, isFigKey } from './recFigures';
+import type { FigKey } from './recFigures';
 
 /* Fit-up: ringkasan dulu (sketsa, Standard/Limit, tindakan), kalkulator dibuka dari kartunya sendiri. */
 
-export type Sk = 'butt' | 'fillet' | 'flange' | 'gap' | 'tee' | 'dist' | 'buttWeld' | 'filletWeld' | 'fair' | 'pillar';
-type Item = { id: string; kind: 'align' | 'gap' | 'dist'; key: string; title: string; sk: Sk; sum: string; fix: string };
+export type Sk = 'butt' | 'fillet' | 'flange' | 'gap' | 'tee' | 'dist' | 'buttWeld' | 'filletWeld' | 'fair' | 'pillar' | FigKey;
+type Item = { id: string; kind: 'align' | 'gap' | 'dist'; key: string; title: string; sk: Sk; more?: Sk[]; sum: string; fix: string };
 
 const ITEMS: { group: string; items: Item[] }[] = [
   { group: 'Kelurusan (alignment)', items: [
-    { id: 'a1', kind: 'align', key: 'butt', sk: 'butt', title: 'Butt weld', sum: 'Limit a ≤ 0,15t (strength) / 0,2t (lainnya), maks. 4 mm', fix: 'Lewat: lepas dan sesuaikan ulang.' },
-    { id: 'a2', kind: 'align', key: 'fillet', sk: 'fillet', title: 'Fillet weld (member berseberangan)', sum: 'Limit a ≤ t1/3 (strength) / t1/2 (lainnya)', fix: 'Strength t1/3–t1/2: throat +10%. Di atas t1/2: lepas, 50a (30a lainnya).' },
-    { id: 'a3', kind: 'align', key: 'tflange', sk: 'flange', title: 'Flange T-longitudinal', sum: 'Standard a ≤ 0,04b · Limit 8 mm', fix: '0,04b–0,08b: gerinda taper 3a. Di atas 0,08b atau 8 mm: lepas, 50a.' },
-    { id: 'a4', kind: 'align', key: 'tbar', sk: 'butt', title: 'Tinggi T-bar, L-angle, bulb', sum: 'Standard a ≤ 0,15t / 0,2t · Limit 3 mm', fix: '3–6 mm: build up las. Di atas 6 mm: lepas, 50a (30a lainnya).' },
-    { id: 'a5', kind: 'align', key: 'panel', sk: 'flange', title: 'Panel stiffener', sum: 'Standard d ≤ L/50, tanpa Limit', fix: 'Di luar Standard: keputusan Kelas.' },
+    { id: 'a1', kind: 'align', key: 'butt', sk: 'abut', title: 'Butt weld', sum: 'Limit a ≤ 0,15t (strength) / 0,2t (lainnya), maks. 4 mm', fix: 'Lewat: lepas dan sesuaikan ulang.' },
+    { id: 'a2', kind: 'align', key: 'fillet', sk: 'afil1', title: 'Fillet weld (member berseberangan)', sum: 'Limit a ≤ t1/3 (strength) / t1/2 (lainnya)', fix: 'Strength t1/3–t1/2: throat +10%. Di atas t1/2: lepas, 50a (30a lainnya).' },
+    { id: 'a3', kind: 'align', key: 'tflange', sk: 'aflange', title: 'Flange T-longitudinal', sum: 'Standard a ≤ 0,04b · Limit 8 mm', fix: '0,04b–0,08b: gerinda taper 3a. Di atas 0,08b atau 8 mm: lepas, 50a.' },
+    { id: 'a4', kind: 'align', key: 'tbar', sk: 'atbar', title: 'Tinggi T-bar, L-angle, bulb', sum: 'Standard a ≤ 0,15t / 0,2t · Limit 3 mm', fix: '3–6 mm: build up las. Di atas 6 mm: lepas, 50a (30a lainnya).' },
+    { id: 'a5', kind: 'align', key: 'panel', sk: 'apanel', title: 'Panel stiffener', sum: 'Standard d ≤ L/50, tanpa Limit', fix: 'Di luar Standard: keputusan Kelas.' },
   ] },
   { group: 'Gap komponen', items: [
-    { id: 'g1', kind: 'gap', key: 'bracket', sk: 'gap', title: 'Bracket / intercostal ke stiffener', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki las + kelebihan gap. 5–10: chamfer + backing. > 10: collar plate.' },
-    { id: 'g2', kind: 'gap', key: 'lap', sk: 'gap', title: 'Lap weld', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki las + kelebihan gap. > 5: sejajarkan ulang.' },
-    { id: 'g3', kind: 'gap', key: 'beamFrame', sk: 'gap', title: 'Beam ke frame', sum: 'Standard ≤ 2 · Limit 5 mm', fix: '3–5: kaki las + kelebihan di atas 3 mm (walau dalam Limit). > 5: lepas.' },
-    { id: 'g4', kind: 'gap', key: 'cutout', sk: 'gap', title: 'Sekitar cut-out stiffener', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki las + kelebihan di atas 2. 5–10: chamfer nib. > 10: collar plate.' },
+    { id: 'g1', kind: 'gap', key: 'bracket', sk: 'abracket', title: 'Bracket / intercostal ke stiffener', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki las + kelebihan gap. 5–10: chamfer + backing. > 10: collar plate.' },
+    { id: 'g2', kind: 'gap', key: 'lap', sk: 'alap', title: 'Lap weld', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki las + kelebihan gap. > 5: sejajarkan ulang.' },
+    { id: 'g3', kind: 'gap', key: 'beamFrame', sk: 'abeam', title: 'Beam ke frame', sum: 'Standard ≤ 2 · Limit 5 mm', fix: '3–5: kaki las + kelebihan di atas 3 mm (walau dalam Limit). > 5: lepas.' },
+    { id: 'g4', kind: 'gap', key: 'cutout', sk: 'acut', title: 'Sekitar cut-out stiffener', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki las + kelebihan di atas 2. 5–10: chamfer nib. > 10: collar plate.' },
   ] },
   { group: 'Gap persiapan tepi', items: [
-    { id: 'e1', kind: 'gap', key: 'tee', sk: 'tee', title: 'Tee / inclined fillet', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki Rule + (G − 2). 5–16: chamfer, build up. > 16 atau > 1,5t: insert 300 mm.' },
-    { id: 'e5', kind: 'gap', key: 'sbTee', sk: 'tee', title: 'Single bevel tee', sum: 'Standard G ≤ 3 mm, tanpa Limit', fix: '3–5: build up las. 5–16: build up + backing, back gouge. > 16: pelat baru 300 mm.' },
-    { id: 'e6', kind: 'gap', key: 'sbTeeBack', sk: 'tee', title: 'Single bevel tee, permanent backing', sum: 'Standard G 4–6 · Limit 16 mm', fix: 'Biasanya tidak untuk strength member. Tanpa remedial di Tabel 9.' },
-    { id: 'e7', kind: 'gap', key: 'jTee', sk: 'tee', title: 'Single / double J bevel tee', sum: 'Standard G 2,5–4 mm, tanpa Limit', fix: 'Seperti single bevel tee. > 16: insert tinggi 300 mm.' },
-    { id: 'e8', kind: 'gap', key: 'dbTee', sk: 'tee', title: 'Double bevel tee (t > 19)', sum: 'Standard G ≤ 3 mm, tanpa Limit', fix: '5–16: backing keramik, back gouge. > 16: insert 300 mm. 3–5: keputusan Kelas.' },
-    { id: 'e2', kind: 'gap', key: 'buttNoBack', sk: 'gap', title: 'Butt manual tanpa backing', sum: 'Standard ≤ 3 · Limit 5 mm', fix: '5 – 1,5t (maks. 25): build up ≤ 0,5t. Lebih: insert 300 mm.' },
-    { id: 'e3', kind: 'gap', key: 'buttBack', sk: 'gap', title: 'Single vee, satu sisi dengan backing', sum: 'Standard 3–9 · Limit 16 mm', fix: '< 3 mm: keputusan Kelas. > 16: build up atau insert 300 mm.' },
-    { id: 'e4', kind: 'gap', key: 'saw', sk: 'gap', title: 'Butt las otomatis SAW', sum: 'Standard 0–0,8 · Limit 2 mm', fix: 'Tabel tidak memberi remedial: ajukan ke Kelas.' },
+    { id: 'e1', kind: 'gap', key: 'tee', sk: 'tTee', more: ['tIncl'], title: 'Tee / inclined fillet', sum: 'Standard ≤ 2 · Limit 3 mm', fix: '3–5: kaki Rule + (G − 2). 5–16: chamfer, build up. > 16 atau > 1,5t: insert 300 mm.' },
+    { id: 'e5', kind: 'gap', key: 'sbTee', sk: 'tSb', title: 'Single bevel tee', sum: 'Standard G ≤ 3 mm, tanpa Limit', fix: '3–5: build up las. 5–16: build up + backing, back gouge. > 16: pelat baru 300 mm.' },
+    { id: 'e6', kind: 'gap', key: 'sbTeeBack', sk: 'tSbBack', title: 'Single bevel tee, permanent backing', sum: 'Standard G 4–6 · Limit 16 mm', fix: 'Biasanya tidak untuk strength member. Tanpa remedial di Tabel 9.' },
+    { id: 'e7', kind: 'gap', key: 'jTee', sk: 'tJ', more: ['tDj'], title: 'Single / double J bevel tee', sum: 'Standard G 2,5–4 mm, tanpa Limit', fix: 'Seperti single bevel tee. > 16: insert tinggi 300 mm.' },
+    { id: 'e8', kind: 'gap', key: 'dbTee', sk: 'tDb', more: ['tDbA'], title: 'Double bevel tee (t > 19)', sum: 'Standard G ≤ 3 mm, tanpa Limit', fix: '5–16: backing keramik, back gouge. > 16: insert 300 mm. 3–5: keputusan Kelas.' },
+    { id: 'e2', kind: 'gap', key: 'buttNoBack', sk: 'bSq', more: ['bSb', 'bDb', 'bDv', 'bDvn', 'bVee'], title: 'Butt manual tanpa backing', sum: 'Standard ≤ 3 · Limit 5 mm', fix: '5 – 1,5t (maks. 25): build up ≤ 0,5t. Lebih: insert 300 mm.' },
+    { id: 'e3', kind: 'gap', key: 'buttBack', sk: 'bVeeBack', title: 'Single vee, satu sisi dengan backing', sum: 'Standard 3–9 · Limit 16 mm', fix: '< 3 mm: keputusan Kelas. > 16: build up atau insert 300 mm.' },
+    { id: 'e4', kind: 'gap', key: 'saw', sk: 'bSaw', title: 'Butt las otomatis SAW', sum: 'Standard 0–0,8 · Limit 2 mm', fix: 'Tabel tidak memberi remedial: ajukan ke Kelas.' },
   ] },
   { group: 'Jarak antar las (minimum)', items: [
-    { id: 'd1', kind: 'dist', key: 'scallopStrength', sk: 'dist', title: 'Scallop ke weld seam, strength', sum: 'Limit d ≥ 5 mm', fix: 'Kurang: potong lubang, gerinda halus.' },
-    { id: 'd2', kind: 'dist', key: 'buttFilletStrength', sk: 'dist', title: 'Butt ke fillet, strength', sum: 'Limit d ≥ 10 mm', fix: 'Kurang: keputusan Kelas.' },
-    { id: 'd3', kind: 'dist', key: 'cutout', sk: 'dist', title: 'Butt ke cut-out', sum: 'Standard d ≥ 30 mm', fix: 'Kurang: keputusan Kelas.' },
-    { id: 'd4', kind: 'dist', key: 'margin', sk: 'dist', title: 'Butt pada margin plate', sum: 'Standard d ≥ 300 · Limit 150 mm', fix: 'Kurang dari 150: keputusan Kelas.' },
+    { id: 'd1', kind: 'dist', key: 'scallopStrength', sk: 'dScallop', title: 'Scallop ke weld seam, strength', sum: 'Limit d ≥ 5 mm', fix: 'Kurang: potong lubang, gerinda halus.' },
+    { id: 'd2', kind: 'dist', key: 'buttFilletStrength', sk: 'dButtFillet', title: 'Butt ke fillet, strength', sum: 'Limit d ≥ 10 mm', fix: 'Kurang: keputusan Kelas.' },
+    { id: 'd3', kind: 'dist', key: 'cutout', sk: 'dCut', title: 'Butt ke cut-out', sum: 'Standard d ≥ 30 mm', fix: 'Kurang: keputusan Kelas.' },
+    { id: 'd4', kind: 'dist', key: 'margin', sk: 'dCut', title: 'Butt pada margin plate', sum: 'Standard d ≥ 300 · Limit 150 mm', fix: 'Kurang dari 150: keputusan Kelas.' },
   ] },
 ];
 
-/** Sketsa skematis (bukan salinan gambar Rec. 47), cukup untuk mengenali item. */
-export function Sketch({ k }: { k: Sk }) {
+/** Gambar kondisi Rec. 47: figur khusus (recFigures) bila ada, selain itu sketsa generik lama. Digambar ulang, bukan salinan gambar IACS. */
+export function Sketch({ k, small }: { k: Sk; small?: boolean }) {
+  if (isFigKey(k)) {
+    return (
+      <svg viewBox="0 0 160 100" className={small ? 'h-auto w-28 shrink-0 rounded-md bg-white' : 'h-auto w-36 shrink-0 self-start rounded-md bg-white sm:w-44'} role="img" aria-label="Sketsa kondisi sesuai Rec. 47" dangerouslySetInnerHTML={{ __html: FIGURES[k] }} />
+    );
+  }
   const p = 'fill-slate-200 stroke-slate-500';
   const w = 'fill-amber-300 stroke-amber-600';
   const m = 'stroke-rose-600';
@@ -138,6 +145,11 @@ function Card({ it }: { it: Item }) {
           <p className="mt-0.5 text-[11px] text-slate-400">Rec. 47 {ref}</p>
         </div>
       </div>
+      {it.more && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Variasi bentuk menurut Rec. 47">
+          {it.more.map((m) => <Sketch key={m} k={m} small />)}
+        </div>
+      )}
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="mt-2 text-xs font-semibold text-teal-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600">
         {open ? 'Tutup cek angka' : 'Cek angka'}
       </button>
