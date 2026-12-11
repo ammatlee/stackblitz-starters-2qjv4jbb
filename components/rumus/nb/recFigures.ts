@@ -23,7 +23,9 @@ export type FigKey =
   // Tabel 6.1, 6.2, 6.4 deformasi komponen
   | 'dBreadth' | 'dAngle' | 'dStraight' | 'dTilt' | 'dFace' | 'dPillar' | 'dCyl' | 'dTrip' | 'dOval'
   // Tabel 6.10, 6.11 fairness pelat
-  | 'dFairBetween' | 'dFairWith';
+  | 'dFairBetween' | 'dFairWith'
+  // Tabel 6.8 bentuk lambung; Tabel 6.6 dan 6.9 (Rec. 47 tanpa gambar: ilustrasi saja)
+  | 'sKeel' | 'sBhd' | 'sFore' | 'sAft' | 'sFloor' | 'sMain' | 'sBlock' | 'sTwist';
 
 const S = '#475569';      // garis pelat
 const PLATE = '#e2e8f0';  // isi pelat
@@ -499,6 +501,91 @@ const dFairWith = () =>
     dim(30, 91, 80, 91), txt(55, 99, 'l', 'middle'),
   );
 
+/* ------------------------------------------------------------------ Tabel 6.8: bentuk lambung */
+
+/** Tabel 6.8: deformasi seluruh panjang terhadap garis keel sighting. */
+const sKeel = () =>
+  wrap(
+    path('M10 24 L134 24 L150 16 L142 44 Q138 58 126 60 L22 60 L14 52 L10 40 Z'),
+    rect(4, 40, 6, 14, BACK),
+    line(14, 60, 146, 60, CLC, 0.8, '4 2'),
+    `<path d="M22 60 Q38 66 54 60 T86 60 T118 60" fill="none" stroke="${DARK}" stroke-width="1.6"/>`,
+    dim(38, 60, 38, 66, true), txt(42, 76, 'δ', 'start'),
+    dim(70, 60, 70, 54, true), txt(74, 52, 'δ', 'start'),
+    txt(80, 90, 'garis keel sighting', 'middle', 7.5, CLC),
+  );
+
+/** Tabel 6.8: deformasi di antara dua sekat yang berdekatan. */
+const sBhd = () =>
+  wrap(
+    rect(36, 18, 4, 54, BACK), rect(120, 18, 4, 54, BACK),
+    line(40, 18, 120, 18, S, 1.6),
+    line(40, 72, 120, 72, CLC, 0.8, '4 2'),
+    `<path d="M40 72 Q80 88 120 72" fill="none" stroke="${S}" stroke-width="3"/>`,
+    dim(80, 72, 80, 80, true), txt(86, 92, 'δ', 'start'),
+  );
+
+/** Tabel 6.8: cocking-up fore body, diukur dari garis desain. */
+const sFore = () =>
+  wrap(
+    path('M10 20 L96 20 L116 12 L104 46 Q100 60 112 66 Q120 72 110 76 L10 76 Z'),
+    line(60, 20, 60, 76, CLC, 0.8),
+    line(10, 82, 150, 82, CLC, 0.8, '4 2'),
+    `<path d="M60 76 L110 76" fill="none" stroke="${DARK}" stroke-width="1.2"/>`,
+    dim(112, 76, 112, 82, true), txt(118, 92, 'δ', 'start'),
+    txt(132, 80, 'desain', 'middle', 7, CLC),
+  );
+
+/** Tabel 6.8: cocking-up aft body. */
+const sAft = () =>
+  wrap(
+    path('M150 18 L150 76 L58 76 Q50 70 54 62 Q62 54 56 44 L42 40 L40 30 L58 30 L58 18 Z'),
+    line(10, 82, 150, 82, CLC, 0.8, '4 2'),
+    dim(66, 76, 66, 82, true), txt(72, 92, 'δ', 'start'),
+  );
+
+/** Tabel 6.8: rise of floor amidships, dari CL ke bilga. */
+const sFloor = () =>
+  wrap(
+    cl(30, 8, 30, 92), txt(30, 7, 'CL', 'middle', 8, CLC),
+    line(30, 74, 124, 66, CLC, 0.8, '4 2'),
+    `<path d="M30 74 L120 70 Q132 68 134 56 L134 14" fill="none" stroke="${S}" stroke-width="3"/>`,
+    dim(124, 66, 124, 72, true), txt(130, 84, 'δ', 'start'),
+  );
+
+/* ------------------------------------------------------------------ Tabel 6.6 dan 6.9 (ilustrasi, Rec. 47 tanpa gambar) */
+
+/** Tabel 6.9: B dan D pada penampang midship (L diukur antar perpendicular). */
+const sMain = () =>
+  wrap(
+    path('M36 22 L124 22 L124 70 Q124 80 114 80 L46 80 Q36 80 36 70 Z'),
+    cl(80, 16, 80, 86),
+    dim(36, 12, 124, 12), txt(80, 9, 'B', 'middle'),
+    ext(124, 22, 142, 22), ext(114, 80, 142, 80),
+    dim(138, 22, 138, 80), txt(144, 54, 'D', 'start'),
+  );
+
+/** Tabel 6.6: panel datar, panjang L, lebar B, squareness dari selisih diagonal. */
+const sBlock = () =>
+  wrap(
+    rect(28, 20, 100, 56),
+    line(28, 20, 128, 76, CLC, 0.8, '4 2'), line(28, 76, 128, 20, CLC, 0.8, '4 2'),
+    dim(28, 88, 128, 88), txt(78, 98, 'L', 'middle'),
+    dim(140, 20, 140, 76), txt(146, 52, 'B', 'start'),
+    txt(60, 44, sb('d', '1'), 'middle', 8), txt(98, 44, sb('d', '2'), 'middle', 8),
+  );
+
+/** Tabel 6.6: twist cubic assembly, satu sudut terangkat dari bidang referensi. */
+const sTwist = () =>
+  wrap(
+    poly([[20, 56], [96, 44], [140, 60], [64, 74]]),
+    poly([[20, 56], [20, 78], [64, 96], [64, 74]]),
+    poly([[64, 74], [140, 60], [140, 82], [64, 96]]),
+    line(96, 44, 96, 34, CLC, 0.8, '4 2'),
+    poly([[20, 50], [96, 30], [140, 52], [64, 68]], 'none'),
+    dim(140, 60, 140, 52, true), txt(146, 50, 'δ', 'start'),
+  );
+
 export const FIGURES: Record<FigKey, string> = {
   btoe: btoe(), bund: bund(), fleg: fleg(), ftoe: ftoe(), fund: fund(),
   abut: abut(), afil1: afil1(), afil2: afil2(), aflange: aflange(), atbar: atbar(), apanel: apanel(),
@@ -511,6 +598,8 @@ export const FIGURES: Record<FigKey, string> = {
   dBreadth: dBreadth(), dAngle: dAngle(), dStraight: dStraight(), dTilt: dTilt(), dFace: dFace(),
   dPillar: dPillar(), dCyl: dCyl(), dTrip: dTrip(), dOval: dOval(),
   dFairBetween: dFairBetween(), dFairWith: dFairWith(),
+  sKeel: sKeel(), sBhd: sBhd(), sFore: sFore(), sAft: sAft(), sFloor: sFloor(),
+  sMain: sMain(), sBlock: sBlock(), sTwist: sTwist(),
 };
 
 export const isFigKey = (k: string): k is FigKey => k in FIGURES;

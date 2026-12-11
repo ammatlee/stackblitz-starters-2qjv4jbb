@@ -11,7 +11,7 @@ import SubChips from './SubChips';
 import FitUpCards from './FitUpCards';
 import VisualCards from './VisualCards';
 import DeformCards from './DeformCards';
-import { DimensionalPanel, KeelPanel, LevellingPanel } from './FabricationCalcs';
+import { DimensionalCards, KeelCards, LevellingCards } from './ShapeCards';
 
 /* ------------------------------------------------------------------ Tinggi uji struktural (S14) */
 function StructPanel() {
@@ -92,15 +92,15 @@ export default function FabricationGroup() {
         <RefBlock k="fabrication.structtest" title="Acuan uji struktural (S14)" />
       </Panel>
       <Panel show={sub === 'keel'}>
-        <KeelPanel />
+        <KeelCards />
         <RefBlock k="fabrication.keeldeflection" title="Keel deflection (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'levelling'}>
-        <LevellingPanel />
+        <LevellingCards />
         <RefBlock k="fabrication.levelling" title="Levelling (Rec. 47)" />
       </Panel>
       <Panel show={sub === 'dimensional'}>
-        <DimensionalPanel />
+        <DimensionalCards />
         <RefBlock k="fabrication.dimensional" title="Dimensional (Rec. 47)" />
       </Panel>
     </div>

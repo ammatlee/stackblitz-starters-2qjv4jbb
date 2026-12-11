@@ -58,11 +58,11 @@ export const ActionNote = ({ text, band }: { text: string | null; band?: Band })
 
 /* ================================================================== Dimensional */
 
-function MainDimensions() {
+export function MainDimensions() {
   const [v, setV] = useState<Record<MainDim, { d: string; m: string }>>({ L: { d: '', m: '' }, B: { d: '', m: '' }, D: { d: '', m: '' } });
   const set = (k: MainDim, f: 'd' | 'm') => (s: string) => setV((p) => ({ ...p, [k]: { ...p[k], [f]: s } }));
   return (
-    <Block title="Dimensi utama kapal (Rec. 47 Tabel 6.9)" formula="Toleransi ± X/1000, X dalam mm · L ≥ 100 m, B ≥ 15 m, D ≥ 10 m">
+    <div>
       <div className="space-y-4">
         {MAIN_DIMS.map((m) => {
           const r = mainDimension(m.key, num(v[m.key].d), num(v[m.key].m));
@@ -88,11 +88,11 @@ function MainDimensions() {
         })}
       </div>
       <Note>Tabel 6.9 hanya memuat Standard. Nilai di luar ± X/1000 diputuskan Kelas (Rec. 47 Sec. 1.2).</Note>
-    </Block>
+    </div>
   );
 }
 
-function BlockDimensions() {
+export function BlockDimensions() {
   const [type, setType] = useState<BlockType>('flatPlate');
   const [f, setF] = useState({ ld: '', lm: '', bd: '', bm: '', distortion: '', squareness: '', interior: '' });
   const set = (k: keyof typeof f) => (s: string) => setF((p) => ({ ...p, [k]: s }));
@@ -100,7 +100,7 @@ function BlockDimensions() {
   const dl = sizeDeviation(num(f.ld), num(f.lm));
   const db = sizeDeviation(num(f.bd), num(f.bm));
   return (
-    <Block title="Dimensi block assembly (Rec. 47 Tabel 6.6)" formula="Length and breadth, distortion, squareness, deviation of interior members">
+    <div>
       <SelectField label="Jenis assembly" value={type} onChange={(v) => setType(v as BlockType)}>
         {BLOCK_TYPES.map((b) => (
           <option key={b.key} value={b.key}>
@@ -130,7 +130,7 @@ function BlockDimensions() {
         <Result signed label="Interior members" check={checkBlock(type, 'interior', num(f.interior))} />
       </div>
       <Note>Twist dan selisih pelat atas-bawah untuk assembly cubic ada di tab Levelling.</Note>
-    </Block>
+    </div>
   );
 }
 
@@ -156,7 +156,7 @@ export function KeelPanel() {
   const sh = SHAPE_CHECKS.find((x) => x.key === shape) ?? SHAPE_CHECKS[0];
   return (
     <>
-      <Block title="Keel deflection, seluruh panjang (Rec. 47 Tabel 6.8)" formula="± 50 mm per 100 m terhadap garis keel sighting · toleransi = 50 × L / 100">
+      <div>
         <NumField label="Panjang kapal L" unit="m" value={len} onChange={setLen} hint="Panjang yang disighting." />
         <p className="mt-3 text-xs font-semibold text-slate-600">Simpangan per titik (mm)</p>
         <p className="text-[11px] text-slate-500">Tanda + di atas garis sighting, tanda − di bawah. Titik kosong diabaikan.</p>
@@ -210,9 +210,10 @@ export function KeelPanel() {
         <Note>
           Tabel 6.8 menulis &quot;per 100 m&quot; tanpa Limit. Kalkulator menskalakan ± 50 mm lurus terhadap panjang (60 m menjadi ± 30 mm). Bila ITP atau Kelas memakai tafsiran lain, ikuti ITP atau Kelas. Nilai di luar Standard diputuskan Kelas.
         </Note>
-      </Block>
+      </div>
 
-      <Block title="Bentuk lambung lainnya (Rec. 47 Tabel 6.8)" formula="Hanya Standard, tanpa Limit">
+      <div className="mt-4 border-t border-slate-100 pt-3">
+        <p className="mb-2 text-xs font-bold text-slate-700">Bentuk lambung lainnya (Tabel 6.8, hanya Standard)</p>
         <SelectField label="Parameter" value={shape} onChange={setShape} hint={sh.hint}>
           {SHAPE_CHECKS.map((s) => (
             <option key={s.key} value={s.key}>
@@ -224,7 +225,7 @@ export function KeelPanel() {
           <NumField label="Nilai terukur" unit="mm" value={shapeV} onChange={setShapeV} />
           <Result signed check={checkShape(shape, num(shapeV))} />
         </div>
-      </Block>
+      </div>
     </>
   );
 }
@@ -238,7 +239,7 @@ export function LevellingPanel() {
   const type: BlockType = curved ? 'curvedCubic' : 'flatCubic';
   const meta = BLOCK_PARAMS.find((p) => p.key === 'upperLower');
   return (
-    <Block title="Levelling: twist cubic assembly (Rec. 47 Tabel 6.6)" formula="Flat cubic: ± 10 mm (Limit ± 20) · Curved cubic: ± 15 mm (Limit ± 25)">
+    <div>
       <div className="flex flex-wrap gap-2">
         <Chip selected={!curved} onClick={() => setCurved(false)}>
           Flat cubic assembly
@@ -256,7 +257,7 @@ export function LevellingPanel() {
         <Result signed check={checkBlock(type, 'upperLower', num(ul))} label="Pelat atas-bawah" />
       </div>
       <Note>Rec. 47 tidak menjelaskan cara mengukur twist. Pakai metode galangan yang tercantum di ITP dan catat metodenya di catatan item Levelling. Parameter cubic lain (distortion, squareness, interior members) ada di tab Dimensional.</Note>
-    </Block>
+    </div>
   );
 }
 
