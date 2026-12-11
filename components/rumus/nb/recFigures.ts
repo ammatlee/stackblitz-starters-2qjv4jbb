@@ -251,22 +251,31 @@ const abeam = () =>
     dim(60, 28, 76, 28, true), txt(68, 23, 'a', 'middle'),
   );
 
-/** Gap sekitar cut-out stiffener: flat bar (s kedua sisi) dan angle bar (s satu sisi). */
-const acut = () => {
-  const hole = (dx: number) =>
-    `<path d="M${31 + dx} 82 V68 Q${22 + dx} 62 ${22 + dx} 46 A16 16 0 0 1 ${54 + dx} 46 Q${54 + dx} 62 ${45 + dx} 68 V82 Z" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`;
-  return wrap(
-    `<rect x="6" y="12" width="68" height="70" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
-    `<rect x="82" y="12" width="68" height="70" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
-    rect(6, 82, 144, 7),
-    hole(0), rect(36, 34, 4, 48, BACK),
-    hole(66), rect(103, 34, 4, 48, BACK), rect(88, 34, 19, 5, BACK),
-    ext(31, 82, 31, 94), ext(36, 82, 36, 94), ext(40, 82, 40, 94), ext(45, 82, 45, 94),
-    dim(31, 93, 36, 93, true), dim(40, 93, 45, 93, true), txt(26, 99, 's', 'end', 8), txt(50, 99, 's', 'start', 8),
-    ext(107, 82, 107, 94), ext(111, 82, 111, 94),
-    dim(107, 93, 111, 93, true), txt(116, 99, 's', 'start', 8),
+/** Panah gap kecil: dua panah menunjuk ke celah dari luar, ekor kedua panah bertemu di tengah (xm) bila ada. */
+const gapArrows = (xa: number, xb: number, y: number, tailA: number, tailB: number) =>
+  line(tailA, y, xa, y, DIM, 0.9) + ah(xa, y, 0) +
+  line(xb, y, tailB, y, DIM, 0.9) + ah(xb, y, Math.PI);
+
+/** Gap sekitar cut-out stiffener (Tabel 7.3): bentuk tulang anjing, flat bar (s di kedua sisi) dan angle bar (s di satu sisi). */
+const acut = () =>
+  wrap(
+    `<rect x="6" y="10" width="70" height="68" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
+    `<rect x="84" y="10" width="70" height="68" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
+    // flat bar: cut-out dengan bulb atas, leher, dan kaki melebar
+    `<path d="M26 78 Q26 70 33 70 L33 48 L30 48 Q22 48 22 38 Q22 26 34 26 L48 26 Q60 26 60 38 Q60 48 52 48 L49 48 L49 70 Q56 70 56 78 Z" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`,
+    rect(38, 33, 6, 45, BACK),
+    // angle bar: sisi kiri terbuka lebar untuk flange, leher sempit di sisi web
+    `<path d="M96 78 L96 36 Q96 26 108 26 L134 26 Q146 26 146 38 Q146 48 138 48 L134 48 L134 70 Q142 70 142 78 Z" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`,
+    rect(124, 34, 6, 44, BACK), rect(104, 34, 26, 6, BACK),
+    // pelat dasar
+    rect(6, 78, 148, 8),
+    // garis bantu dan panah s
+    ext(33, 86, 33, 96), ext(38, 86, 38, 96), ext(44, 86, 44, 96), ext(49, 86, 49, 96),
+    gapArrows(33, 38, 93, 25, 41), gapArrows(44, 49, 93, 41, 57),
+    txt(23, 98, 's', 'end', 8), txt(59, 98, 's', 'start', 8),
+    ext(130, 86, 130, 96), ext(134, 86, 134, 96),
+    gapArrows(130, 134, 93, 120, 144), txt(147, 98, 's', 'start', 8),
   );
-};
 
 /* ------------------------------------------------------------------ Tabel 8.1, 8.2, 8.6: persiapan tepi butt */
 
@@ -336,16 +345,21 @@ const tIncl = () =>
 
 /* ------------------------------------------------------------------ Tabel 8.7: jarak antar las */
 
+/** Scallop di atas weld seam (Tabel 8.7): d dari toe fillet di kaki scallop ke butt weld (seam) di dalam scallop. */
 const dScallop = () =>
   wrap(
     `<rect x="14" y="8" width="132" height="62" fill="none" stroke="${CLC}" stroke-width="0.7" stroke-dasharray="3 2"/>`,
     rect(10, 70, 140, 8),
-    `<path d="M62 70 A24 24 0 0 1 110 70" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`,
-    line(86, 70, 104, 53, DIM, 0.9), ah(104, 53, -Math.PI / 4), txt(98, 66, 'r', 'start', 8),
-    line(70, 70, 70, 78, S, 1.2),
-    poly([[82, 70], [88, 70], [82, 62]], DARK),
-    ext(70, 78, 70, 90), ext(82, 78, 82, 90),
-    dim(70, 88, 82, 88, true), txt(90, 94, 'd', 'start'),
+    // scallop setengah lingkaran radius r di atas pelat
+    `<path d="M56 70 A28 28 0 0 1 112 70" fill="${WHITE}" stroke="${S}" stroke-width="1"/>`,
+    line(84, 70, 103.8, 50.2, DIM, 0.9), ah(103.8, 50.2, -Math.PI / 4), txt(88, 56, 'r', 'end', 9),
+    // fillet weld di kaki kiri scallop
+    poly([[56, 70], [52, 70], [56, 63]], DARK),
+    // butt weld (seam) pada pelat di dalam scallop
+    `<ellipse cx="72" cy="70" rx="4.5" ry="3.6" fill="${DARK}"/>`,
+    // d: toe fillet (kaki scallop) ke toe butt weld
+    ext(56, 78, 56, 92), ext(67.5, 78, 67.5, 92),
+    gapArrows(56, 67.5, 89, 46, 78), txt(62, 98, 'd', 'middle'),
   );
 
 const dButtFillet = () =>
