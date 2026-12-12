@@ -6,6 +6,7 @@ import { num } from '../../../lib/classValidity/dateUtils';
 import { seaItems, SEATRIAL_ITEMS, evalMeasure, measureRule, parseMeasure } from '../../../lib/newbuildingSeaTrial';
 import { hoistingSpeed, rpmRefs, limitVerdict, HOISTING_SPAN_M, manualSteeringCheck, MANUAL_STEERING, turningHeelVerdict, TURNING_HEEL_MAX } from '../../../lib/rumus';
 import { Block, NumField, Out, Note, Panel, nf } from '../parts';
+import SeaTrialList from './SeaTrialList';
 import SubChips from './SubChips';
 
 const MEASURED = seaItems('NB').filter((it) => it.measure);
@@ -104,18 +105,22 @@ function EnginePanel() {
   );
 }
 
-type Sub = 'ukur' | 'deck' | 'mesin';
+type Sub = 'daftar' | 'ukur' | 'deck' | 'mesin';
 const SUBS: { key: Sub; label: string }[] = [
+  { key: 'daftar', label: 'Daftar item' },
   { key: 'ukur', label: 'Angka ukur' },
   { key: 'deck', label: 'Jangkar dan kemudi' },
   { key: 'mesin', label: 'Mesin' },
 ];
 
 export default function SeaTrialGroup() {
-  const [sub, setSub] = useState<Sub>('ukur');
+  const [sub, setSub] = useState<Sub>('daftar');
   return (
     <div className="space-y-3">
       <SubChips items={SUBS} value={sub} onChange={setSub} />
+      <Panel show={sub === 'daftar'}>
+        <SeaTrialList />
+      </Panel>
       <Panel show={sub === 'ukur'}>
         <MeasurePanel />
       </Panel>

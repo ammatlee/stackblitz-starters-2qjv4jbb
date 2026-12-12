@@ -1,0 +1,90 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Chip } from '../../Controls';
+import { REQ_LABEL, SEA_GROUPS, seaItems } from '../../../lib/newbuildingSeaTrial';
+import type { Req, SeaItem } from '../../../lib/newbuildingSeaTrial';
+
+/* Daftar item sea trial (BKI Guidance for Sea Trials, Tabel 1) dengan filter Class / Statutory / Recommended.
+   Membaca data yang sama dengan tracker proyek; tanpa status. */
+
+type Filter = 'all' | 'class' | 'statutory' | 'recommended';
+const ITEMS = seaItems('NB');
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'Semua' },
+  { key: 'class', label: 'Class' },
+  { key: 'statutory', label: 'Statutory' },
+  { key: 'recommended', label: 'Recommended' },
+];
+const countOf = (f: Filter) => (f === 'all' ? ITEMS.length : ITEMS.filter((it) => it.req.includes(f)).length);
+
+const TONE: Record<Req, string> = {
+  statutory: 'border-rose-200 bg-rose-50 text-rose-800',
+  class: 'border-sky-200 bg-sky-50 text-sky-800',
+  recommended: 'border-slate-200 bg-slate-50 text-slate-700',
+  proc: 'border-violet-200 bg-violet-50 text-violet-800',
+};
+
+function ItemCard({ it }: { it: SeaItem }) {
+  const accept = (it.criteria ?? []).filter((c) => c.kind === 'accept');
+  const method = (it.criteria ?? []).filter((c) => c.kind === 'method');
+  const hasMore = accept.length > 0 || method.length > 0 || !!it.hint || !!it.notes?.length;
+  return (
+    <li className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-1">
+        {it.no && <span className="mr-1 text-[11px] font-bold tabular-nums text-slate-500">{it.no}</span>}
+        {it.req.map((r) => <span key={r} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${TONE[r]}`}>{REQ_LABEL[r]}</span>)}
+        {it.ifAny && <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Jika ada di kapal</span>}
+      </div>
+      <p className="mt-1 text-sm font-semibold text-slate-900">{it.label}</p>
+      <p className="mt-0.5 text-[11px] text-slate-500">Required by: {it.ref}</p>
+      {hasMore && (
+        <details className="mt-1.5">
+          <summary className="cursor-pointer text-xs font-semibold text-teal-700">Kriteria dan catatan</summary>
+          <div className="mt-1.5 space-y-1.5 text-xs text-slate-700">
+            {it.hint && <p>{it.hint}</p>}
+            {accept.length > 0 && (
+              <div>
+                <p className="font-semibold text-slate-800">Penerimaan</p>
+                <ul className="list-disc space-y-0.5 pl-4">{accept.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
+              </div>
+            )}
+            {method.length > 0 && (
+              <div>
+                <p className="font-semibold text-slate-800">Isi uji dan pencatatan</p>
+                <ul className="list-disc space-y-0.5 pl-4">{method.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
+              </div>
+            )}
+            {it.notes?.map((n) => <p key={n} className="text-slate-600">{n}</p>)}
+          </div>
+        </details>
+      )}
+    </li>
+  );
+}
+
+export default function SeaTrialList() {
+  const [f, setF] = useState<Filter>('class');
+  const shown = (g: string) => ITEMS.filter((it) => it.group === g && (f === 'all' || it.req.includes(f)));
+  return (
+    <section className="space-y-3">
+      <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+        Sumber: BKI Guidance for Sea Trials of Motor Vessels (Pt.1 Vol.B, 2019), Tabel 1. Label Statutory mengikuti kolom "Required by"; cakupan yang berlaku untuk kapal Anda tetap bergantung pada otorisasi flag dan aturan flag. Satu item bisa punya lebih dari satu label.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {FILTERS.map((x) => <Chip key={x.key} selected={f === x.key} onClick={() => setF(x.key)}>{x.label} ({countOf(x.key)})</Chip>)}
+      </div>
+      {SEA_GROUPS.map((g) => {
+        const list = shown(g.key);
+        if (list.length === 0) return null;
+        return (
+          <div key={g.key}>
+            <h3 className="mb-2 text-xs font-bold text-slate-700">{g.title}</h3>
+            <ul className="grid gap-2 sm:grid-cols-2">{list.map((it) => <ItemCard key={it.key} it={it} />)}</ul>
+          </div>
+        );
+      })}
+      {f !== 'all' && <p className="text-[11px] text-slate-500">Item prosedur (Persiapan) hanya tampil di filter Semua.</p>}
+    </section>
+  );
+}
