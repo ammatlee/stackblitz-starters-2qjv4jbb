@@ -69,7 +69,7 @@ export default function SeaTrialList() {
   return (
     <section className="space-y-3">
       <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-        Sumber: BKI Guidance for Sea Trials of Motor Vessels (Pt.1 Vol.B, 2019), Tabel 1. Label Statutory mengikuti kolom "Required by"; cakupan yang berlaku untuk kapal Anda tetap bergantung pada otorisasi flag dan aturan flag. Satu item bisa punya lebih dari satu label.
+        Sumber: BKI Guidance for Sea Trials of Motor Vessels (Pt.1 Vol.B, 2019), Tabel 1. Label Statutory mengikuti kolom &ldquo;Required by&rdquo;; cakupan yang berlaku untuk kapal Anda tetap bergantung pada otorisasi flag dan aturan flag. Satu item bisa punya lebih dari satu label.
       </p>
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((x) => <Chip key={x.key} selected={f === x.key} onClick={() => setF(x.key)}>{x.label} ({countOf(x.key)})</Chip>)}
