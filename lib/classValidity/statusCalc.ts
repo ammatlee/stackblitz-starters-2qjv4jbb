@@ -310,7 +310,7 @@ export function computeStatus(input: StatusInput) {
   };
 
   return { exp, st, co, age, ageInvalid, rn, rnBumped, rnLabel, prev, ad, am, win, rows, recSt, c, caseTitle, action, scopeLbl, why, basis, overall, implied, reinst, trigger, dockW, dockReinst, newPeriod, shift, active, limit,
-    a5Applicable, anniversaryAuto: annivD === null && annivM === null };
+    a5Applicable, shaftDueD, extDueD, anniversaryAuto: annivD === null && annivM === null };
 }
 
 export type StatusCalc = ReturnType<typeof computeStatus>;

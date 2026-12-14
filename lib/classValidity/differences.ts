@@ -13,16 +13,29 @@ export function findDifferences(A: StatusCalc): Difference[] {
 
   if (recSt === 'SUSPENDED')
     add('Recommendation', 'Rules Sec. 2.B.2.2.2', 'Kelas "may be suspended" sesuai prosedur suspension, bukan otomatis.');
+  if (recSt === 'WITHDRAWN')
+    add('Recommendation', 'Rules Sec. 2.B.4.5', 'Masa suspend lebih dari 6 bulan dapat diberikan (lay-up, casualty, attendance for reinstatement).');
   if (!st || !co) return out;
 
   for (const r of rows) {
     const w = r.w;
+    const main = r.key === 'REN' || r.key === 'INT' || isAnnual(r.key);
+    if (main && w && r.status === 'WITHDRAWN' && +st > +w.end)
+      add(r.label, 'Rules Sec. 2.B.4.5', 'Dimulai saat suspend: masa suspend lebih dari 6 bulan dapat diberikan, antara lain untuk attendance for reinstatement. Harus diberikan BKI.');
+    if (r.key === 'PS') {
+      if (r.status === 'SUSPENDED' || r.status === 'WITHDRAWN')
+        add('Propeller shaft', 'Rules Sec. 2.B.2.2.2', 'Survey selain Annual/Intermediate/Renewal: kelas "may be suspended", bukan otomatis. ND tidak mengaturnya.');
+      if (r.status === 'VALID' && A.shaftDueD && +co > +A.shaftDueD && !(A.extDueD && +co <= +A.extDueD))
+        add('Propeller shaft', 'Rules Sec. 2.B.2.2.2', `Selesai setelah jatuh tempo (${fmt(A.shaftDueD)}): Rules meminta survey dilaksanakan by due date, web tetap VALID karena mulai tepat waktu.`);
+    }
     if (r.key === 'REN' && w && exp) {
       const late = +co > +addM(exp, 6);
       if (+st <= +w.end && late)
         add('Renewal', 'Rules Sec. 2.B.2.2.1', 'Under attendance tidak auto-suspend (kapal belum boleh trading). ND poin 5c: withdrawn.');
       if (+st <= +w.end && late)
-        add('Renewal', 'ITS Part A 1.3.4', `Dimulai saat masih berlaku/extension: ITS tetap memakai periode lama (dihitung dari expiry ${fmt(exp)}), tanpa batas 6 bulan. ND poin 5c: periode baru dari completion (${fmt(co)}).`);
+        add('Renewal', 'ITS Part A 1.3.4', `Dimulai saat masih berlaku/extension: ITS tetap memakai periode lama (dihitung dari expiry ${fmt(exp)}), tanpa batas 6 bulan. ND poin 5c: periode baru dari completion (${fmt(co)}). Bila selesai melewati window Annual 1, ITS meminta konfirmasi Survey Division.`);
+      if (+w.end > +exp && +st <= +w.end && late)
+        add('Renewal', 'Rules Sec. 3.B.1.3.1.2', 'Dengan extension: periode kelas berikutnya dihitung dari expiry sebelum extension.');
       if (+st > +w.end && !late)
         add('Renewal', 'ITS Part A 1.3.5', `Dimulai setelah batas berlaku: ITS menghitung periode kelas baru dari completion (${fmt(co)}). ND poin 5a: tetap dihitung dari sertifikat lama.`);
       if (+w.end > +exp && late && +co <= +addM(w.end, 6))
@@ -33,7 +46,7 @@ export function findDifferences(A: StatusCalc): Difference[] {
     if (r.key === 'INT' && w && +co < +w.start)
       add(r.label, 'ITS Part A 1.2.3 (perlu dicek)', 'Intermediate lebih awal: ITS mencontohkan anniversary baru, web belum menggeser anniversary dari Intermediate.');
     if (r.key === 'D1' && r.status !== 'VALID' && r.status !== 'INPUT REQUIRED')
-      add('Docking', 'Rules Sec. 2.B.2.2.2', 'Survey selain Annual/Intermediate/Renewal: kelas "may be suspended". Status withdrawn untuk Docking adalah kebijakan di web ini, ND tidak mengaturnya.');
+      add('Docking', 'Rules Sec. 2.B.2.2.2', 'Survey selain Annual/Intermediate/Renewal: kelas "may be suspended". Withdrawn baru setelah suspend 6 bulan (Sec. 2.B.4.5). ND tidak mengatur Docking.');
   }
   return out;
 }
