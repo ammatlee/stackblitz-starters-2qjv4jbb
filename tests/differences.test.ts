@@ -12,4 +12,5 @@ describe('findDifferences', () => {
   it('Annual mulai saat valid, selesai > 6 bulan → catatan Rules', () => expect(src('A1', '2024-06-10', '2024-12-20')).toEqual(['Rules Sec. 2.B.2.2.1']));
   it('Annual mulai saat suspend → tanpa catatan', () => expect(src('A1', '2024-07-01', '2024-12-20')).toEqual([]));
   it('Renewal mulai setelah expiry, selesai ≤ 6 bulan → catatan ITS', () => expect(src('REN', '2028-04-01', '2028-05-01')).toEqual(['ITS Part A 1.3.5']));
+  it('Renewal mulai saat berlaku, selesai expiry + 7 bulan → catatan Rules dan ITS', () => expect(src('REN', '2028-03-01', '2028-10-15')).toEqual(['Rules Sec. 2.B.2.2.1', 'ITS Part A 1.3.4']));
 });

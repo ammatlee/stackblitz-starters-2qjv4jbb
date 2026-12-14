@@ -21,6 +21,8 @@ export function findDifferences(A: StatusCalc): Difference[] {
       const late = +co > +addM(exp, 6);
       if (+st <= +w.end && late)
         add('Renewal', 'Rules Sec. 2.B.2.2.1', 'Under attendance tidak auto-suspend (kapal belum boleh trading). ND poin 5c: withdrawn.');
+      if (+st <= +w.end && late)
+        add('Renewal', 'ITS Part A 1.3.4', `Dimulai saat masih berlaku/extension: ITS tetap memakai periode lama (dihitung dari expiry ${fmt(exp)}), tanpa batas 6 bulan. ND poin 5c: periode baru dari completion (${fmt(co)}).`);
       if (+st > +w.end && !late)
         add('Renewal', 'ITS Part A 1.3.5', `Dimulai setelah batas berlaku: ITS menghitung periode kelas baru dari completion (${fmt(co)}). ND poin 5a: tetap dihitung dari sertifikat lama.`);
       if (+w.end > +exp && late && +co <= +addM(w.end, 6))
