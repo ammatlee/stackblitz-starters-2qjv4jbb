@@ -1,0 +1,15 @@
+import { describe, it, expect } from 'vitest';
+import { computeStatus } from '../lib/classValidity/statusCalc';
+import { findDifferences } from '../lib/classValidity/differences';
+import { BASE, pick } from './fixtures/cases';
+
+// Fixture: window Annual 1 berakhir 15.06.2024; expiry 15.03.2028.
+const src = (key: 'A1' | 'REN', startDate: string, compDate: string) =>
+  findDifferences(computeStatus({ ...BASE, sel: pick(key), startDate, compDate })).map((d) => d.source);
+
+describe('findDifferences', () => {
+  it('tepat waktu → tanpa catatan', () => expect(src('A1', '2024-06-01', '2024-06-05')).toEqual([]));
+  it('Annual mulai saat valid, selesai > 6 bulan → catatan Rules', () => expect(src('A1', '2024-06-10', '2024-12-20')).toEqual(['Rules Sec. 2.B.2.2.1']));
+  it('Annual mulai saat suspend → tanpa catatan', () => expect(src('A1', '2024-07-01', '2024-12-20')).toEqual([]));
+  it('Renewal mulai setelah expiry, selesai ≤ 6 bulan → catatan ITS', () => expect(src('REN', '2028-04-01', '2028-05-01')).toEqual(['ITS Part A 1.3.5']));
+});

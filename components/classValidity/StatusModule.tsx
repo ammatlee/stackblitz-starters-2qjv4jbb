@@ -7,6 +7,7 @@ import VesselNameInput from '../../components/VesselNameInput';
 import { inputCls, Field, Card, Fold, Badge, dateIn } from '../../components/classValidity/ui';
 import { SURVEYS, RULES, CASES } from '../../lib/classValidity/surveyRules';
 import { MON, fmt, fmtDM, cx } from '../../lib/classValidity/dateUtils';
+import { findDifferences } from '../../lib/classValidity/differences';
 import { BASIS } from '../../lib/classValidity/basis';
 import { nearbySummary } from '../../lib/classValidity/nearbySurveys';
 import type { Nearby } from '../../lib/classValidity/nearbySurveys';
@@ -93,6 +94,20 @@ export default function StatusModule(p: StatusProps) {
         </div>
       </section>
   
+      {(() => {
+        const diffs = findDifferences(A);
+        return diffs.length === 0 ? null : (
+          <details className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <summary className="cursor-pointer font-semibold">Perbedaan acuan ({diffs.length}) · hasil di atas tidak berubah</summary>
+            <ul className="mt-3 space-y-2">
+              {diffs.map((d) => (
+                <li key={d.scope + d.source} className="leading-relaxed"><b>{d.scope} — {d.source}.</b> {d.text}</li>
+              ))}
+            </ul>
+          </details>
+        );
+      })()}
+
       {sel.INT && sel.REN && (
         <Notice tone="warn" size="xs">
           PERINGATAN: Intermediate dan Class Renewal tidak boleh dikreditkan bersamaan (termasuk thickness measurement). Pengecualian (ITS Part A 1.1.3): bila Intermediate dikerjakan lebih awal sebagai Annual in advance, scope-nya boleh dikreditkan ke Renewal.
