@@ -225,6 +225,13 @@ export function renewalTables(rnIn: number, age: number | null, vt?: string, pro
     { id: 'P1', cat: 'Air Pipe Head', item: 'Forward 0.25L', scope: noAir ? 'N/A' : age === null ? '—' : age <= 5 ? 'Dua head: 1 port & 1 starboard' : 'Semua air pipe head', note: 'Prioritaskan head yang melayani tangki ballast.' },
     { id: 'P2', cat: 'Air Pipe Head', item: 'Aft of 0.25L', scope: noAir ? 'N/A' : age === null ? '—' : age <= 5 ? 'Dua head: 1 port & 1 starboard' : age <= 10 ? 'Minimal 20% air pipe head' : 'Semua air pipe head', note: 'Pada exposed deck; prioritaskan ballast.' },
   ];
+  // General Dry Cargo (Tabel 4-II.5): pelat deck luar garis hatch dan wind & water strake sudah wajib sejak Renewal III.
+  if (vt === 'General Cargo' && rn >= 3)
+    for (const r of ut)
+      if (r.id === 'U5' || r.id === 'U8') {
+        r.scope = 'REQUIRED';
+        r.note = 'General Cargo (Tabel 4-II.5): mulai Renewal III, di area cargo length' + (r.id === 'U8' ? '; ditambah selected strake di luarnya.' : ', deck di luar garis hatch.');
+      }
   return { tanks, ut, air };
 }
 
