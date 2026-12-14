@@ -7,6 +7,7 @@ import VesselNameInput from '../../components/VesselNameInput';
 import { inputCls, Field, Card, Fold, Badge, dateIn } from '../../components/classValidity/ui';
 import { SURVEYS, RULES, CASES } from '../../lib/classValidity/surveyRules';
 import { MON, fmt, fmtDM, cx } from '../../lib/classValidity/dateUtils';
+import ExtensionChecklist from './ExtensionChecklist';
 import ReinstatementCard from './ReinstatementCard';
 import { annivSummary } from '../../lib/classValidity/annivSummary';
 import { findDifferences } from '../../lib/classValidity/differences';
@@ -118,6 +119,8 @@ export default function StatusModule(p: StatusProps) {
           </details>
         );
       })()}
+
+      {sel.REN && <ExtensionChecklist />}
 
       <ReinstatementCard A={A} />
 
