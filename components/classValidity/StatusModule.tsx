@@ -7,6 +7,7 @@ import VesselNameInput from '../../components/VesselNameInput';
 import { inputCls, Field, Card, Fold, Badge, dateIn } from '../../components/classValidity/ui';
 import { SURVEYS, RULES, CASES } from '../../lib/classValidity/surveyRules';
 import { MON, fmt, fmtDM, cx } from '../../lib/classValidity/dateUtils';
+import { annivSummary } from '../../lib/classValidity/annivSummary';
 import { findDifferences } from '../../lib/classValidity/differences';
 import { BASIS } from '../../lib/classValidity/basis';
 import { nearbySummary } from '../../lib/classValidity/nearbySurveys';
@@ -92,6 +93,15 @@ export default function StatusModule(p: StatusProps) {
           <span className="rounded-full bg-white/20 px-3 py-1">Scope: <b>{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</b></span>
           <span className="rounded-full bg-white/20 px-3 py-1">Umur: <b>{A.age ?? '—'} th · {A.rnLabel}</b></span>
         </div>
+        {(() => {
+          const an = annivSummary(A);
+          return (
+            <div className="mt-3 border-t border-white/30 pt-3">
+              <p className="text-lg font-bold">{an.label}</p>
+              {an.detail && <p className="text-sm text-white/90">{an.detail}</p>}
+            </div>
+          );
+        })()}
       </section>
   
       {(() => {
@@ -319,7 +329,7 @@ export default function StatusModule(p: StatusProps) {
   
       {/* ---------- SIKLUS BARU ---------- */}
       {(A.newPeriod || A.shift?.shifted) && (
-        <Card title="Anniversary & Siklus Sertifikat">
+        <Card title="Rincian Anniversary & Siklus Sertifikat">
           {A.shift?.shifted && (
             <div className="mb-3 rounded-xl border border-teal-300 bg-teal-50 p-3 text-sm">
               <p className="font-semibold">Anniversary bergeser</p>
@@ -329,10 +339,9 @@ export default function StatusModule(p: StatusProps) {
           )}
           {A.newPeriod && (
             <div className="rounded-xl border border-slate-200 p-3 text-sm">
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div><p className="text-xs text-slate-500">Class Period Baru</p><p className="font-semibold">{fmt(A.newPeriod.start)}</p></div>
                 <div><p className="text-xs text-slate-500">Expiry Baru</p><p className="font-semibold">{fmt(A.newPeriod.expiry)}</p></div>
-                <div><p className="text-xs text-slate-500">Anniversary Baru</p><p className="font-semibold">{fmtDM(A.newPeriod.ad, A.newPeriod.am)}</p></div>
               </div>
               <p className="mt-2 text-xs text-slate-600">{A.newPeriod.note}</p>
             </div>
