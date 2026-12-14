@@ -7,6 +7,7 @@ import VesselNameInput from '../../components/VesselNameInput';
 import { inputCls, Field, Card, Fold, Badge, dateIn } from '../../components/classValidity/ui';
 import { SURVEYS, RULES, CASES } from '../../lib/classValidity/surveyRules';
 import { MON, fmt, fmtDM, cx } from '../../lib/classValidity/dateUtils';
+import DryCargoCard from './DryCargoCard';
 import ExtensionChecklist from './ExtensionChecklist';
 import ReinstatementCard from './ReinstatementCard';
 import { annivSummary } from '../../lib/classValidity/annivSummary';
@@ -123,6 +124,8 @@ export default function StatusModule(p: StatusProps) {
       {sel.REN && <ExtensionChecklist />}
 
       <ReinstatementCard A={A} />
+
+      {vType === 'General Cargo' && <DryCargoCard A={A} />}
 
       {sel.INT && sel.REN && (
         <Notice tone="warn" size="xs">
