@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Chip, Notice } from '../../Controls';
 import { Badge, dateIn } from '../../classValidity/ui';
 import MaterialRequirements from '../MaterialRequirements';
+import MaterialProcedures from './MaterialProcedures';
 import { num } from '../../../lib/classValidity/dateUtils';
 import { suggestRegime } from '../../../lib/newbuildingCriteria';
 import { materialTipe, itemsRequired, circularApplies, MATERIAL_ITEMS, TIPE_LEGEND, WELDING, CIRCULAR_185_START } from '../../../lib/materialRules';
@@ -59,6 +60,7 @@ export default function MaterialGroup() {
         </div>
       )}
       {tipe && <MaterialRequirements tipe={tipe} />}
+      <MaterialProcedures refDate={date} />
     </Block>
   );
 }

@@ -10,6 +10,9 @@ import type { MatItem, MatTipe } from '../../lib/materialRules';
 import { STATUSES, STATUS_LABEL, itemKey, progressOf, trackerItems } from '../../lib/materialTracker';
 import type { MatStatus, MatStatusRow } from '../../lib/materialTracker';
 import { INPUT } from './fields';
+import { ProcedureView } from '../rumus/nb/MaterialProcedures';
+import { proceduresForItem } from '../../lib/materialProcedures';
+import type { Procedure } from '../../lib/materialProcedures';
 
 const TD = 'px-1 py-1.5 align-top';
 
@@ -82,21 +85,33 @@ function Row({
   status,
   busy,
   onStatus,
+  procs,
+  open,
+  onToggle,
 }: {
   it: MatItem;
   tipe: MatTipe | null;
   status: MatStatus;
   busy: boolean;
   onStatus: (it: MatItem, s: MatStatus) => void;
+  procs: Procedure[];
+  open: boolean;
+  onToggle: () => void;
 }) {
   const na = status === 'tidak_ada';
   const ada = status === 'diterima';
   return (
+    <>
     <tr className={`border-b border-slate-100 ${ada ? 'bg-teal-50/50' : ''} ${na ? 'bg-slate-50 text-slate-400' : ''}`}>
       <td className={`${TD} pl-2 text-xs text-slate-500`}>{it.no}</td>
       <td className={`${TD} pr-2 text-xs ${na ? 'line-through' : 'text-slate-900'}`}>
         <span className="font-semibold">{it.product}</span>
         {it.kind ? <span className="block text-[11px] font-normal text-slate-500">{it.kind}</span> : null}
+        {procs.length > 0 && (
+          <button type="button" aria-expanded={open} onClick={onToggle} className="mt-0.5 block text-[11px] font-semibold text-teal-700 underline print:hidden">
+            {open ? 'Tutup prosedur ITS' : `Prosedur ITS ${procs.map((p) => p.id.replace('C-', '').replace('E', '')).join(', ')}`}
+          </button>
+        )}
       </td>
       <Requirement it={it} tipe={tipe} />
       <td className={`${TD} text-center`}>
@@ -121,6 +136,14 @@ function Row({
         </button>
       </td>
     </tr>
+    {open && (
+      <tr className="print:hidden">
+        <td colSpan={7} className="space-y-2 bg-slate-50 p-2">
+          {procs.map((p) => <ProcedureView key={p.id} p={p} />)}
+        </td>
+      </tr>
+    )}
+    </>
   );
 }
 
@@ -134,6 +157,7 @@ export default function MaterialTracker({ projectId, projectName, tipe, vesselTy
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('semua');
   const [showAll, setShowAll] = useState(false);
+  const [openProc, setOpenProc] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -278,7 +302,7 @@ export default function MaterialTracker({ projectId, projectName, tipe, vesselTy
             <tbody>
               {shown.map((it) => {
                 const key = itemKey(it);
-                return <Row key={key} it={it} tipe={tipe} status={rows.get(key)?.status ?? 'belum'} busy={busyKey === key} onStatus={save} />;
+                return <Row key={key} it={it} tipe={tipe} status={rows.get(key)?.status ?? 'belum'} busy={busyKey === key} onStatus={save} procs={proceduresForItem(it.no, it.kind)} open={openProc === key} onToggle={() => setOpenProc(openProc === key ? '' : key)} />;
               })}
             </tbody>
           </table>
