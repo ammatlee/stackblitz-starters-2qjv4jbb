@@ -27,6 +27,7 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 
 - `app/` — halaman: `/` menu, `/fleet` dashboard armada, `/class-validity`, `/bulletin`, `/audit`, `/admin`, `/login`.
 - `lib/classValidity/` — aturan dan perhitungan murni (tanpa React/Supabase): `surveyRules`, `statusCalc`, `propulsiCalc`.
+- `lib/classValidity/quickScope.ts`, `components/rumus/ScopeRumus.tsx` — tab **Rumus → Scope**: checklist scope survei untuk cek cepat di lapangan, tanpa agenda dan tanpa tanggal. Isi: jenis kapal, umur (atau nomor Renewal), survei (Annual, Intermediate, Renewal, Docking, Propeller Shaft), tanpa penggerak, notasi jangkar. Memakai `computeStatus` dan `ScopeModule` yang sama dengan Class Validity (prop `quick`), jadi aturan scope tidak ada dua versi. Tidak ada yang disimpan; dites di `tests/quickScope.test.ts`.
 - `lib/surveyStatus.ts`, `lib/fleet.ts` — status survei per kapal dan ringkasan armada (satu sumber angka untuk semua halaman).
 - `lib/offlineFetch.ts`, `public/sw.js` — cache bacaan data (IndexedDB) dan halaman (service worker). Perubahan data tetap butuh sinyal.
 - `lib/optimisticLock.ts` — mencegah dua orang saling menimpa (kolom `version`).

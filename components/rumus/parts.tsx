@@ -73,7 +73,7 @@ export function Note({ children }: { children: React.ReactNode }) {
 export function Tabs<T extends string>({ items, value, onChange, level }: { items: { key: T; label: string }[]; value: T; onChange: (k: T) => void; level: 1 | 2 }) {
   if (level === 1) {
     return (
-      <div role="tablist" className="grid grid-cols-2 gap-2">
+      <div role="tablist" className={cx('grid gap-2', items.length > 2 ? 'grid-cols-3' : 'grid-cols-2')}>
         {items.map((t) => (
           <button
             key={t.key}

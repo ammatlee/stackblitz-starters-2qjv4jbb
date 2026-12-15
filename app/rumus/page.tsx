@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import SurveyRumus from '../../components/rumus/SurveyRumus';
+import ScopeRumus from '../../components/rumus/ScopeRumus';
 import NewbuildingRumus from '../../components/rumus/NewbuildingRumus';
 import { Tabs } from '../../components/rumus/parts';
 import { Button } from '../../components/Controls';
 
-type Top = 'survey' | 'nb';
+type Top = 'survey' | 'scope' | 'nb';
 
 /** Kalkulator rumus mandiri: tanpa data kapal, tanpa agenda, tidak ada yang disimpan. */
 export default function RumusPage() {
@@ -27,6 +28,7 @@ export default function RumusPage() {
           level={1}
           items={[
             { key: 'survey' as Top, label: 'Survey' },
+            { key: 'scope' as Top, label: 'Scope' },
             { key: 'nb' as Top, label: 'Bangunan Baru' },
           ]}
           value={top}
@@ -35,6 +37,7 @@ export default function RumusPage() {
       </div>
       <div key={reset} className="mt-3">
         <div hidden={top !== 'survey'}><SurveyRumus /></div>
+        <div hidden={top !== 'scope'}><ScopeRumus /></div>
         <div hidden={top !== 'nb'}><NewbuildingRumus /></div>
       </div>
     </main>

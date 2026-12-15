@@ -36,6 +36,7 @@ export type ScopeProps = {
   setPropConn: Dispatch<SetStateAction<Conn | ''>>;
   openCfg: OpenCfg | '';
   setOpenCfg: Dispatch<SetStateAction<OpenCfg | ''>>;
+  quick?: boolean; // mode cepat (tab Rumus): tanpa agenda/tanggal, jadi teks yang merujuk Year Built, expiry, dan tab Status disesuaikan
 };
 
 /** MODUL 2 — checklist scope: hanya scope yang aktif; item N/A / NONE disembunyikan. */
@@ -107,7 +108,7 @@ export default function ScopeModule(p: ScopeProps) {
       <Card title="Scope Aktif" sub={`${name || 'Kapal'} · ${vType} · ${age ?? '—'} th · ${A.rnLabel}`}
         right={<Button onClick={() => setChecks({})} size="sm">Reset checklist</Button>}>
         <div className="flex flex-wrap gap-2 text-xs">
-          {nothing && <span className="text-slate-500">Pilih survei di tab Status.</span>}
+          {nothing && <span className="text-slate-500">{p.quick ? 'Pilih survei di atas.' : 'Pilih survei di tab Status.'}</span>}
           {([['annual', 'Annual'], ['inter', 'Intermediate'], ['renewal', 'Renewal'], ['docking', 'Docking'], ['shaft', 'Propeller Shaft'], ['machinery', 'Mesin & Utilitas']] as const)
             .filter(([k]) => A.active[k] && (k !== 'annual' || annualNamed))
             .map(([k, l]) => <span key={k} className="rounded-full bg-teal-100 px-3 py-1 font-semibold text-teal-800">{l}{groupProg(k) && <span className="ml-1.5 font-normal text-teal-700">{groupProg(k)}</span>}</span>)}
@@ -119,7 +120,8 @@ export default function ScopeModule(p: ScopeProps) {
             <p className="mt-1 font-semibold">{A.reinst[A.c][1]}</p>
           </Notice>
         )}
-        {A.active.renewal && <p className="mt-3 text-xs text-slate-600">Tangki, UT, dan air pipe head dihitung otomatis dari Year Built {yearBuilt} dan expiry {fmt(A.exp)} → umur {age ?? '—'} tahun, <b>{A.rnLabel}</b>{A.rnBumped ? ` (naik karena Renewal sebelumnya ke-${roman(lastNo ?? 0)})` : ''}. Aturan scope tangki/UT mengikuti tabel &quot;IV dan seterusnya&quot; untuk Renewal IV ke atas.</p>}
+        {A.active.renewal && p.quick && <p className="mt-3 text-xs text-slate-600">Tangki, UT, dan air pipe head mengikuti umur {age ?? '—'} tahun, <b>{A.rnLabel}</b>. Aturan scope tangki/UT mengikuti tabel &quot;IV dan seterusnya&quot; untuk Renewal IV ke atas.</p>}
+        {A.active.renewal && !p.quick && <p className="mt-3 text-xs text-slate-600">Tangki, UT, dan air pipe head dihitung otomatis dari Year Built {yearBuilt} dan expiry {fmt(A.exp)} → umur {age ?? '—'} tahun, <b>{A.rnLabel}</b>{A.rnBumped ? ` (naik karena Renewal sebelumnya ke-${roman(lastNo ?? 0)})` : ''}. Aturan scope tangki/UT mengikuti tabel &quot;IV dan seterusnya&quot; untuk Renewal IV ke atas.</p>}
         {sel.INT && sel.REN && <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Intermediate & Renewal tidak boleh dikreditkan bersamaan.</p>}
       </Card>
   
