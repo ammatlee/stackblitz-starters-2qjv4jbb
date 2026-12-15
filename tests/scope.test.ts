@@ -20,7 +20,12 @@ describe('renewalTables — scope tangki per nomor Renewal (I → IV)', () => {
 describe('renewalTables — pengukuran ketebalan (UT)', () => {
   it('U2 bertambah: tidak ada → 1 → 2 → 3 section', () => expect([1, 2, 3, 4].map((rn) => scope('U2', rn))).toEqual(['NONE', 'ONE SECTION', 'TWO SECTIONS', 'THREE SECTIONS']));
   it('U4 mulai Renewal III', () => expect([1, 2, 3, 4].map((rn) => scope('U4', rn))).toEqual(['NONE', 'NONE', 'REQUIRED', 'REQUIRED']));
-  it.each(['U5', 'U6', 'U7', 'U8', 'U9', 'U10'])('%s hanya mulai Renewal IV', (id) => expect([1, 2, 3, 4].map((rn) => scope(id, rn))).toEqual(['NONE', 'NONE', 'NONE', 'REQUIRED']));
+  it.each(['U6', 'U7', 'U9', 'U10'])('%s hanya mulai Renewal IV', (id) => expect([1, 2, 3, 4].map((rn) => scope(id, rn))).toEqual(['NONE', 'NONE', 'NONE', 'REQUIRED']));
+  // U5 dan U8: aturan umum mulai Renewal IV (dicek dengan Barge); General Cargo lebih awal, sejak Renewal III (Tabel 4-II.5).
+  it.each(['U5', 'U8'])('%s: umum mulai Renewal IV, General Cargo mulai Renewal III', (id) => {
+    expect([1, 2, 3, 4].map((rn) => scope(id, rn, 12, 'Barge'))).toEqual(['NONE', 'NONE', 'NONE', 'REQUIRED']);
+    expect([1, 2, 3, 4].map((rn) => scope(id, rn, 12, 'General Cargo'))).toEqual(['NONE', 'NONE', 'REQUIRED', 'REQUIRED']);
+  });
   it('U1 selalu REQUIRED', () => expect([1, 2, 3, 4].map((rn) => scope('U1', rn))).toEqual(['REQUIRED', 'REQUIRED', 'REQUIRED', 'REQUIRED']));
 });
 
