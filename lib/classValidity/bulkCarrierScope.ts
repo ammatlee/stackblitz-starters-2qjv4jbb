@@ -2,7 +2,16 @@
  *  Double skin (4-I.F) belum dicocokkan. */
 import type { Item } from './surveyRules';
 
-export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null): Item[] {
+// Tabel 4-I.11 (close-up single skin); urutan = Renewal I, II, III, IV+.
+const HOLD_BHD = 'semua transverse bulkhead palka termasuk upper/lower stool; semua hatch cover dan coaming; semua deck dan under-deck di dalam garis hatch';
+const CLOSE_UP = [
+  '25% shell frame palka depan dan selected frame palka lain; 1 transverse web di 2 tangki ballast representatif tiap tipe; 2 transverse bulkhead palka; semua hatch cover dan coaming',
+  `Semua shell frame palka depan dan 25% tiap palka lain (≥ 100.000 DWT: 50%); 1 transverse web di tiap tangki ballast; bulkhead depan dan belakang di 1 ballast tank; ${HOLD_BHD}`,
+  `Semua shell frame palka depan dan 1 palka lain, 50% tiap palka sisanya; semua transverse web dan transverse bulkhead di tangki ballast; ${HOLD_BHD}`,
+  `Semua shell frame di semua palka; semua transverse web dan transverse bulkhead di tangki ballast; ${HOLD_BHD}`,
+];
+
+export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null): Item[] {
   const out: Item[] = [];
   const a = age ?? 0;
   const add = (s: string, t: string) => out.push({ s, t, a: 'BULK CARRIER (SINGLE SKIN)', n: 'BKI & ITS Sec. 4-I.E' });
@@ -29,7 +38,12 @@ export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | 
   }
   if (list === 'RN') {
     add('Ruang di Area Cargo & Piping', 'Semua palka, tangki, pipe tunnel dan ruang di area cargo; piping diuji pada working pressure.');
-    add('Tabel Close-up, UT & Tank Test', 'Gunakan tabel Sec. 4-I.E sesuai nomor Renewal (isinya belum disalin ke web).');
+    if (rn !== null && rn >= 1) {
+      add('Close-up (Tabel 4-I.11)', `${CLOSE_UP[Math.min(rn, 4) - 1]}.`);
+      if (rn >= 2) add('UT Struktur Close-up', 'Pengukuran umum dan pola korosi pada struktur yang di-close-up; side frame Annex B.7 bila berlaku (UR S31).' + (rn >= 3 ? ' Corrugated bulkhead palka No.1/2: Annex B.6 bila berlaku.' : ''));
+    }
+    add('Tank Test (4.7)', 'Semua batas tangki ballast, deep tank dan palka ballast (tangki: head sampai puncak air pipe; palka: dekat puncak hatch); FO tank representatif.');
+    add('Provisional Certificate (ITS)', 'Terbitkan Provisional Class Certificate setelah survey selesai, berlaku maksimum 6 bulan.');
   }
   return out;
 }

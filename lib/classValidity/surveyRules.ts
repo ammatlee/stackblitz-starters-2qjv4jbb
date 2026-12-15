@@ -245,6 +245,13 @@ export function renewalTables(rnIn: number, age: number | null, vt?: string, pro
       if (r.id === 'U5') { r.scope = 'REQUIRED'; r.note = 'Chemical Tanker: setiap pelat deck di cargo area, mulai Renewal II.'; }
       if (r.id === 'U8') { r.scope = 'REQUIRED'; r.note = rn >= 4 ? 'Semua wind & water strake full length.' : 'Selected wind & water strake di luar cargo area.'; }
     }
+  // Bulk Carrier single skin (Tabel 4-I.12).
+  if (vt === 'Bulk Carrier' && rn >= 2)
+    for (const r of ut) {
+      if (r.id === 'U2') { if (rn === 2) r.scope = 'TWO SECTIONS'; r.note = 'Bulk Carrier: penampang pelat deck di luar garis hatch, di cargo length.'; }
+      if (r.id === 'U5' && rn >= 3) { r.scope = 'REQUIRED'; r.note = 'Bulk Carrier: setiap pelat deck di luar garis hatch, mulai Renewal III.'; }
+      if (r.id === 'U8') { r.scope = 'REQUIRED'; r.note = rn >= 4 ? 'Semua wind & water strake full length.' : rn === 3 ? 'Semua strake di cargo length dan selected di luarnya.' : 'Di area 2 penampang dan selected di luar cargo length.'; }
+    }
   return { tanks, ut, air };
 }
 
