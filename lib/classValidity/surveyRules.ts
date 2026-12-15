@@ -232,6 +232,13 @@ export function renewalTables(rnIn: number, age: number | null, vt?: string, pro
         r.scope = 'REQUIRED';
         r.note = 'General Cargo (Tabel 4-II.5): mulai Renewal III, di area cargo length' + (r.id === 'U8' ? '; ditambah selected strake di luarnya.' : ', deck di luar garis hatch.');
       }
+  // Oil Tanker (Tabel 4-I.2 & 4-I.5): pelat deck di cargo area wajib sejak Renewal II.
+  if (vt === 'Oil Tanker')
+    for (const r of ut) {
+      if (r.id === 'U5' && rn >= 2) { r.scope = 'REQUIRED'; r.note = 'Oil Tanker: setiap pelat deck di cargo area, mulai Renewal II.'; }
+      if (r.id === 'U8' && rn >= 2) { r.scope = 'REQUIRED'; r.note = rn >= 4 ? 'Semua wind & water strake full length.' : 'Double hull: selected strake di luar cargo area' + (rn === 3 ? ' dan semua strake di cargo area.' : '.') + ' Single hull: lihat Tabel 4-I.2.'; }
+      if (r.id === 'U2' && rn === 1) r.note = 'Oil Tanker single hull: 1 section pelat deck di cargo area (Tabel 4-I.2).';
+    }
   return { tanks, ut, air };
 }
 
