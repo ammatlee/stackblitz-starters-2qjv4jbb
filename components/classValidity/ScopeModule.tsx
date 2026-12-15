@@ -39,9 +39,27 @@ export type ScopeProps = {
   quick?: boolean; // mode cepat (tab Rumus): tanpa agenda/tanggal, jadi teks yang merujuk Year Built, expiry, dan tab Status disesuaikan
 };
 
+/** Mode cepat (tab Rumus → Scope): daftar acuan saja, tanpa status centang. */
+const QuickCtx = React.createContext(false);
+type RowProps = { title: string; desc?: string; meta?: string; chip?: string; value: string; onChange: (v: string) => void };
+function Row(r: RowProps) {
+  const quick = React.useContext(QuickCtx);
+  if (!quick) return <CheckRow {...r} />;
+  return (
+    <li className="py-1.5">
+      <p className="text-sm font-semibold leading-snug">
+        {r.title}
+        {r.chip && <span className="ml-2 rounded-md bg-teal-100 px-1.5 py-0.5 text-[11px] font-bold text-teal-800">{r.chip}</span>}
+      </p>
+      {(r.desc || r.meta) && <p className="text-xs leading-snug text-slate-500">{[r.desc, r.meta].filter(Boolean).join(' · ')}</p>}
+    </li>
+  );
+}
+
 /** MODUL 2 — checklist scope: hanya scope yang aktif; item N/A / NONE disembunyikan. */
 export default function ScopeModule(p: ScopeProps) {
   const { A, checks, setCheck, setChecks, name, vType, sel, expiry, extension, yearBuilt, lastNo, shaftSys, setShaftSys, shaftPlan, setShaftPlan, propConn, setPropConn, openCfg, setOpenCfg } = p;
+  const quick = !!p.quick;
   const age = A.age;
   const propelled = p.propelled !== false; // kapal tanpa penggerak: item kemudi, propeller, dan mesin penggerak disembunyikan
   const hasAnchor = !!p.notation; // tanpa notasi jangkar: item Anchors & Chain Cables (termasuk uji pemompaan chain locker) disembunyikan
@@ -50,6 +68,7 @@ export default function ScopeModule(p: ScopeProps) {
   const val = (id: string) => checks[id] ?? 'NOT CHECKED';
   const prog = (ids: string[]) => ({ total: ids.length, done: ids.filter((i) => val(i) !== 'NOT CHECKED').length, def: ids.filter((i) => val(i) === 'DEFICIENCY').length });
   const P = ({ ids }: { ids: string[] }) => {
+    if (quick) return <span className="text-xs tabular-nums text-slate-500">{ids.length} item</span>;
     const p = prog(ids);
     return <Progress done={p.done} total={p.total} def={p.def} />;
   };
@@ -69,7 +88,7 @@ export default function ScopeModule(p: ScopeProps) {
   const listOf = (rows: { it: Item; id: string; ap: string }[]) => (
     <ul className="divide-y divide-slate-100">
       {rows.map((r) => (
-        <CheckRow key={r.id} title={r.it.s} desc={r.it.t} meta={[r.ap, r.it.n].filter(Boolean).join(' · ')} value={val(r.id)} onChange={(v) => setCheck(r.id, v)} />
+        <Row key={r.id} title={r.it.s} desc={r.it.t} meta={[r.ap, r.it.n].filter(Boolean).join(' · ')} value={val(r.id)} onChange={(v) => setCheck(r.id, v)} />
       ))}
     </ul>
   );
@@ -79,7 +98,7 @@ export default function ScopeModule(p: ScopeProps) {
   };
   const tblUi = (live: TRow[]) => (
     <ul className="divide-y divide-slate-100">
-      {live.map((r) => <CheckRow key={r.id} title={r.item} chip={r.scope} meta={r.note} value={val(r.id)} onChange={(v) => setCheck(r.id, v)} />)}
+      {live.map((r) => <Row key={r.id} title={r.item} chip={r.scope} meta={r.note} value={val(r.id)} onChange={(v) => setCheck(r.id, v)} />)}
     </ul>
   );
   
@@ -99,14 +118,14 @@ export default function ScopeModule(p: ScopeProps) {
   const groupIds: Partial<Record<(typeof GROUP_ORDER)[number], string[]>> = {
     annual: an.ids, inter: inn.ids, renewal: [...tank.ids, ...ut.ids, ...air.ids, ...rnw.ids], docking: dk.ids, machinery: mach.map((r) => r.id),
   };
-  const groupProg = (k: (typeof GROUP_ORDER)[number]) => { const ids = groupIds[k]; return ids && ids.length ? `${ids.filter((i) => val(i) !== 'NOT CHECKED').length}/${ids.length}` : ''; };
+  const groupProg = (k: (typeof GROUP_ORDER)[number]) => { const ids = groupIds[k]; return ids && ids.length ? (quick ? `${ids.length}` : `${ids.filter((i) => val(i) !== 'NOT CHECKED').length}/${ids.length}`) : ''; };
   // judul "Annual" hanya dipakai bila Annual memang dipilih atau pada kasus khusus (reinstatement A/C/D)
   const annualNamed = (['A1', 'A2', 'A3', 'A4', 'A5'] as SurveyKey[]).some((k) => sel[k]) || A.c === 'A' || A.c === 'C' || A.c === 'D';
   
   return (
-    <>
+    <QuickCtx.Provider value={quick}>
       <Card title="Scope Aktif" sub={`${name || 'Kapal'} · ${vType} · ${age ?? '—'} th · ${A.rnLabel}`}
-        right={<Button onClick={() => setChecks({})} size="sm">Reset checklist</Button>}>
+        right={quick ? undefined : <Button onClick={() => setChecks({})} size="sm">Reset checklist</Button>}>
         <div className="flex flex-wrap gap-2 text-xs">
           {nothing && <span className="text-slate-500">{p.quick ? 'Pilih survei di atas.' : 'Pilih survei di tab Status.'}</span>}
           {([['annual', 'Annual'], ['inter', 'Intermediate'], ['renewal', 'Renewal'], ['docking', 'Docking'], ['shaft', 'Propeller Shaft'], ['machinery', 'Mesin & Utilitas']] as const)
@@ -145,7 +164,7 @@ export default function ScopeModule(p: ScopeProps) {
         <>
           <Fold title={`Renewal — Tangki (${A.rnLabel})`} sub="Pemeriksaan internal & pressure test" right={<P ids={tank.ids} />} open={firstOpen === 'renewal'}>
             {tblUi(tank.live)}{hiddenNote(tank.hidden)}
-            <p className="mt-2 text-xs text-slate-600">Peak tank (semua jenis) diperiksa internal di setiap Renewal. Bila hanya sebagian tangki FO/LO/FW yang dipilih, tangki yang diperiksa harus bergantian dari Renewal ke Renewal (Tabel 3.3, catatan 2). Tabel berlaku untuk tangki tipe integral/struktural.</p>
+            {!quick && <p className="mt-2 text-xs text-slate-600">Peak tank (semua jenis) diperiksa internal di setiap Renewal. Bila hanya sebagian tangki FO/LO/FW yang dipilih, tangki yang diperiksa harus bergantian dari Renewal ke Renewal (Tabel 3.3, catatan 2). Tabel berlaku untuk tangki tipe integral/struktural.</p>}
           </Fold>
           <Fold title={`Renewal — UT Thickness (${A.rnLabel})`} sub="Lokasi pengukuran minimum" right={<P ids={ut.ids} />}>
             {tblUi(ut.live)}{hiddenNote(ut.hidden)}
@@ -153,7 +172,7 @@ export default function ScopeModule(p: ScopeProps) {
           {(air.live.length > 0 || age === null) && (
             <Fold title="Renewal — Air Pipe Heads" sub={`Umur ${age ?? '—'} tahun`} right={<P ids={air.ids} />}>
               {tblUi(air.live)}
-              <p className="mt-2 text-xs text-slate-500">Tabel 3.4 BKI mengacu nomor Renewal (I: umur ≤ 5, II: 5–10, III+: &gt; 10); di sini ditentukan dari umur kapal. Hasilnya sama kecuali nomor Renewal &ldquo;naik&rdquo; (jarang). Pemilihan head diserahkan kepada Surveyor, yang dapat meminta head lain diperiksa. Pengecualian dapat dipertimbangkan bila ada bukti kuat head sudah diganti sejak Renewal terakhir.</p>
+              {!quick && <p className="mt-2 text-xs text-slate-500">Tabel 3.4 BKI mengacu nomor Renewal (I: umur ≤ 5, II: 5–10, III+: &gt; 10); di sini ditentukan dari umur kapal. Hasilnya sama kecuali nomor Renewal &ldquo;naik&rdquo; (jarang). Pemilihan head diserahkan kepada Surveyor, yang dapat meminta head lain diperiksa. Pengecualian dapat dipertimbangkan bila ada bukti kuat head sudah diganti sejak Renewal terakhir.</p>}
             </Fold>
           )}
           <Fold title="Renewal — Item Umum" sub="Hull, jangkar, struktur, sertifikat" right={<P ids={rnw.ids} />}>
@@ -239,13 +258,13 @@ export default function ScopeModule(p: ScopeProps) {
                   <>
                     <p className="mb-1 mt-4 text-xs font-bold text-slate-700">Prasyarat (harus terpenuhi dulu)</p>
                     <ul className="divide-y divide-slate-100">
-                      {sv.prereq.map((x) => <CheckRow key={x.k} title={x.t} value={val(qid(x.k))} onChange={(v) => setCheck(qid(x.k), v)} />)}
+                      {sv.prereq.map((x) => <Row key={x.k} title={x.t} value={val(qid(x.k))} onChange={(v) => setCheck(qid(x.k), v)} />)}
                     </ul>
                   </>
                 )}
                 <p className="mb-1 mt-4 text-xs font-bold text-slate-700">Lingkup survei</p>
                 <ul className="divide-y divide-slate-100">
-                  {sv.scope.map((x) => <CheckRow key={x.k} title={x.t} value={val(sid(x.k))} onChange={(v) => setCheck(sid(x.k), v)} />)}
+                  {sv.scope.map((x) => <Row key={x.k} title={x.t} value={val(sid(x.k))} onChange={(v) => setCheck(sid(x.k), v)} />)}
                 </ul>
               </div>
             )}
@@ -267,22 +286,22 @@ export default function ScopeModule(p: ScopeProps) {
                 <h3 className="text-xs font-bold text-slate-700">{sys}</h3>
                 <ul className="divide-y divide-slate-100">
                   {mach.filter((r) => r.m[0] === sys).map((r) => (
-                    <CheckRow key={r.id} title={r.m[1]} meta={`${METHOD[r.m[2]]} · ${r.m[3] === 'N/A' ? 'IF FITTED' : r.m[3]}`} value={val(r.id)} onChange={(v) => setCheck(r.id, v)} />
+                    <Row key={r.id} title={r.m[1]} meta={`${METHOD[r.m[2]]} · ${r.m[3] === 'N/A' ? 'IF FITTED' : r.m[3]}`} value={val(r.id)} onChange={(v) => setCheck(r.id, v)} />
                   ))}
                 </ul>
               </div>
             ))}
           </div>
           {hiddenNote(MACHINERY.length - mach.length)}
-          <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+          {!quick && <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
             <p className="font-bold text-slate-700">Method / Source Notes</p>
             <p><b>Method 1:</b> Pemeriksaan visual dengan membuka sebagian/seluruhnya sesuai penilaian Surveyor; uji fungsi atau tekanan bila relevan.</p>
             <p><b>Method 2:</b> Pemeriksaan visual tanpa bongkar; performance test wajib; open-up bila dinilai perlu; verifikasi overhaul terakhir.</p>
             <p>(1) Fuel mencakup fuel oil, fuel gas, dan cairan low-flashpoint. (2) Lepas insulasi bila perlu untuk memudahkan inspeksi. (3) Sisi non-return valve dan pompa yang terpapar fluida korosif diperiksa dengan Method 1. (4) Exhaust gas hanya uji fungsi fan. (5) Inert gas berlaku apapun jenis gas/tujuan kecuali fire-fighting. (6) Gas turbine: verifikasi catatan overhaul onboard dan laporan general-overhaul; overhaul oleh OEM/OEM-authorized.</p>
             <p className="mt-1"><b>Catatan:</b> Tabel 3.5 hanya berlaku untuk kapal yang tidak menerapkan PMS / CMS / Continuous Machinery Survey (BKI Pt.1 Vol.I Sec.3, 1.3.6). Kapal yang memakai CMS mengikuti skema CMS-nya.</p>
-          </div>
+          </div>}
         </Fold>
       )}
-    </>
+    </QuickCtx.Provider>
   );
 }
