@@ -6,8 +6,8 @@ import { num } from '../../../lib/classValidity/dateUtils';
 import { MATERIAL_ITEMS } from '../../../lib/materialRules';
 import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, refTiming, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
 import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../lib/materialProcedures';
-import { acceptanceFor, checkValue, formatReq, summarize } from '../../../lib/materialAcceptance';
-import type { AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
+import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
+import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
 import { NumField, Out } from '../parts';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
@@ -44,26 +44,29 @@ function refCounts(p: Procedure): Record<RefStatus, number> {
 
 /* ------------------------------------------------------------------ Kriteria penerimaan */
 
-const VERDICT_CLS = { lulus: 'text-teal-700', tidak: 'font-bold text-red-700', kosong: 'text-slate-400' } as const;
+const VERDICT_CLS = { lulus: 'text-teal-700', tidak: 'font-bold text-red-700', kosong: 'text-slate-400', info: 'text-slate-500' } as const;
+const fmtVal = (n: number | null) => (n === null ? '—' : String(Math.round(n * 1000) / 1000).replace('.', ','));
 
 function AccTable({ title, params, gradeId, section, vals, setVal }: { title: string; params: AccParam[]; gradeId: string; section: 'c' | 'm'; vals: Record<string, string>; setVal: (k: string, v: string) => void }) {
   const k = (p: AccParam) => `${gradeId}|${section}|${p.key}`;
-  const values = Object.fromEntries(params.map((p) => [p.key, nOrNull(vals[k(p)] ?? '')]));
-  const s = summarize(params, values);
+  const raw = Object.fromEntries(params.filter((p) => !p.derive).map((p) => [p.key, nOrNull(vals[k(p)] ?? '')]));
+  const { rows, summary } = evaluate(params, raw);
+  if (params.length === 0) return null;
   return (
     <div className="mt-3">
       <p className="text-xs font-bold text-slate-800">{title}</p>
       <div className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
-        {params.map((p) => {
-          const v = checkValue(p.req, values[p.key]);
-          return (
-            <div key={p.key} className="px-2 py-1.5">
-              <div className="grid grid-cols-[1fr_5.5rem_4.5rem_3.5rem] items-center gap-2">
-                <span className="text-xs text-slate-800">
-                  {p.label}
-                  {p.unit && <span className="text-slate-400"> ({p.unit})</span>}
-                </span>
-                <span className="text-xs font-semibold text-slate-900">{formatReq(p.req)}</span>
+        {rows.map(({ param: p, value, verdict }) => (
+          <div key={p.key} className="px-2 py-1.5">
+            <div className="grid grid-cols-[1fr_5.5rem_4.5rem_3.5rem] items-center gap-2">
+              <span className="text-xs text-slate-800">
+                {p.label}
+                {p.unit && <span className="text-slate-400"> ({p.unit})</span>}
+              </span>
+              <span className="text-xs font-semibold text-slate-900">{p.info ? '—' : formatReq(p.req)}</span>
+              {p.derive ? (
+                <span className="rounded bg-slate-100 px-1.5 py-1 text-xs text-slate-700" title="Dihitung otomatis dari isian lain">{fmtVal(value)}</span>
+              ) : (
                 <input
                   inputMode="decimal"
                   aria-label={`${p.label} hasil uji`}
@@ -72,16 +75,46 @@ function AccTable({ title, params, gradeId, section, vals, setVal }: { title: st
                   value={vals[k(p)] ?? ''}
                   onChange={(e) => setVal(k(p), e.target.value)}
                 />
-                <span className={`text-right text-[11px] ${VERDICT_CLS[v]}`}>{v === 'lulus' ? '✓ lulus' : v === 'tidak' ? '✗ tidak' : p.optional ? 'opsional' : '—'}</span>
-              </div>
-              {p.note && <p className="mt-0.5 text-[11px] text-slate-500">{p.note}</p>}
+              )}
+              <span className={`text-right text-[11px] ${VERDICT_CLS[verdict]}`}>
+                {verdict === 'lulus' ? '✓ lulus' : verdict === 'tidak' ? '✗ tidak' : verdict === 'info' ? (value === null ? '—' : 'info') : p.optional ? 'opsional' : '—'}
+              </span>
             </div>
-          );
-        })}
+            {p.note && <p className="mt-0.5 text-[11px] text-slate-500">{p.note}</p>}
+          </div>
+        ))}
       </div>
       <p className="mt-1 text-[11px] text-slate-600">
-        {s.lulus} lulus · {s.tidak} tidak · {s.kurang} belum diisi
+        {summary.lulus} lulus · {summary.tidak} tidak · {summary.kurang} belum diisi
       </p>
+    </div>
+  );
+}
+
+function CtxInputs({ set, ctx, setCtx, gradeId }: { set: AcceptanceSet; ctx: AccCtx; setCtx: (k: string, v: string) => void; gradeId: string | null }) {
+  if (!set.inputs || set.inputs.length === 0) return null;
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {set.inputs.map((i) => {
+        if (i.kind === 'number')
+          return <NumField key={i.key} label={i.label} unit={i.unit} value={ctx[i.key] ?? ''} onChange={(v) => setCtx(i.key, v)} hint={i.hint} />;
+        if (i.kind === 'select')
+          return (
+            <label key={i.key} className="block">
+              <span className="mb-1 block text-xs font-semibold text-slate-600">{i.label}</span>
+              <select className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" value={ctx[i.key] ?? i.defaultValue} onChange={(e) => setCtx(i.key, e.target.value)}>
+                {i.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
+          );
+        if (i.onlyGrade && i.onlyGrade !== gradeId) return null;
+        return (
+          <label key={i.key} className="col-span-2 flex items-center gap-2 text-xs text-slate-700">
+            <input type="checkbox" checked={ctx[i.key] === 'true'} onChange={(e) => setCtx(i.key, e.target.checked ? 'true' : '')} />
+            {i.label}
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -89,21 +122,20 @@ function AccTable({ title, params, gradeId, section, vals, setVal }: { title: st
 function AcceptancePanel({ set }: { set: AcceptanceSet }) {
   const [gid, setGid] = useState<string | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [ctx, setCtxState] = useState<AccCtx>(() => Object.fromEntries((set.inputs ?? []).flatMap((i) => (i.kind === 'select' ? [[i.key, i.defaultValue]] : []))));
   const grade: AccGrade | undefined = set.grades.find((g) => g.id === gid);
   const families = Array.from(new Set(set.grades.map((g) => g.family)));
   const setVal = (k: string, v: string) => setVals((o) => ({ ...o, [k]: v }));
+  const setCtx = (k: string, v: string) => setCtxState((o) => ({ ...o, [k]: v }));
+  const res = grade ? resolveGrade(grade, ctx) : null;
 
   let overall: { tone: 'success' | 'error' | 'info'; text: string } | null = null;
-  if (grade) {
-    const all = [
-      { params: grade.chemistry, section: 'c' as const },
-      { params: grade.mechanical, section: 'm' as const },
-    ];
+  if (grade && res) {
     let tidak = 0;
     let kurang = 0;
-    for (const a of all) {
-      const values = Object.fromEntries(a.params.map((p) => [p.key, nOrNull(vals[`${grade.id}|${a.section}|${p.key}`] ?? '')]));
-      const s = summarize(a.params, values);
+    for (const a of [{ params: res.chemistry, section: 'c' as const }, { params: res.mechanical, section: 'm' as const }]) {
+      const raw = Object.fromEntries(a.params.filter((p) => !p.derive).map((p) => [p.key, nOrNull(vals[`${grade.id}|${a.section}|${p.key}`] ?? '')]));
+      const s = evaluate(a.params, raw).summary;
       tidak += s.tidak;
       kurang += s.kurang;
     }
@@ -124,12 +156,14 @@ function AcceptancePanel({ set }: { set: AcceptanceSet }) {
         </div>
       ))}
       {!grade && <p className="mt-2 text-xs text-slate-500">Pilih jenis material untuk melihat batas komposisi kimia dan sifat mekaniknya.</p>}
-      {grade && (
+      {grade && res && (
         <div>
-          <AccTable title="Komposisi kimia" params={grade.chemistry} gradeId={grade.id} section="c" vals={vals} setVal={setVal} />
-          <AccTable title="Sifat mekanik" params={grade.mechanical} gradeId={grade.id} section="m" vals={vals} setVal={setVal} />
+          <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={grade.id} />
+          {res.warnings?.map((w, i) => <Notice key={i} tone="info" size="xs" className="mt-2">{w}</Notice>)}
+          <AccTable title="Komposisi kimia" params={res.chemistry} gradeId={grade.id} section="c" vals={vals} setVal={setVal} />
+          <AccTable title="Sifat mekanik" params={res.mechanical} gradeId={grade.id} section="m" vals={vals} setVal={setVal} />
           {overall && <Notice tone={overall.tone} size="xs" className="mt-3">{overall.text} Alat bantu cek cepat; keputusan penerimaan tetap pada surveyor.</Notice>}
-          {grade.notes?.map((n, i) => <p key={i} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
+          {res.notes?.map((n, i) => <p key={i} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
           <button type="button" className="mt-2 text-[11px] font-semibold text-slate-500 underline" onClick={() => setVals((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith(`${grade.id}|`))))}>
             Kosongkan isian {grade.id}
           </button>
@@ -374,7 +408,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk propeller; produk lain menyusul.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja dan propeller; produk lain menyusul.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"

@@ -1,3 +1,5 @@
+import { PLATE_SET } from './steelPlateAcceptance';
+
 /**
  * Kriteria penerimaan (acceptance criteria) material komponen: angka batas dari Rules, bukan hanya acuannya.
  * Dikaitkan ke prosedur ITS Part C lewat procedureId. Percontohan: C-M03E Propeller.
@@ -15,7 +17,21 @@ export type AccParam = {
   /** Boleh kosong tanpa dianggap kurang (mis. uji impak yang hanya untuk kelas es tertentu). */
   optional?: boolean;
   note?: string;
+  /** Hanya ditampilkan, tanpa batas dan tidak ikut hitungan lulus/tidak (mis. Ceq). */
+  info?: boolean;
+  /** Dihitung dari parameter lain di daftar yang sama; nilainya tidak diisi manual. */
+  derive?: { from: string[]; fn: (v: number[]) => number };
 };
+
+/** Isian konteks yang menentukan batas (mis. tebal pelat). Nilai disimpan sebagai teks: angka, pilihan, atau 'true' untuk centang. */
+export type AccCtxInput =
+  | { key: string; kind: 'number'; label: string; unit?: string; hint?: string }
+  | { key: string; kind: 'select'; label: string; options: { value: string; label: string }[]; defaultValue: string }
+  | { key: string; kind: 'check'; label: string; /** Hanya tampil untuk grade ini. */ onlyGrade?: string };
+
+export type AccCtx = Record<string, string>;
+
+export type Resolved = { chemistry: AccParam[]; mechanical: AccParam[]; notes?: string[]; warnings?: string[] };
 
 export type AccGrade = {
   id: string;
@@ -24,6 +40,8 @@ export type AccGrade = {
   chemistry: AccParam[];
   mechanical: AccParam[];
   notes?: string[];
+  /** Bila ada, batas dihitung dari konteks (tebal, jenis specimen); chemistry dan mechanical di atas diabaikan. */
+  build?: (ctx: AccCtx) => Resolved;
 };
 
 export type AcceptanceSet = {
@@ -31,8 +49,11 @@ export type AcceptanceSet = {
   /** Contoh: "Vol.V Sec. 16 Tabel 16.1 dan 16.2; Sec. 17 Tabel 17.1 dan 17.2 (Juli 2026)". */
   source: string;
   grades: AccGrade[];
+  inputs?: AccCtxInput[];
   notes?: string[];
 };
+
+export const resolveGrade = (g: AccGrade, ctx: AccCtx): Resolved => (g.build ? g.build(ctx) : { chemistry: g.chemistry, mechanical: g.mechanical, notes: g.notes });
 
 export type Verdict = 'lulus' | 'tidak' | 'kosong';
 
@@ -56,16 +77,35 @@ export function checkValue(req: Req, value: number | null | undefined): Verdict 
 
 export type Summary = { total: number; lulus: number; tidak: number; kosong: number; /** Parameter wajib yang belum diisi. */ kurang: number };
 
-/** values: key parameter → nilai (angka atau null). */
-export function summarize(params: AccParam[], values: Record<string, number | null | undefined>): Summary {
-  const s: Summary = { total: params.length, lulus: 0, tidak: 0, kosong: 0, kurang: 0 };
+export type Row = { param: AccParam; value: number | null; verdict: Verdict | 'info' };
+
+/** values: key parameter → nilai (angka atau null). Parameter turunan dihitung dari nilai lain bila semuanya sudah terisi. */
+export function evaluate(params: AccParam[], values: Record<string, number | null | undefined>): { rows: Row[]; summary: Summary } {
+  const summary: Summary = { total: 0, lulus: 0, tidak: 0, kosong: 0, kurang: 0 };
+  const rows: Row[] = [];
   for (const p of params) {
-    const v = checkValue(p.req, values[p.key]);
-    s[v] += 1;
-    if (v === 'kosong' && !p.optional) s.kurang += 1;
+    let value: number | null = null;
+    if (p.derive) {
+      const parts = p.derive.from.map((k) => values[k]);
+      if (parts.every((x) => x !== null && x !== undefined && Number.isFinite(x))) value = Math.round(p.derive.fn(parts as number[]) * 10000) / 10000;
+    } else {
+      const raw = values[p.key];
+      value = raw === undefined || raw === null || !Number.isFinite(raw) ? null : raw;
+    }
+    if (p.info) {
+      rows.push({ param: p, value, verdict: 'info' });
+      continue;
+    }
+    const v = checkValue(p.req, value);
+    summary.total += 1;
+    summary[v] += 1;
+    if (v === 'kosong' && !p.optional) summary.kurang += 1;
+    rows.push({ param: p, value, verdict: v });
   }
-  return s;
+  return { rows, summary };
 }
+
+export const summarize = (params: AccParam[], values: Record<string, number | null | undefined>): Summary => evaluate(params, values).summary;
 
 const chem = (key: string, label: string, req: Req, note?: string): AccParam => ({ key, label, unit: '%', req, note });
 
@@ -134,6 +174,7 @@ const ss = (
 });
 
 export const ACCEPTANCE: AcceptanceSet[] = [
+  PLATE_SET,
   {
     procedureId: 'C-M03E',
     source: 'Vol.V Sec. 16 Tabel 16.1 dan 16.2 (paduan tembaga); Sec. 17 Tabel 17.1 dan 17.2 (baja cor stainless), edisi Juli 2026',
