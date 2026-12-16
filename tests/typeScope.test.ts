@@ -3,6 +3,7 @@ import { dryCargoItems } from '../lib/classValidity/dryCargoScope';
 import { oilTankerItems } from '../lib/classValidity/oilTankerScope';
 import { bulkCarrierItems } from '../lib/classValidity/bulkCarrierScope';
 import { gasCarrierItems, roroItems, livestockItems } from '../lib/classValidity/otherTypesScope';
+import { espItems } from '../lib/classValidity/espGeneralScope';
 import { renewalTables } from '../lib/classValidity/surveyRules';
 import { VESSEL_TYPES } from '../lib/vesselTypes';
 
@@ -29,6 +30,24 @@ describe('item scope per jenis kapal', () => {
   });
   it('Docking tidak mendapat item tambahan', () => kinds.forEach(([, f]) => expect(f('DK')).toEqual([])));
   it('Jenis kapal baru ada di database', () => expect(VESSEL_TYPES).toContain('Livestock Carrier'));
+});
+
+describe('ketentuan umum ESP', () => {
+  const t = (l: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null) => espItems(l, age, rn).map((i) => i.s);
+  it('Dokumen ada di Annual, Intermediate dan Renewal; Docking kosong', () => {
+    for (const l of ['AN', 'IN', 'RN'] as const) expect(t(l, 12, 3)).toContain('ESP: Dokumen di Kapal');
+    expect(t('DK', 12, 3)).toEqual([]);
+  });
+  it('Dua surveyor: Renewal mulai III, Intermediate hanya di atas 10 tahun', () => {
+    expect(t('RN', 8, 2)).not.toContain('ESP: Dua Surveyor');
+    expect(t('RN', 12, 3)).toContain('ESP: Dua Surveyor');
+    expect(t('IN', 8, 2)).not.toContain('ESP: Dua Surveyor');
+    expect(t('IN', 12, 3)).toContain('ESP: Dua Surveyor');
+  });
+  it('Thickness firm dan akses hanya untuk Intermediate dan Renewal', () => {
+    expect(t('AN', 12, 3)).not.toContain('ESP: Akses Struktur');
+    expect(t('RN', 12, 3)).toContain('ESP: Thickness Measurement Firm');
+  });
 });
 
 describe('UT per jenis kapal (pelat deck dan wind & water strake)', () => {

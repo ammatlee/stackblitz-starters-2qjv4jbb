@@ -2,6 +2,7 @@ import React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Card, Fold, Progress, CheckRow } from '../../components/classValidity/ui';
 import { gasCarrierItems, roroItems, livestockItems } from '../../lib/classValidity/otherTypesScope';
+import { espItems } from '../../lib/classValidity/espGeneralScope';
 import { bulkCarrierItems } from '../../lib/classValidity/bulkCarrierScope';
 import { oilTankerItems } from '../../lib/classValidity/oilTankerScope';
 import { dryCargoItems, type ScopeList } from '../../lib/classValidity/dryCargoScope';
@@ -80,6 +81,8 @@ export default function ScopeModule(p: ScopeProps) {
     const all = items.map((it, i) => ({ it, id: `${id}-${i}`, ap: applicability(it.a, it.g, vType, age, it.x) }));
     if (vType === 'General Cargo')
       dryCargoItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-gc${j}`, ap: it.a }));
+    if (vType === 'Oil Tanker' || vType === 'Chemical Tanker' || vType === 'Bulk Carrier')
+      espItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-es${j}`, ap: it.a }));
     if (vType === 'Bulk Carrier')
       bulkCarrierItems(id as ScopeList, age, A.rn, dsBulk).forEach((it, j) => all.push({ it, id: `${id}-bc${j}`, ap: it.a }));
     if (vType === 'Gas Carrier')
