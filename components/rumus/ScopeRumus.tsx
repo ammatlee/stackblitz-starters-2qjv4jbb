@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import ScopeModule from '../classValidity/ScopeModule';
+import DryCargoCard from '../classValidity/DryCargoCard';
 import { Chip, Notice } from '../Controls';
 import { quickScope, quickSel, QUICK_SURVEYS } from '../../lib/classValidity/quickScope';
 import type { QuickKey } from '../../lib/classValidity/quickScope';
@@ -71,6 +72,8 @@ export default function ScopeRumus() {
         {!vType && <Notice tone="warn" size="xs" className="mt-3">Jenis kapal belum dipilih: sebagian item (hatch, kargo, towing) tampil N/A.</Notice>}
         {needAge && <Notice tone="info" size="xs" className="mt-3">Isi umur kapal atau pilih nomor Renewal untuk scope tangki dan UT.</Notice>}
       </Block>
+
+      {vType === 'General Cargo' && <DryCargoCard A={A} />}
 
       <ScopeModule
         quick

@@ -18,6 +18,13 @@ const DS_CLOSE_UP = [
   'Semua transverse web dan bulkhead di tiap ballast tank; semua web frame atau longitudinal di semua double side tank; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
 ];
 
+// Tabel 4-I.14-2 (double skin ore carrier), ringkas; urutan = Renewal I, II, III+.
+const ORE_CLOSE_UP = [
+  '1 web frame ring lengkap di 1 ballast wing tank',
+  'Semua web frame ring di ballast wing tank; 1 deck transverse di tiap ballast tank lain; bulkhead depan dan belakang di 1 ballast wing tank; bagian bawah 1 transverse bulkhead di tiap ballast tank lain; bulkhead tiap palka, hatch cover dan deck',
+  'Semua web frame ring di tiap ballast tank; 1 web frame ring di tiap wing void space; semua transverse bulkhead di tiap ballast tank dan palka; hatch cover dan deck',
+];
+
 export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null, double = false): Item[] {
   const out: Item[] = [];
   const a = age ?? 0;
@@ -53,7 +60,7 @@ export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | 
   if (list === 'RN') {
     add('Ruang di Area Cargo & Piping', 'Semua palka, tangki, pipe tunnel dan ruang di area cargo; piping diuji pada working pressure.');
     if (rn !== null && rn >= 1) {
-      add(double ? 'Close-up (Tabel 4-I.14-1)' : 'Close-up (Tabel 4-I.11)', `${(double ? DS_CLOSE_UP : CLOSE_UP)[Math.min(rn, 4) - 1]}.${double ? ' Ore carrier: lihat Tabel 4-I.14-2.' : ''}`);
+      add(double ? 'Close-up (Tabel 4-I.14-1)' : 'Close-up (Tabel 4-I.11)', `${(double ? DS_CLOSE_UP : CLOSE_UP)[Math.min(rn, 4) - 1]}.${double ? ` Ore carrier (Tabel 4-I.14-2): ${ORE_CLOSE_UP[Math.min(rn, 3) - 1]}.` : ''}`);
       if (rn >= 2) add('UT Struktur Close-up', 'Pengukuran umum dan pola korosi pada struktur yang di-close-up; side frame Annex B.7 bila berlaku (UR S31).' + (rn >= 3 ? ' Corrugated bulkhead palka No.1/2: Annex B.6 bila berlaku.' : ''));
     }
     add('Tank Test (4.7)', 'Semua batas tangki ballast, deep tank dan palka ballast (tangki: head sampai puncak air pipe; palka: dekat puncak hatch); FO tank representatif.');

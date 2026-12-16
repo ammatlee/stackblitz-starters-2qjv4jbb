@@ -32,6 +32,7 @@ export function gasCarrierItems(list: L, age: number | null, rn: number | null):
   if (list === 'RN') {
     add('Overall Survey (4.4.1)', 'Semua tangki dan ruang, kecuali tangki FO, LO dan FW (mengikuti Tabel 3.3).');
     if (rn !== null && rn >= 1) add('Close-up (Tabel 4-II.2)', `${GAS_CLOSE_UP[Math.min(rn, 3) - 1]}.`);
+    add('Tank Test (4.6)', 'Semua batas tangki ballast dan deep tank ballast di cargo length diuji tekan; tangki FO representatif (head sampai titik tertinggi, dapat dipertimbangkan khusus bila eksternal memuaskan dan ada konfirmasi Master).');
     add('Cargo Containment', 'Semua cargo tank diperiksa internal; perhatian pada tank dan insulasi di chock/support/key; NDT pada bagian bertegangan tinggi; uji kebocoran semua cargo tank; tes hidraulik bila ada keraguan.');
     add('Tank Type C & Secondary Barrier', 'Tipe C: setiap Renewal ke-2, 4, 6 dst. uji hidraulik 1,25 × MARVS plus NDT atau NDT terencana (min. 10% panjang las); hold space, insulasi dan secondary barrier diperiksa serta diuji efektivitasnya.');
     add('Relief Valve', 'Relief valve cargo tank dibuka, diperiksa, di-adjust, diuji fungsi dan disegel; relief interbarrier dan hold space juga diuji.');
