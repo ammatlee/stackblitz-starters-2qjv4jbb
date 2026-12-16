@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MATERIAL_ITEMS } from '../lib/materialRules';
-import { PROCEDURES, SEC4_AMENDMENT_EFFECTIVE, editionState, pipeTestPressure, procedureById, proceduresForItem, refTiming } from '../lib/materialProcedures';
+import { PROCEDURES, SEC4_AMENDMENT_EFFECTIVE, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, procedureById, proceduresForItem, refTiming, vesselTestPressure } from '../lib/materialProcedures';
 
 describe('PROCEDURES (ITS Part C, kelompok H)', () => {
-  it('C-H01E sampai C-H12E lalu C-M01E sampai C-M03E, id unik', () => {
+  it('C-H01E sampai C-H12E lalu C-M01E sampai C-M07E, id unik', () => {
     const ids = PROCEDURES.map((p) => p.id);
-    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E']);
-    expect(new Set(ids).size).toBe(15);
+    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E', 'C-M04E', 'C-M05E', 'C-M06E', 'C-M07E']);
+    expect(new Set(ids).size).toBe(19);
   });
 
   it('setiap tautan item menunjuk item Circular yang ada', () => {
@@ -119,5 +119,82 @@ describe('pipeTestPressure (Vol.V Sec. 5 A.8.8.2)', () => {
     expect(pipeTestPressure(null)).toBeNull();
     expect(pipeTestPressure(0)).toBeNull();
     expect(pipeTestPressure(Number.NaN)).toBeNull();
+  });
+});
+
+describe('M04 sampai M07', () => {
+  it('tertaut ke item Diesel Engine (32), Air Compressor (34), Pressure Vessel (55)', () => {
+    expect(proceduresForItem(32).map((p) => p.id)).toEqual(['C-M04E']);
+    expect(proceduresForItem(34).map((p) => p.id)).toEqual(['C-M06E']);
+    expect(proceduresForItem(55).map((p) => p.id)).toEqual(['C-M07E']);
+  });
+  it('M04: FAT di E.2.3 berlaku mulai 1 Jan 2027, dokumen di Tabel 2.1–2.3 (bukan 2.4)', () => {
+    const rows = procedureById('C-M04E')!.tests;
+    const fat = rows.find((t) => t.name.startsWith('Work Trial'))!.refs[0];
+    expect(fat.text).toContain('E.2.3');
+    expect(fat.effectiveFrom).toBe('2027-01-01');
+    expect(refTiming(fat, '2026-12-15')).toBe('belum');
+    expect(rows.find((t) => t.name.startsWith('Dokumen'))!.refs[0].text).toContain('2.1, 2.2, dan 2.3');
+  });
+  it('M05 dan M14 lama: uji pabrik steering gear sudah A.6, bukan A.5', () => {
+    const r = procedureById('C-M05E')!.tests.find((t) => t.name.startsWith('Uji tekan'))!.refs[0];
+    expect(r.text).toContain('A.6.2');
+    expect(r.status).toBe('diperbarui');
+  });
+  it('M04 punya langkah ACS sendiri (Type Approval ber-ACS)', () => {
+    expect(procedureById('C-M04E')!.acsSteps?.[0]).toContain('Type Approval');
+  });
+});
+
+describe('airVesselClass (Vol.III Sec. 8 Tabel 8.1, udara tekan)', () => {
+  it('kelas paling spesifik yang syaratnya terpenuhi', () => {
+    expect(airVesselClass(7, 170)).toBe('III');
+    expect(airVesselClass(7.1, 100)).toBe('II');
+    expect(airVesselClass(16, 300)).toBe('II');
+    expect(airVesselClass(16.1, 50)).toBe('I');
+    expect(airVesselClass(10, 301)).toBe('I');
+    expect(airVesselClass(30, 40)).toBe('I');
+  });
+  it('masukan kosong atau tidak valid: null', () => {
+    expect(airVesselClass(null, 50)).toBeNull();
+    expect(airVesselClass(0, 50)).toBeNull();
+    expect(airVesselClass(10, Number.NaN)).toBeNull();
+  });
+});
+
+describe('vesselTestPressure (Vol.III Sec. 8 F.1.2)', () => {
+  it('1,5 × MAWP, minimum MAWP + 1 bar', () => {
+    expect(vesselTestPressure(30)?.bar).toBe(45);
+    expect(vesselTestPressure(2)?.bar).toBe(3);
+    expect(vesselTestPressure(1)?.bar).toBe(2);
+    expect(vesselTestPressure(1.5)?.bar).toBe(2.5);
+  });
+  it('tekanan desain lebih tinggi dari MAWP menjadi dasar', () => {
+    expect(vesselTestPressure(30, 33)?.bar).toBe(49.5);
+    expect(vesselTestPressure(30, 25)?.bar).toBe(45);
+  });
+  it('masukan tidak valid: null', () => {
+    expect(vesselTestPressure(null)).toBeNull();
+    expect(vesselTestPressure(-5)).toBeNull();
+  });
+});
+
+describe('hydraulicCylinderWitness (Vol.III Sec. 14 F.2.2)', () => {
+  it('disaksikan bila MAWP × Di > 20.000', () => {
+    expect(hydraulicCylinderWitness(200, 100)).toEqual({ product: 20000, witnessed: false });
+    expect(hydraulicCylinderWitness(200, 100.1)?.witnessed).toBe(true);
+    expect(hydraulicCylinderWitness(100, 250)?.witnessed).toBe(true);
+  });
+  it('masukan tidak valid: null', () => {
+    expect(hydraulicCylinderWitness(null, 100)).toBeNull();
+    expect(hydraulicCylinderWitness(100, 0)).toBeNull();
+  });
+});
+
+describe('compressorCrankTest (Vol.III Sec. 2 M.2.2)', () => {
+  it('> 50 mm disaksikan; ≤ 50 mm sertifikat manufaktur', () => {
+    expect(compressorCrankTest(50)).toBe('sertifikat-manufaktur');
+    expect(compressorCrankTest(50.1)).toBe('disaksikan');
+    expect(compressorCrankTest(null)).toBeNull();
   });
 });

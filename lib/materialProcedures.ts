@@ -47,6 +47,8 @@ export type Procedure = {
   certificate: string;
   certificateNote?: string;
   ogsDocs: string[];
+  /** Langkah ACS khusus bila berbeda dari ACS_STEPS (mis. mesin diesel memakai Type Approval ber-ACS). */
+  acsSteps?: string[];
   notes?: string[];
 };
 
@@ -485,6 +487,123 @@ export const PROCEDURES: Procedure[] = [
     ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan uji retak permukaan', 'Laporan inspeksi struktur mikro (grade Cu1 dan Cu2 saja)', 'Laporan inspeksi dimensi', 'Laporan balancing statis', 'Marking'],
     notes: ['Dokumen yang diunggah ke OGS dan isian form (skew angle, jumlah daun, arah putar) mengikuti ITS 2.10 dan 2.12.'],
   },
+  {
+    id: 'C-M04E',
+    title: 'Diesel Engine',
+    items: [{ no: 32 }],
+    scope: 'Mesin diesel untuk penggerak utama dan unit bantu (termasuk darurat).',
+    prerequisites: [
+      'Mesin punya Type Approval BKI yang masih berlaku: cek di OGS atau situs BKI, surveilans berkala sudah dilakukan. Belum punya: ajukan type approval dulu (PRO-B-08 dan WI-B-15).',
+      'Pastikan komponen mesin sudah dilengkapi dokumen yang disyaratkan Rules. Komponen utama (crankshaft, connecting rod, dst.) yang belum bersertifikat BKI harus disertifikasi dulu.',
+      'Mesin di bawah 500 HP untuk kapal domestik: komponen utama tidak perlu sertifikat, dan di deskripsi sertifikat ditulis: "This engine should only be installed on domestic ships."',
+    ],
+    tests: [
+      {
+        name: 'Dokumen mesin dan komponen',
+        refs: [
+          upd(
+            'Vol.III Sec. 2 B (Tabel 2.1, 2.2, dan 2.3)',
+            'ITS menyebut Tabel 2.4, yang di Vol.III Juli 2026 adalah Additional bending stress. Dokumen untuk informasi ada di Tabel 2.1, untuk persetujuan di Tabel 2.2, untuk inspeksi komponen dan sistem di Tabel 2.3.',
+          ),
+        ],
+      },
+      {
+        name: 'Work Trial (Factory Acceptance Test)',
+        refs: [
+          upd(
+            'Vol.III Sec. 2 E.2.3 (Factory Acceptance Test)',
+            'ITS menyebut "Sec. 2 E.5". Di Vol.III Juli 2026 skema sertifikasi E diganti dan FAT ada di E.2.3, berlaku mulai 1 Jan 2027. Untuk kontrak sebelum tanggal itu, acuan lama (E.5) dari edisi sebelumnya berlaku; edisi itu belum ada di tangan saya.',
+            '2027-01-01',
+          ),
+        ],
+      },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Dokumentasi komponen mesin (sertifikat crankshaft, connecting rod, dst.)', 'Work Trial Report (Factory Acceptance Test)'],
+    acsSteps: [
+      'Manufaktur punya Type Approval BKI dengan Alternative Certification Scheme (ACS): cek di OGS atau situs BKI, masih berlaku, surveilans berkala dilakukan sesuai jadwal.',
+      'Evaluasi laporan uji yang ditandatangani manufaktur dan pastikan hasilnya memenuhi acuan Vol.III Sec. 2 E (lihat acuan di bawah). Surveyor memvalidasi laporan, tidak menyaksikan ujinya.',
+      'Buat laporan F22.1.01, lalu validasi sertifikat mesin dan unggah dokumen ke OGS seperti jalur lain.',
+    ],
+    notes: ['Isian form: model/tipe, nomor seri, tahun, daya, RPM, jumlah silinder, diameter silinder, langkah, siklus kerja, sistem start. Di sertifikat, "pemeriksaan setelah instalasi" diisi Shipboard Trial.'],
+  },
+  {
+    id: 'C-M05E',
+    title: 'Hydraulic Cylinder',
+    items: [],
+    scope: 'Silinder hidrolik (silinder dan batang piston) untuk steering gear, hatch cover, closing appliance lambung dan sekat, serta hoist.',
+    prerequisites: [
+      'Gambar silinder hidrolik sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Uji material silinder dan batang piston mengikuti C-H04E dan C-H05E. Bila MAWP × diameter dalam silinder > 20.000, ujinya wajib disaksikan surveyor; tidak perlu bila material sudah bersertifikat BKI.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-H04E (round bar)', 'C-H05E (pipa)'],
+    tests: [
+      { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar silinder hidrolik yang disetujui')] },
+      { name: 'NDT sambungan las (MT/PT dan UT)', refs: [wait('Rules for Welding (Pt.1, Vol.VI), termasuk Annex F tentang kriteria penilaian', 'Belum dicocokkan: perlu Vol.VI.')] },
+      {
+        name: 'Uji tekan dan kekedapan',
+        refs: [upd('Vol.III Sec. 14 A.6.2 (Pressure and tightness tests)', 'ITS menyebut "Sec. 14 A.5.2". Di Vol.III Juli 2026 butir A.5 adalah Power and dimensioning; uji pabrik ada di A.6.')],
+      },
+      { name: 'Batas uji material wajib disaksikan', refs: [v3('Sec. 14 F.2.2', 'Silinder dengan p(e,perm) × Di > 20.000 (bar × mm) diuji di bawah pengawasan BKI menurut Vol.V.')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan NDT (MT/PT dan UT)', 'Laporan uji tekan', 'Sertifikat pipa dan round bar (bila sudah bersertifikat BKI)'],
+    notes: ['Isian form: tipe, nomor seri, tekanan kerja maksimum (MAWP), diameter piston dan langkah, material silinder dan batang piston.'],
+  },
+  {
+    id: 'C-M06E',
+    title: 'Air Compressor',
+    items: [{ no: 34 }],
+    scope: 'Kompresor udara.',
+    prerequisites: [
+      'Gambar kompresor udara sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Crankshaft dengan diameter crank pin > 50 mm: uji material disaksikan surveyor (mengikuti C-H04E); tidak perlu bila material bersertifikat BKI. Diameter ≤ 50 mm: cukup sertifikat inspeksi manufaktur.',
+      'Tiap kompresor punya name plate: nama pabrik, tahun pembuatan, effective suction rate [m³/h], tekanan buang [bar], putaran [rpm], daya [kW].',
+    ],
+    materialFrom: ['C-H04E (crankshaft > 50 mm)'],
+    tests: [
+      { name: 'Uji material crankshaft', refs: [v3('Sec. 2 M.2.2', 'Uji material pada crankshaft dengan diameter crank pin hitungan > 50 mm; ≤ 50 mm cukup Manufacturer Inspection Certificate.')] },
+      { name: 'Uji tekan', refs: [v3('Sec. 2 M.5.1 (Pressure test)')] },
+      { name: 'Uji operasional', refs: [v3('Sec. 2 M.5.2 (Final inspections and testing)')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (bila crankshaft diuji)', 'Laporan uji tekan', 'Laporan uji operasional', 'Sertifikat crankshaft'],
+  },
+  {
+    id: 'C-M07E',
+    title: 'Air Receiver',
+    items: [{ no: 55 }],
+    scope: 'Air receiver (tabung udara bertekanan) kelas pressure vessel I, II, dan III.',
+    prerequisites: [
+      'Kelas I atau II: manufaktur punya Manufacturing Process Approval atau Welding Shop Approval BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Gambar air receiver sudah disetujui Kantor Pusat (Divisi Material dan Komponen).',
+      WPS + ' Kawat las bersertifikat BKI.',
+      NDT_NOTE,
+      'Tiap air receiver punya name plate: pabrik, nomor seri, tahun, kapasitas, MAWP, suhu kerja (bila > 50 °C atau < -10 °C).',
+    ],
+    tests: [
+      { group: 'Kelas I', name: 'Uji material (disaksikan surveyor)', refs: [v3('Sec. 8 B.4.1', 'Dengan BKI Material Certificate. Tidak perlu bila material sudah bersertifikat BKI.')] },
+      { group: 'Kelas II', name: 'Uji material', refs: [v3('Sec. 8 B.4.2', 'Cukup sertifikat inspeksi manufaktur.')] },
+      { group: 'Kelas III', name: 'Uji material', refs: [v3('Sec. 8 B.4.3', 'Cukup laporan uji manufaktur.')] },
+      { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar air receiver yang diperiksa')] },
+      { name: 'NDT', refs: [wait('Rules for Welding (Pt.1, Vol.VI) Sec. 14 I.4.1.2 atau 4.1.3', 'Belum dicocokkan: perlu Vol.VI.')] },
+      {
+        name: 'Uji tekan hidrostatik',
+        refs: [v3('Sec. 8 F.1.2', 'Tekanan uji = 1,5 × tekanan kerja maksimum yang diizinkan (MAWP), minimum MAWP + 1 bar; bila tekanan desain lebih tinggi dari MAWP, 1,5 × tekanan desain. Tidak boleh ada deformasi permanen.')],
+      },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan uji tekan', 'Laporan NDT', 'WPS, sertifikat kawat las, dan sertifikat welder'],
+  },
 ];
 
 export const procedureById = (id: string): Procedure | undefined => PROCEDURES.find((p) => p.id === id);
@@ -534,4 +653,43 @@ export function pipeTestPressure(workingBar: number | null): PipeTest | null {
   return workingBar <= 25
     ? { bar: 50, basis: 'Tekanan kerja ≤ 25 bar: boleh diturunkan ke nilai standar 50 bar (80 bar tetap diterima).' }
     : { bar: 80, basis: 'Tekanan kerja > 25 bar: nilai standar 80 bar.' };
+}
+
+export type PvClass = 'I' | 'II' | 'III';
+
+/**
+ * Kelas pressure vessel untuk udara tekan, uap, dan gas (Vol.III Sec. 8 Tabel 8.1):
+ * I: pc > 16 bar atau t > 300 °C; II: pc ≤ 16 dan t ≤ 300; III: pc ≤ 7 dan t ≤ 170.
+ * Syarat kelas III termasuk di dalam syarat kelas II; kelas yang dipakai adalah yang paling spesifik (bacaan saya atas tabel).
+ */
+export function airVesselClass(pcBar: number | null, tC: number | null): PvClass | null {
+  if (pcBar === null || tC === null || !Number.isFinite(pcBar) || !Number.isFinite(tC) || pcBar <= 0) return null;
+  if (pcBar <= 7 && tC <= 170) return 'III';
+  if (pcBar <= 16 && tC <= 300) return 'II';
+  return 'I';
+}
+
+/**
+ * Tekanan uji hidrostatik pressure vessel (Vol.III Sec. 8 F.1.2): 1,5 × PB, minimum PB + 1 bar;
+ * bila tekanan desain PR > PB, dasarnya PR. Vessel yang hanya menerima tekanan di bawah atmosfer tidak dicakup.
+ */
+export function vesselTestPressure(pbBar: number | null, prBar?: number | null): PipeTest | null {
+  if (pbBar === null || !Number.isFinite(pbBar) || pbBar <= 0) return null;
+  const useDesign = prBar !== null && prBar !== undefined && Number.isFinite(prBar) && prBar > pbBar;
+  const base = useDesign ? (prBar as number) : pbBar;
+  const bar = Math.max(1.5 * base, base + 1);
+  return { bar: Math.round(bar * 100) / 100, basis: useDesign ? 'Tekanan desain lebih tinggi dari MAWP: 1,5 × tekanan desain.' : '1,5 × MAWP, minimum MAWP + 1 bar.' };
+}
+
+/** Silinder hidrolik: uji material disaksikan BKI bila p(e,perm) [bar] × Di [mm] > 20.000 (Vol.III Sec. 14 F.2.2). */
+export function hydraulicCylinderWitness(pBar: number | null, diMm: number | null): { product: number; witnessed: boolean } | null {
+  if (pBar === null || diMm === null || !Number.isFinite(pBar) || !Number.isFinite(diMm) || pBar <= 0 || diMm <= 0) return null;
+  const product = Math.round(pBar * diMm * 100) / 100;
+  return { product, witnessed: product > 20000 };
+}
+
+/** Crankshaft kompresor udara: uji material disaksikan bila diameter crank pin hitungan > 50 mm (Vol.III Sec. 2 M.2.2). */
+export function compressorCrankTest(pinMm: number | null): 'disaksikan' | 'sertifikat-manufaktur' | null {
+  if (pinMm === null || !Number.isFinite(pinMm) || pinMm <= 0) return null;
+  return pinMm > 50 ? 'disaksikan' : 'sertifikat-manufaktur';
 }

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Chip, Notice } from '../../Controls';
 import { num } from '../../../lib/classValidity/dateUtils';
 import { MATERIAL_ITEMS } from '../../../lib/materialRules';
-import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, editionState, pipeTestPressure, refTiming } from '../../../lib/materialProcedures';
+import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, refTiming, vesselTestPressure } from '../../../lib/materialProcedures';
 import type { Procedure, RefStatus, RuleRef, Scheme } from '../../../lib/materialProcedures';
 import { NumField, Out } from '../parts';
 
@@ -47,6 +47,72 @@ function PipePressure() {
   );
 }
 
+
+function CalcBox({ title, children, foot }: { title: string; children: React.ReactNode; foot: string }) {
+  return (
+    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <p className="text-xs font-bold text-slate-800">{title}</p>
+      {children}
+      <p className="mt-1 text-[11px] text-slate-600">{foot}</p>
+    </div>
+  );
+}
+
+const nOrNull = (s: string) => (s.trim() === '' ? null : num(s));
+
+function VesselCalc() {
+  const [pc, setPc] = useState('');
+  const [t, setT] = useState('');
+  const [pb, setPb] = useState('');
+  const [pr, setPr] = useState('');
+  const cls = airVesselClass(nOrNull(pc), nOrNull(t));
+  const test = vesselTestPressure(nOrNull(pb), nOrNull(pr));
+  return (
+    <CalcBox title="Kelas dan tekanan uji air receiver" foot="Kelas dari Vol.III Sec. 8 Tabel 8.1 (udara tekan); tekanan uji dari Sec. 8 F.1.2. Syarat kelas III termasuk di dalam kelas II, jadi yang dipakai kelas paling spesifik.">
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <NumField label="Tekanan desain" unit="bar" value={pc} onChange={setPc} />
+        <NumField label="Suhu desain" unit="°C" value={t} onChange={setT} />
+        <Out label="Kelas pressure vessel" value={cls ? `Kelas ${cls}` : '—'} tone={cls ? 'ok' : 'idle'} />
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <NumField label="MAWP" unit="bar" value={pb} onChange={setPb} />
+        <NumField label="Tekanan desain bila lebih tinggi (opsional)" unit="bar" value={pr} onChange={setPr} />
+        <Out label="Tekanan uji hidrostatik" value={test ? String(test.bar) : '—'} unit="bar" tone={test ? 'ok' : 'idle'} />
+      </div>
+      {test && <p className="mt-1 text-[11px] text-slate-600">{test.basis}</p>}
+    </CalcBox>
+  );
+}
+
+function CylinderCalc() {
+  const [p, setP] = useState('');
+  const [d, setD] = useState('');
+  const r = hydraulicCylinderWitness(nOrNull(p), nOrNull(d));
+  return (
+    <CalcBox title="Uji material silinder: perlu disaksikan?" foot="Vol.III Sec. 14 F.2.2: silinder dengan tekanan kerja maksimum × diameter dalam > 20.000 diuji di bawah pengawasan BKI.">
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <NumField label="Tekanan kerja maks. (MAWP)" unit="bar" value={p} onChange={setP} />
+        <NumField label="Diameter dalam silinder" unit="mm" value={d} onChange={setD} />
+        <Out label="MAWP × Di" value={r ? String(r.product) : '—'} tone={r ? (r.witnessed ? 'bad' : 'ok') : 'idle'} />
+        <Out label="Hasil" value={r ? (r.witnessed ? 'Disaksikan surveyor' : 'Tidak wajib disaksikan') : '—'} tone={r ? (r.witnessed ? 'bad' : 'ok') : 'idle'} />
+      </div>
+    </CalcBox>
+  );
+}
+
+function CrankCalc() {
+  const [d, setD] = useState('');
+  const r = compressorCrankTest(nOrNull(d));
+  return (
+    <CalcBox title="Uji material crankshaft kompresor" foot="Vol.III Sec. 2 M.2.2: diameter crank pin hitungan > 50 mm diuji dengan surveyor; ≤ 50 mm cukup Manufacturer Inspection Certificate.">
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <NumField label="Diameter crank pin" unit="mm" value={d} onChange={setD} />
+        <Out label="Hasil" value={r === null ? '—' : r === 'disaksikan' ? 'Disaksikan surveyor' : 'Sertifikat manufaktur'} tone={r === null ? 'idle' : r === 'disaksikan' ? 'bad' : 'ok'} />
+      </div>
+    </CalcBox>
+  );
+}
+
 /** Isi satu prosedur: syarat awal, uji dan acuannya, dokumen. Dipakai di Rumus dan sebagai ringkasan di tracker. */
 export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const [scheme, setScheme] = useState<Scheme>('non-acs');
@@ -70,7 +136,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
 
       <p className="mt-3 text-xs font-bold text-slate-800">{scheme === 'acs' ? 'Langkah jalur ACS' : 'Sebelum uji'}</p>
       <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-700">
-        {(scheme === 'acs' ? ACS_STEPS : p.prerequisites).map((t, i) => <li key={i}>{t}</li>)}
+        {(scheme === 'acs' ? (p.acsSteps ?? ACS_STEPS) : p.prerequisites).map((t, i) => <li key={i}>{t}</li>)}
       </ul>
       {p.materialFrom && (
         <p className="mt-2 text-xs text-slate-700"><b>Uji material mengikuti:</b> {p.materialFrom.join('; ')}</p>
@@ -112,6 +178,9 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
       </details>
       {p.notes && p.notes.map((n, i) => <p key={i} className="mt-2 text-[11px] text-slate-600">{n}</p>)}
       {p.id === 'C-H05E' && <PipePressure />}
+      {p.id === 'C-M05E' && <CylinderCalc />}
+      {p.id === 'C-M06E' && <CrankCalc />}
+      {p.id === 'C-M07E' && <VesselCalc />}
     </div>
   );
 }
@@ -133,7 +202,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Prosedur sertifikasi (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS. Kelompok H (hull) dan M01–M03 (poros, shaft liner, baling-baling) dulu.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS. Kelompok H (hull) dan M01–M07 (mesin dan komponen) dulu.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
