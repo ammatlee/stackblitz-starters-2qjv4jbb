@@ -173,8 +173,8 @@ describe('Memilih kolom BKI dari data proyek', () => {
 });
 
 describe('Sinkron dengan modul lain', () => {
-  /** Jenis kapal bawaan yang memang belum punya daftar gambar BKI (kosong: semua jenis bawaan sudah punya kolom). */
-  const BELUM_ADA_DAFTAR: string[] = [];
+  /** Jenis kapal bawaan yang memang belum punya daftar gambar BKI. Livestock Carrier: tabel gambar BKI belum punya kolomnya. */
+  const BELUM_ADA_DAFTAR: string[] = ['Livestock Carrier'];
 
   it('setiap jenis kapal di vesselTypes.ts sudah diputuskan: punya kolom BKI atau tercatat belum ada daftarnya', () => {
     for (const t of VESSEL_TYPES) {
