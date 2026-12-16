@@ -1,0 +1,154 @@
+/**
+ * Kriteria penerimaan (acceptance criteria) material komponen: angka batas dari Rules, bukan hanya acuannya.
+ * Dikaitkan ke prosedur ITS Part C lewat procedureId. Percontohan: C-M03E Propeller.
+ *
+ * Sumber angka: Rules for Materials (Pt.1, Vol.V) edisi Juli 2026, dicocokkan baris per baris ke tabelnya.
+ */
+
+export type Req = { min?: number; max?: number };
+
+export type AccParam = {
+  key: string;
+  label: string;
+  unit?: string;
+  req: Req;
+  /** Boleh kosong tanpa dianggap kurang (mis. uji impak yang hanya untuk kelas es tertentu). */
+  optional?: boolean;
+  note?: string;
+};
+
+export type AccGrade = {
+  id: string;
+  label: string;
+  family: string;
+  chemistry: AccParam[];
+  mechanical: AccParam[];
+  notes?: string[];
+};
+
+export type AcceptanceSet = {
+  procedureId: string;
+  /** Contoh: "Vol.V Sec. 16 Tabel 16.1 dan 16.2; Sec. 17 Tabel 17.1 dan 17.2 (Juli 2026)". */
+  source: string;
+  grades: AccGrade[];
+  notes?: string[];
+};
+
+export type Verdict = 'lulus' | 'tidak' | 'kosong';
+
+const fmt = (n: number) => String(n).replace('.', ',');
+
+/** Teks persyaratan: "52 – 62", "maks. 1,0", "min. 245". */
+export function formatReq(req: Req): string {
+  if (req.min !== undefined && req.max !== undefined) return `${fmt(req.min)} – ${fmt(req.max)}`;
+  if (req.min !== undefined) return `min. ${fmt(req.min)}`;
+  if (req.max !== undefined) return `maks. ${fmt(req.max)}`;
+  return '—';
+}
+
+/** Batas termasuk nilainya sendiri (52 lulus untuk 52 – 62). Nilai kosong atau bukan angka: 'kosong'. */
+export function checkValue(req: Req, value: number | null | undefined): Verdict {
+  if (value === null || value === undefined || !Number.isFinite(value)) return 'kosong';
+  if (req.min !== undefined && value < req.min) return 'tidak';
+  if (req.max !== undefined && value > req.max) return 'tidak';
+  return 'lulus';
+}
+
+export type Summary = { total: number; lulus: number; tidak: number; kosong: number; /** Parameter wajib yang belum diisi. */ kurang: number };
+
+/** values: key parameter → nilai (angka atau null). */
+export function summarize(params: AccParam[], values: Record<string, number | null | undefined>): Summary {
+  const s: Summary = { total: params.length, lulus: 0, tidak: 0, kosong: 0, kurang: 0 };
+  for (const p of params) {
+    const v = checkValue(p.req, values[p.key]);
+    s[v] += 1;
+    if (v === 'kosong' && !p.optional) s.kurang += 1;
+  }
+  return s;
+}
+
+const chem = (key: string, label: string, req: Req, note?: string): AccParam => ({ key, label, unit: '%', req, note });
+
+const cu = (
+  id: string,
+  label: string,
+  c: [Req, Req, Req, Req, Req, Req, Req, Req],
+  mech: [number, number, number],
+): AccGrade => ({
+  id,
+  label,
+  family: 'Paduan tembaga cor',
+  chemistry: [
+    chem('Cu', 'Cu', c[0]),
+    chem('Al', 'Al', c[1]),
+    chem('Mn', 'Mn', c[2]),
+    chem('Zn', 'Zn', c[3]),
+    chem('Fe', 'Fe', c[4]),
+    chem('Ni', 'Ni', c[5]),
+    chem('Sn', 'Sn', c[6]),
+    chem('Pb', 'Pb', c[7]),
+  ],
+  mechanical: [
+    { key: 'Rp02', label: 'Proof stress Rp0,2', unit: 'N/mm²', req: { min: mech[0] } },
+    { key: 'Rm', label: 'Kekuatan tarik Rm', unit: 'N/mm²', req: { min: mech[1] } },
+    { key: 'A5', label: 'Elongasi A5', unit: '%', req: { min: mech[2] } },
+  ],
+  notes: ['Sampel uji dicor terpisah (separately cast sample pieces).'],
+});
+
+const ss = (
+  id: string,
+  label: string,
+  c: { C: number; Mn: number; Cr: [number, number]; Mo: number; Ni: Req },
+  m: { rp: number; rm: number; a: number; z: number; kv?: number; rpNote?: string },
+): AccGrade => ({
+  id,
+  label,
+  family: 'Baja cor stainless',
+  chemistry: [
+    chem('C', 'C', { max: c.C }),
+    chem('Mn', 'Mn', { max: c.Mn }),
+    chem('Cr', 'Cr', { min: c.Cr[0], max: c.Cr[1] }),
+    chem('Mo', 'Mo', { max: c.Mo }, 'Nilai minimum mengikuti standar nasional atau internasional yang diakui.'),
+    chem('Ni', 'Ni', c.Ni),
+  ],
+  mechanical: [
+    { key: 'Rp02', label: 'Proof stress Rp0,2', unit: 'N/mm²', req: { min: m.rp }, note: m.rpNote },
+    { key: 'Rm', label: 'Kekuatan tarik Rm', unit: 'N/mm²', req: { min: m.rm } },
+    { key: 'A', label: 'Elongasi A', unit: '%', req: { min: m.a } },
+    { key: 'Z', label: 'Reduksi penampang Z', unit: '%', req: { min: m.z } },
+    ...(m.kv !== undefined
+      ? [
+          {
+            key: 'KV',
+            label: 'Energi impak KV',
+            unit: 'J',
+            req: { min: m.kv },
+            optional: true,
+            note: 'Tidak disyaratkan untuk general service dan notasi kelas es terendah. Untuk notasi kelas es lain, uji pada −10 °C.',
+          } as AccParam,
+        ]
+      : []),
+  ],
+  notes: ['Sampel uji menyatu dengan baling-baling (integrally cast sample bars). Martensitik: austenitized dan tempered; austenitik: solution treated.'],
+});
+
+export const ACCEPTANCE: AcceptanceSet[] = [
+  {
+    procedureId: 'C-M03E',
+    source: 'Vol.V Sec. 16 Tabel 16.1 dan 16.2 (paduan tembaga); Sec. 17 Tabel 17.1 dan 17.2 (baja cor stainless), edisi Juli 2026',
+    grades: [
+      cu('CU1', 'CU1 (Mn-bronze)', [{ min: 52, max: 62 }, { min: 0.5, max: 3.0 }, { min: 0.5, max: 4.0 }, { min: 35, max: 40 }, { min: 0.5, max: 2.5 }, { max: 1.0 }, { max: 1.5 }, { max: 0.5 }], [175, 440, 20]),
+      cu('CU2', 'CU2 (Mn-Ni-bronze)', [{ min: 50, max: 57 }, { min: 0.5, max: 2.0 }, { min: 1.0, max: 4.0 }, { min: 33, max: 38 }, { min: 0.5, max: 2.5 }, { min: 3.0, max: 8.0 }, { max: 1.5 }, { max: 0.5 }], [175, 440, 20]),
+      cu('CU3', 'CU3 (Ni-Al-bronze)', [{ min: 77, max: 82 }, { min: 7.0, max: 11.0 }, { min: 0.5, max: 4.0 }, { max: 1.0 }, { min: 2.0, max: 6.0 }, { min: 3.0, max: 6.0 }, { max: 0.1 }, { max: 0.03 }], [245, 590, 16]),
+      cu('CU4', 'CU4 (Mn-Al-bronze)', [{ min: 70, max: 80 }, { min: 6.5, max: 9.0 }, { min: 8.0, max: 20.0 }, { max: 6.0 }, { min: 2.0, max: 5.0 }, { min: 1.5, max: 3.0 }, { max: 1.0 }, { max: 0.05 }], [275, 630, 18]),
+      ss('12Cr1Ni', '12Cr1Ni (martensitik)', { C: 0.15, Mn: 2.0, Cr: [11.5, 17.0], Mo: 0.5, Ni: { max: 2.0 } }, { rp: 440, rm: 590, a: 15, z: 30, kv: 20 }),
+      ss('13Cr4Ni', '13Cr4Ni (martensitik)', { C: 0.06, Mn: 2.0, Cr: [11.5, 17.0], Mo: 1.0, Ni: { min: 3.5, max: 5.0 } }, { rp: 550, rm: 750, a: 15, z: 35, kv: 30 }),
+      ss('16Cr5Ni', '16Cr5Ni (martensitik)', { C: 0.06, Mn: 2.0, Cr: [15.0, 17.5], Mo: 1.5, Ni: { min: 3.5, max: 6.0 } }, { rp: 540, rm: 760, a: 15, z: 35, kv: 30 }),
+      ss('19Cr11Ni', '19Cr11Ni (austenitik)', { C: 0.12, Mn: 1.6, Cr: [16.0, 21.0], Mo: 4.0, Ni: { min: 8.0, max: 13.0 } }, { rp: 180, rm: 440, a: 30, z: 40, rpNote: 'Bila yang dipakai Rp1,0: minimum 205 N/mm².' }),
+    ],
+    notes: ['Manufaktur menyimpan catatan analisis kimia tiap cor produksi dan menyediakannya untuk surveyor.'],
+  },
+];
+
+export const acceptanceFor = (procedureId: string): AcceptanceSet | undefined => ACCEPTANCE.find((a) => a.procedureId === procedureId);
