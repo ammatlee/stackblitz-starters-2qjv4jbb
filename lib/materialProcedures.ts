@@ -3,9 +3,9 @@
  * Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS.
  *
  * Sumber: ITS C-H01E … C-H12E (Issue 2, berlaku 1 Jan 2022).
- * Setiap acuan Rules sudah dicocokkan ke Rules for Materials (Pt.1, Vol.V) edisi Juli 2026.
+ * Setiap acuan Rules sudah dicocokkan ke Rules for Materials (Pt.1, Vol.V) dan Rules for Machinery Installations (Pt.1, Vol.III), keduanya edisi Juli 2026.
  * Status acuan:
- *  - ok         : cocok dengan Vol.V Juli 2026
+ *  - ok         : cocok dengan Rules edisi Juli 2026 (Vol.V atau Vol.III)
  *  - diperbarui : ITS menyebut nomor lama; yang tampil sudah disesuaikan ke Vol.V Juli 2026
  *  - menunggu   : merujuk Rules lain yang belum dicocokkan (Vol.II, Vol.VI, Vol.AC)
  *  - eksternal  : standar di luar Rules BKI (ISO, ASTM, IACS), dikutip dari ITS apa adanya
@@ -72,6 +72,7 @@ const ok = (text: string, note?: string): RuleRef => ({ text, status: 'ok', note
 const upd = (text: string, note: string, effectiveFrom?: string): RuleRef => ({ text, status: 'diperbarui', note, effectiveFrom });
 const wait = (text: string, note?: string): RuleRef => ({ text, status: 'menunggu', note });
 const ext = (text: string, note?: string): RuleRef => ({ text, status: 'eksternal', note });
+const v3 = (text: string, note?: string, effectiveFrom?: string): RuleRef => ({ text: `Vol.III ${text}`, status: 'ok', note, effectiveFrom });
 const v = (text: string, note?: string, effectiveFrom?: string): RuleRef => ({ text: `Vol.V ${text}`, status: 'ok', note, effectiveFrom });
 
 const RETEST_V = v('Sec. 2 H (retest)');
@@ -387,6 +388,102 @@ export const PROCEDURES: Procedure[] = [
     report: 'F22.1.01',
     certificate: 'F32.1.02',
     ogsDocs: [...BASE_DOCS, 'Gambar yang disetujui BKI (bila belum ada di OGS)', 'Laporan uji material', 'Laporan inspeksi visual dan dimensi', 'Laporan uji kekedapan'],
+  },
+  {
+    id: 'C-M01E',
+    title: 'Shaft',
+    items: [{ no: 38 }],
+    scope: 'Poros baling-baling, poros antara, poros dorong (thrust), dan poros gear.',
+    prerequisites: [
+      'Gambar poros yang jadi dasar pembuatan sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Dari mill certificate, pastikan material poros sudah diberi perlakuan panas: full annealed, normalized, normalized + tempered ≥ 550 °C, atau quenched + tempered ≥ 550 °C.',
+      'Uji material mengikuti C-H04E sebelum poros dibuat; tidak perlu bila material sudah bersertifikat BKI.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-H04E (round bar)'],
+    tests: [
+      {
+        name: 'Inspeksi visual dan dimensi',
+        refs: [
+          upd('Vol.V Sec. 6 B.5.3', 'ITS menyebut "Sec. 6 P.3", tetapi Sec. 6 Vol.V tidak punya huruf P. Isi yang cocok (uji permukaan dan dimensi) ada di B.5.3. Ini penafsiran saya; konfirmasi ke Divisi Material dan Komponen.'),
+          ok('Gambar poros yang disetujui'),
+        ],
+      },
+      {
+        name: 'NDT (MT/PT dan UT)',
+        refs: [
+          upd('Vol.V Sec. 6 B.5.2, serta Sec. 6 I, J, K', 'ITS menyebut Sec. 6 H.4, 5, 6. Di Vol.V Juli 2026, Sec. 6 H hanya menunjuk Guidance for Marine Industry (Pt.1, Vol.AC) Sec. 4, R-68. Daftar komponen dan zona inspeksi ada di I, J, K.'),
+        ],
+      },
+      { name: 'Persyaratan poros', refs: [v3('Sec. 4 (Main Shafting)', 'ITS hanya menyebut Sec. 4 secara umum.')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan inspeksi visual dan NDT', 'Mill certificate material'],
+  },
+  {
+    id: 'C-M02E',
+    title: 'Shaft Liner',
+    items: [{ no: 40 }],
+    scope: 'Shaft liner dari paduan tembaga cor, atau baja cor stainless (austenitik dan austenitik-feritik).',
+    prerequisites: [
+      'Manufaktur punya MPA BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Gambar shaft liner sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Surveyor menyaksikan pengecoran dan sampel uji di foundry. Bila logam dari 2 tungku atau lebih tanpa dicampur di ladle, uji sampel dari tiap tungku dengan perlakuan panas yang sama.',
+      'Paduan tembaga: sampel uji dibuat seperti Fig. 11.2 Vol.V. Baja cor stainless: sampel boleh dicor terpisah atau menyatu dengan produk.',
+    ],
+    tests: [
+      { group: 'Paduan tembaga cor', name: 'Komposisi kimia', refs: [v('Sec. 11 B.9.1 dan Tabel 11.10')] },
+      { group: 'Paduan tembaga cor', name: 'Uji tarik', refs: [v('Sec. 11 B.9.2 dan Tabel 11.11')] },
+      { group: 'Baja cor stainless', name: 'Komposisi kimia', refs: [v('Sec. 7 F.6.1 dan Tabel 7.12')] },
+      { group: 'Baja cor stainless', name: 'Uji tarik', refs: [v('Sec. 7 F.7.1 dan Tabel 7.13')] },
+      { group: 'Baja cor stainless', name: 'Uji impak', refs: [v('Sec. 7 F.7.2 dan Tabel 7.13')] },
+      { name: 'Inspeksi visual dan dimensi', refs: [v('Sec. 11 B.9.3'), ok('Gambar coating poros yang disetujui')] },
+      { name: 'Uji tekan hidrolik', refs: [v('Sec. 11 B.9.4 (tightness test)'), v3('Sec. 4 E.1 (Pressure Tests, shaft liners)')] },
+    ],
+    retest: RETEST_V,
+    marking: ['Simbol/logo manufaktur', 'Nama atau kode paduan', 'Nomor heat atau nomor cor', 'Tanggal uji', 'Tekanan uji'],
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan inspeksi permukaan dan dimensi', 'Laporan uji tekan hidrolik'],
+  },
+  {
+    id: 'C-M03E',
+    title: 'Propeller',
+    items: [{ no: 50 }],
+    scope: 'Fixed Pitch Propeller (FPP) dan Controllable Pitch Propeller (CPP) dari paduan tembaga cor atau baja cor stainless.',
+    prerequisites: [
+      'Foundry punya MPA BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Gambar baling-baling sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Surveyor menyaksikan pengecoran dan sampel uji di foundry. Bila logam dari 2 tungku atau lebih tanpa dicampur di ladle, buat sampel dari tiap tungku.',
+      'Paduan tembaga: sampel uji dibuat seperti Fig. 16.1 Vol.V. Baja cor stainless: sampel menyatu dengan baling-baling di hub atau daun.',
+      NDT_NOTE,
+    ],
+    tests: [
+      { group: 'Paduan tembaga', name: 'Komposisi kimia', refs: [upd('Vol.V Sec. 16 F.1 dan Tabel 16.1', 'ITS menyebut "Sec. 16 P.1". Sec. 16 tidak punya huruf P; Tabel 16.1 (komposisi kimia) ada di bawah F.1. Penafsiran saya; konfirmasi.')] },
+      { group: 'Paduan tembaga', name: 'Uji tarik', refs: [upd('Vol.V Sec. 16 G dan Tabel 16.2', 'ITS menyebut "Sec. 16 P.2". Sifat mekanik dan uji tarik ada di G (G.3 tarik dan specimen). Penafsiran saya; konfirmasi.')] },
+      { group: 'Paduan tembaga', name: 'Uji struktur mikro', refs: [v('Sec. 16 F.2 (metallurgical properties)', 'Baris yang sama di ITS juga menyebut "P.3", butir yang tidak ada di Vol.V; F.2 adalah butir yang berlaku.')] },
+      { group: 'Baja cor stainless', name: 'Komposisi kimia', refs: [upd('Vol.V Sec. 17 E.1 dan Tabel 17.1', 'ITS menyebut "Sec. 17 P.1" (huruf P tidak ada). Penafsiran saya; konfirmasi.')] },
+      { group: 'Baja cor stainless', name: 'Uji tarik dan impak', refs: [upd('Vol.V Sec. 17 F dan Tabel 17.2', 'ITS menyebut "P.2, P.3" dan Tabel 17.3. Di Vol.V Juli 2026 Tabel 17.3 adalah batas jumlah dan ukuran indikasi NDT; sifat mekanik ada di Tabel 17.2.')] },
+      {
+        name: 'Inspeksi visual dan dimensi (diameter, pitch, rake, lebar dan tebal daun)',
+        refs: [
+          v3('Sec. 6 F.2.1'),
+          upd('Vol.V Sec. 16 E dan Sec. 17 D (dimensi dan toleransi)', 'ITS menyebut "H.4" di Sec. 16 dan 17, tetapi H adalah definisi skew dan severity zone dan tidak punya butir 4. Penafsiran saya; konfirmasi.'),
+          ok('Gambar baling-baling yang disetujui'),
+        ],
+      },
+      { name: 'Uji retak permukaan (PT)', refs: [v('Sec. 16 I dan Sec. 17 I (Non-Destructive Tests)')] },
+      { name: 'Balancing (statis; dinamis bila rpm > 500)', refs: [v3('Sec. 6 F.1'), v('Sec. 16 E.2')] },
+      { name: 'Uji tekan, kekedapan, dan fungsi (khusus CPP)', refs: [v3('Sec. 6 F.2.1')] },
+    ],
+    retest: RETEST_V,
+    marking: ['Simbol/logo manufaktur', 'Grade baling-baling', 'Nomor heat atau nomor cor', 'Tanggal inspeksi akhir', 'Simbol kelas es (bila ada)', 'Sudut kemiringan daun (khusus high skew propeller)'],
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan uji retak permukaan', 'Laporan inspeksi struktur mikro (grade Cu1 dan Cu2 saja)', 'Laporan inspeksi dimensi', 'Laporan balancing statis', 'Marking'],
+    notes: ['Dokumen yang diunggah ke OGS dan isian form (skew angle, jumlah daun, arah putar) mengikuti ITS 2.10 dan 2.12.'],
   },
 ];
 

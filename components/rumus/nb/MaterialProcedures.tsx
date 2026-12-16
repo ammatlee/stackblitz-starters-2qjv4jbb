@@ -133,7 +133,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Prosedur sertifikasi (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS. Kelompok H (hull) dulu.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS. Kelompok H (hull) dan M01–M03 (poros, shaft liner, baling-baling) dulu.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"

@@ -3,10 +3,10 @@ import { MATERIAL_ITEMS } from '../lib/materialRules';
 import { PROCEDURES, SEC4_AMENDMENT_EFFECTIVE, editionState, pipeTestPressure, procedureById, proceduresForItem, refTiming } from '../lib/materialProcedures';
 
 describe('PROCEDURES (ITS Part C, kelompok H)', () => {
-  it('12 prosedur C-H01E sampai C-H12E, id unik', () => {
+  it('C-H01E sampai C-H12E lalu C-M01E sampai C-M03E, id unik', () => {
     const ids = PROCEDURES.map((p) => p.id);
-    expect(ids).toEqual(Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`));
-    expect(new Set(ids).size).toBe(12);
+    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E']);
+    expect(new Set(ids).size).toBe(15);
   });
 
   it('setiap tautan item menunjuk item Circular yang ada', () => {
@@ -40,6 +40,26 @@ describe('PROCEDURES (ITS Part C, kelompok H)', () => {
       const r = procedureById(id)!.tests[0].refs[0];
       expect(r.status).toBe('diperbarui');
       expect(r.note).toContain('Vol.AC');
+    }
+  });
+});
+
+describe('Seri M (Vol.III dan Vol.V Juli 2026)', () => {
+  it('M01 sampai M03 tertaut ke item Shaft (38), Shaft Liner (40), Propeller (50)', () => {
+    expect(proceduresForItem(38).map((p) => p.id)).toEqual(['C-M01E']);
+    expect(proceduresForItem(40).map((p) => p.id)).toEqual(['C-M02E']);
+    expect(proceduresForItem(50, 'FPP / CPP').map((p) => p.id)).toEqual(['C-M03E']);
+  });
+  it('M03: uji tarik baja cor stainless memakai Tabel 17.2, bukan 17.3 dari ITS', () => {
+    const row = procedureById('C-M03E')!.tests.find((t) => t.group === 'Baja cor stainless' && t.name === 'Uji tarik dan impak')!;
+    expect(row.refs[0].text).toContain('Tabel 17.2');
+    expect(row.refs[0].status).toBe('diperbarui');
+  });
+  it('acuan huruf "P" yang tidak ada di Vol.V ditandai diperbarui dan memakai kata penafsiran', () => {
+    for (const id of ['C-M01E', 'C-M03E']) {
+      const flagged = procedureById(id)!.tests.flatMap((t) => t.refs).filter((r) => (r.note ?? '').includes('huruf P'));
+      expect(flagged.length > 0, id).toBe(true);
+      for (const r of flagged) expect(r.status).toBe('diperbarui');
     }
   });
 });
