@@ -70,6 +70,14 @@ export const ACS_STEPS = [
   'Unggah ke OGS: F12.1.01, SPS, F22.1.01, sertifikat, dan laporan uji manufaktur.',
 ] as const;
 
+/** Jalur ACS untuk produk yang memakai Type Approval ber-ACS (kopling, gearbox, valve). */
+const ACS_TYPE_APPROVAL: string[] = [
+  'Manufaktur punya Type Approval BKI dengan Alternative Certification Scheme (ACS): cek di OGS atau situs BKI, masih berlaku, surveilans berkala dilakukan sesuai jadwal.',
+  'Belum punya persetujuan: lakukan proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+  'Evaluasi laporan uji yang ditandatangani manufaktur terhadap acuan di bawah. Surveyor memvalidasi laporan, tidak menyaksikan ujinya.',
+  'Buat laporan F22.1.01, lalu validasi sertifikat dan unggah dokumen ke OGS seperti jalur lain.',
+];
+
 const ok = (text: string, note?: string): RuleRef => ({ text, status: 'ok', note });
 const upd = (text: string, note: string, effectiveFrom?: string): RuleRef => ({ text, status: 'diperbarui', note, effectiveFrom });
 const wait = (text: string, note?: string): RuleRef => ({ text, status: 'menunggu', note });
@@ -604,6 +612,177 @@ export const PROCEDURES: Procedure[] = [
     certificate: 'F32.1.02',
     ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan uji tekan', 'Laporan NDT', 'WPS, sertifikat kawat las, dan sertifikat welder'],
   },
+  {
+    id: 'C-M09E',
+    title: 'Coupling',
+    items: [{ no: 41 }, { no: 46 }, { no: 47 }, { no: 48 }, { no: 49 }],
+    scope: 'Kopling poros, kopling gigi (tooth), kopling fleksibel, kopling flange dan clamp, serta clutch.',
+    prerequisites: [
+      'Kopling fleksibel: manufaktur punya Type Approval BKI yang masih berlaku (cek OGS atau situs BKI, surveilans berkala dilakukan). Belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Gambar kopling sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Uji material mengikuti C-H03E dan C-H04E; tidak perlu bila material sudah bersertifikat BKI. Sertifikat klas IACS: material boleh langsung dipakai bila kesesuaian sertifikat dan marking material terbukti.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-H03E (baja cor)', 'C-H04E (round bar)'],
+    tests: [
+      { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar kopling yang disetujui')] },
+      {
+        group: 'Tooth coupling',
+        name: 'NDT',
+        refs: [v3('Sec. 5 G.1.4', 'MT atau PT pada zona surface-hardened bertegangan tinggi dan permukaan shrinkage; manufaktur menerbitkan Manufacturer Inspection Certificate. Kopling untuk penggerak kapal, generator set, dan thruster melintang (≥ 100 kW) diserahkan ke BKI untuk inspeksi akhir.')],
+      },
+      {
+        group: 'Flexible coupling',
+        name: 'Uji',
+        refs: [v3('Sec. 5 G.2.3', 'Spesifikasi dibuktikan lewat pengukuran di fasilitas uji; syarat uji mengikuti Guidance for the Approval and Type Approval of Materials and Equipment for Marine Use (Pt.1, Vol.W).')],
+      },
+      { group: 'Flange dan clamp-type', name: 'NDT', refs: [v3('Sec. 5 G.3')] },
+      {
+        group: 'Clutch',
+        name: 'NDT dan inspeksi akhir',
+        refs: [v3('Sec. 5 G.4.4', 'MT atau PT pada zona surface-hardened dan permukaan shrinkage. Clutch untuk penggerak kapal, generator set, dan thruster melintang diserahkan ke BKI untuk inspeksi akhir dan, bila perlu, uji fungsi dan kekedapan.')],
+      },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji komposisi kimia dan mekanik', 'Mill certificate material kopling', 'Laporan inspeksi visual dan NDT', 'Sertifikat uji material dari BKI (bila material sudah bersertifikat)', 'Gambar kopling yang disetujui BKI (bila belum ada di OGS)'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: ['ITS butir 2.4 juga menyebut "C-H13", padahal Part C hanya memuat C-H01E sampai C-H12E. Cek ke Divisi Material dan Komponen apakah ada prosedur H13.'],
+  },
+  {
+    id: 'C-M10E',
+    title: 'Gear',
+    items: [{ no: 44 }],
+    scope: 'Roda gigi (gear).',
+    prerequisites: [
+      'Gambar gear sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Uji material mengikuti C-H04E sebelum gear dibuat; tidak perlu bila material sudah bersertifikat BKI.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-H04E (round bar)'],
+    tests: [
+      { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar gear yang disetujui')] },
+      {
+        name: 'NDT',
+        refs: [
+          upd(
+            'Vol.V Sec. 6 D.7.8 dan Sec. 6 I',
+            'ITS menyebut "D.7.9" dan "H.4, 5, 6". D.7.9 tidak ada: NDT tempa gigi ada di D.7.8. H.4 sampai 6 juga sudah tidak ada; Sec. 6 H hanya menunjuk Guidance for Marine Industry (Vol.AC) Sec. 4, R-68.',
+          ),
+        ],
+      },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji mekanik dan komposisi kimia', 'Laporan inspeksi visual dan NDT', 'Mill certificate material gear', 'Sertifikat uji material dari BKI (bila material sudah bersertifikat)', 'Gambar gear yang disetujui BKI (bila belum ada di OGS)'],
+  },
+  {
+    id: 'C-M11E',
+    title: 'Gear Box',
+    items: [{ no: 45 }],
+    scope: 'Gearbox untuk penggerak utama dan penggerak bantu esensial.',
+    prerequisites: [
+      'Gambar gearbox sudah disetujui Kantor Pusat (atau punya Design Approval Certificate). Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Gearbox penggerak utama: tiap komponen utama diuji menurut C-M01E (poros), C-M09E (kopling), dan C-M10E (gear).',
+      'Gearbox penggerak bantu esensial: komponen (poros, kopling, gear) cukup dilengkapi sertifikat manufaktur.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-M01E (poros)', 'C-M09E (kopling)', 'C-M10E (gear)'],
+    tests: [
+      { name: 'Balancing (roda gigi, pinion, clutch)', refs: [v3('Sec. 5 F.1')] },
+      { name: 'Inspeksi akhir dan uji operasional', refs: [v3('Sec. 5 F.2.1 (Testing in the manufacturer’s works)')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Sertifikat komponen dan laporan uji poros, gear, dan kopling', 'Laporan uji balancing', 'Gambar gearbox yang disetujui BKI atau Design Approval Certificate (bila belum ada di OGS)'],
+    acsSteps: ACS_TYPE_APPROVAL,
+  },
+  {
+    id: 'C-M15E',
+    title: 'Valve',
+    items: [{ no: 59 }],
+    scope: 'Valve untuk sistem pipa kelas I, II, dan III.',
+    prerequisites: [
+      'Valve untuk pipa kelas I dan II: pembuat casing punya MPA BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Material casing valve kelas I dan II diuji menurut Vol.V Sec. 7, 8, atau 11 (sesuai bahan). Kelas III: cukup sertifikat atau laporan uji dari manufaktur.',
+    ],
+    tests: [
+      { name: 'Uji material casing (kelas I dan II)', refs: [v('Sec. 7 (baja cor), Sec. 8 (besi cor), atau Sec. 11 (paduan tembaga)')] },
+      {
+        name: 'Uji tekan di hadapan surveyor',
+        refs: [v3('Sec. 11 B.4.4', 'Valve pipa kelas I dan II diuji hidrolik 1,5 × PR; valve di sisi kapal minimum 5,0 bar. Shut-off device diuji juga kekedapannya pada tekanan nominal.')],
+      },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji material', 'Laporan uji tekan'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: ['ITS butir 2.2 dan 2.5 menyebut "pump" (casing pompa kelas III, sertifikat pompa); ini sisa dari prosedur pompa, yang dimaksud valve.'],
+  },
+  {
+    id: 'C-M17E',
+    title: 'Windlass',
+    items: [{ no: 66 }],
+    scope: 'Windlass (mesin jangkar).',
+    prerequisites: [
+      'Gambar windlass sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      WPS + ' Kawat las bersertifikat BKI.',
+      'Material komponen windlass (poros, cable lifter/gypsy, housing, frame, brake band, brake spindle, brake bolt, tension strap, stopper bar, chain pulley, axle) diuji di bawah pengawasan surveyor menurut Vol.V; boleh dihilangkan bila sudah bersertifikat klas.',
+      'Penggerak windlass disertifikasi menurut prosedur masing-masing: hidrolik ke C-M12E dan C-E02E, motor listrik ke C-E02E, mesin diesel ke C-M04E, pneumatik ke C-M06E.',
+      NDT_NOTE,
+    ],
+    tests: [
+      { name: 'Uji tekan dan kekedapan', refs: [v3('Sec. 14 D.5.2', 'Mengacu ke A.6.2 secara analog.')] },
+      {
+        name: 'Uji operasional (tanpa beban, continuous duty pull, overload, kecepatan hoisting, kapasitas rem)',
+        refs: [v3('Sec. 14 D.5.3', 'Tanpa beban: 30 menit tiap arah (tambah 5 menit tiap arah per pergantian gear). Uji beban membuktikan continuous duty pull, overload, dan kecepatan hoisting. Kapasitas rem dibuktikan lewat uji atau perhitungan. Bila pabrik tidak punya fasilitas, uji boleh di kapal; di pabrik tetap uji fungsi tanpa beban.')],
+      },
+    ],
+    retest: RETEST_V,
+    marking: ['Diameter nominal rantai jangkar / grade / holding load (% breaking load), contoh 100/K3/45', 'Kedalaman labuh maksimum (meter)'],
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan atau sertifikat material komponen windlass', 'Laporan uji tekan dan kekedapan', 'Laporan uji operasional'],
+    notes: ['ITS menulis "Electric Motorcycle" untuk C-E02E; yang dimaksud motor listrik (Electric Motor).'],
+  },
+  {
+    id: 'C-M18E',
+    title: 'Stern Tube',
+    items: [{ no: 43 }],
+    scope: 'Stern tube dari baja cor, atau dari round bar dan pipa.',
+    prerequisites: [
+      'Gambar stern tube sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Baja cor: foundry punya MPA BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Material baja cor diuji menurut C-H03E. Round bar dan pipa diuji menurut C-H04E dan C-H05E sebelum pembuatan; tidak perlu bila sudah bersertifikat BKI.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-H03E (baja cor)', 'C-H04E (round bar)', 'C-H05E (pipa)'],
+    tests: [
+      {
+        name: 'Inspeksi visual dan pengukuran dimensi',
+        refs: [
+          upd(
+            'Vol.V Sec. 7 A.10.3 (baja cor) atau Sec. 6 B.5.3 (tempa dan round bar)',
+            'ITS menyebut "Sec. 6 H.3 dan Sec. 7 G.5". Sec. 6 H kini hanya NDT tempa dan tidak punya H.3; Sec. 7 G tidak punya butir 5. Isi yang cocok (uji permukaan dan dimensi) ada di A.10.3 dan B.5.3. Penafsiran saya; konfirmasi.',
+          ),
+          ok('Gambar stern tube yang disetujui'),
+        ],
+      },
+      { name: 'NDT sambungan las (UT)', refs: [wait('Rules for Welding (Pt.1, Vol.VI) Sec. 12 I.6.5', 'Belum dicocokkan: perlu Vol.VI.')] },
+      {
+        name: 'Uji kekedapan hidrolik',
+        refs: [v3('Sec. 4 E.2', 'Stern tube cor: tekanan 2,0 bar pada kondisi finished-machined sebelum dipasang, dan uji lagi setelah dipasang. Stern tube dari pelat baja las: cukup diuji saat uji tekan ruang lambung yang dilewatinya.')],
+      },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji komposisi kimia dan mekanik', 'Laporan inspeksi visual dan dimensi', 'Laporan NDT', 'Laporan uji kekedapan hidrolik', 'Mill certificate material stern tube (bila ada)', 'Sertifikat uji material dari BKI (bila material sudah bersertifikat)', 'Gambar stern tube yang disetujui BKI (bila belum ada di OGS)'],
+  },
 ];
 
 export const procedureById = (id: string): Procedure | undefined => PROCEDURES.find((p) => p.id === id);
@@ -692,4 +871,24 @@ export function hydraulicCylinderWitness(pBar: number | null, diMm: number | nul
 export function compressorCrankTest(pinMm: number | null): 'disaksikan' | 'sertifikat-manufaktur' | null {
   if (pinMm === null || !Number.isFinite(pinMm) || pinMm <= 0) return null;
   return pinMm > 50 ? 'disaksikan' : 'sertifikat-manufaktur';
+}
+
+export type PipeClass = 'I' | 'II' | 'III';
+
+/**
+ * Tekanan uji hidrolik valve di hadapan surveyor (Vol.III Sec. 11 B.4.4): kelas pipa I dan II 1,5 × PR;
+ * valve di sisi kapal minimum 5,0 bar. Bila dua-duanya berlaku, nilai yang lebih besar. Kelas III di luar sisi kapal:
+ * B.4.4 tidak mewajibkan uji di hadapan surveyor (bar = null). Shut-off device juga diuji kekedapan pada tekanan nominal.
+ */
+export function valveTestPressure(prBar: number | null, pipeClass: PipeClass | null, shipSide: boolean): { bar: number | null; basis: string } | null {
+  if (pipeClass === null) return null;
+  const parts: { bar: number; why: string }[] = [];
+  if (pipeClass !== 'III') {
+    if (prBar === null || !Number.isFinite(prBar) || prBar <= 0) return null;
+    parts.push({ bar: 1.5 * prBar, why: '1,5 × PR (pipa kelas I dan II)' });
+  }
+  if (shipSide) parts.push({ bar: 5, why: 'valve sisi kapal: minimum 5,0 bar' });
+  if (parts.length === 0) return { bar: null, basis: 'Kelas III di luar sisi kapal: Sec. 11 B.4.4 tidak mewajibkan uji hidrolik di hadapan surveyor.' };
+  const top = parts.reduce((a, b) => (b.bar > a.bar ? b : a));
+  return { bar: Math.round(top.bar * 100) / 100, basis: parts.length > 1 ? `Nilai terbesar dari: ${parts.map((p) => p.why).join('; ')}.` : `${top.why[0].toUpperCase()}${top.why.slice(1)}.` };
 }

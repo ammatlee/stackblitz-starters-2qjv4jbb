@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MATERIAL_ITEMS } from '../lib/materialRules';
-import { PROCEDURES, SEC4_AMENDMENT_EFFECTIVE, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, procedureById, proceduresForItem, refTiming, vesselTestPressure } from '../lib/materialProcedures';
+import { PROCEDURES, SEC4_AMENDMENT_EFFECTIVE, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, procedureById, proceduresForItem, refTiming, valveTestPressure, vesselTestPressure } from '../lib/materialProcedures';
 
 describe('PROCEDURES (ITS Part C, kelompok H)', () => {
-  it('C-H01E sampai C-H12E lalu C-M01E sampai C-M07E, id unik', () => {
+  it('C-H01E sampai C-H12E lalu seri M yang sudah dimasukkan, id unik', () => {
     const ids = PROCEDURES.map((p) => p.id);
-    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E', 'C-M04E', 'C-M05E', 'C-M06E', 'C-M07E']);
-    expect(new Set(ids).size).toBe(19);
+    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E', 'C-M04E', 'C-M05E', 'C-M06E', 'C-M07E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M15E', 'C-M17E', 'C-M18E']);
+    expect(new Set(ids).size).toBe(25);
   });
 
   it('setiap tautan item menunjuk item Circular yang ada', () => {
@@ -196,5 +196,49 @@ describe('compressorCrankTest (Vol.III Sec. 2 M.2.2)', () => {
     expect(compressorCrankTest(50)).toBe('sertifikat-manufaktur');
     expect(compressorCrankTest(50.1)).toBe('disaksikan');
     expect(compressorCrankTest(null)).toBeNull();
+  });
+});
+
+describe('M09, M10, M11, M15, M17, M18', () => {
+  it('tertaut ke item Circular', () => {
+    expect(proceduresForItem(41).map((p) => p.id)).toEqual(['C-M09E']);
+    expect(proceduresForItem(49).map((p) => p.id)).toEqual(['C-M09E']);
+    expect(proceduresForItem(44).map((p) => p.id)).toEqual(['C-M10E']);
+    expect(proceduresForItem(45).map((p) => p.id)).toEqual(['C-M11E']);
+    expect(proceduresForItem(59).map((p) => p.id)).toEqual(['C-H05E', 'C-M15E']);
+    expect(proceduresForItem(66).map((p) => p.id)).toEqual(['C-M17E']);
+    expect(proceduresForItem(43).map((p) => p.id)).toEqual(['C-M18E']);
+  });
+  it('M09, M11, M15 memakai ACS berbasis Type Approval', () => {
+    for (const id of ['C-M09E', 'C-M11E', 'C-M15E']) expect(procedureById(id)!.acsSteps?.[0], id).toContain('Type Approval');
+  });
+  it('M10: NDT gear di D.7.8 (bukan D.7.9 dari ITS)', () => {
+    const r = procedureById('C-M10E')!.tests.find((t) => t.name === 'NDT')!.refs[0];
+    expect(r.text).toContain('D.7.8');
+    expect(r.status).toBe('diperbarui');
+  });
+  it('M18 stern tube: uji kekedapan di Vol.III Sec. 4 E.2', () => {
+    const r = procedureById('C-M18E')!.tests.find((t) => t.name.startsWith('Uji kekedapan'))!.refs[0];
+    expect(r.text).toContain('Sec. 4 E.2');
+  });
+});
+
+describe('valveTestPressure (Vol.III Sec. 11 B.4.4)', () => {
+  it('kelas I dan II: 1,5 × PR', () => {
+    expect(valveTestPressure(16, 'I', false)?.bar).toBe(24);
+    expect(valveTestPressure(10, 'II', false)?.bar).toBe(15);
+  });
+  it('sisi kapal: minimum 5,0 bar; bila 1,5 × PR lebih besar, itu yang dipakai', () => {
+    expect(valveTestPressure(2, 'I', true)?.bar).toBe(5);
+    expect(valveTestPressure(10, 'II', true)?.bar).toBe(15);
+  });
+  it('kelas III: hanya valve sisi kapal yang punya syarat; selain itu tidak diwajibkan', () => {
+    expect(valveTestPressure(null, 'III', true)?.bar).toBe(5);
+    expect(valveTestPressure(null, 'III', false)).toEqual({ bar: null, basis: 'Kelas III di luar sisi kapal: Sec. 11 B.4.4 tidak mewajibkan uji hidrolik di hadapan surveyor.' });
+  });
+  it('masukan tidak lengkap atau tidak valid: null', () => {
+    expect(valveTestPressure(null, 'I', false)).toBeNull();
+    expect(valveTestPressure(10, null, false)).toBeNull();
+    expect(valveTestPressure(-1, 'II', false)).toBeNull();
   });
 });

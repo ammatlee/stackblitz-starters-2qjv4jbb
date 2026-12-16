@@ -4,8 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { Chip, Notice } from '../../Controls';
 import { num } from '../../../lib/classValidity/dateUtils';
 import { MATERIAL_ITEMS } from '../../../lib/materialRules';
-import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, refTiming, vesselTestPressure } from '../../../lib/materialProcedures';
-import type { Procedure, RefStatus, RuleRef, Scheme } from '../../../lib/materialProcedures';
+import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, refTiming, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
+import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../lib/materialProcedures';
 import { NumField, Out } from '../parts';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
@@ -80,6 +80,27 @@ function VesselCalc() {
         <Out label="Tekanan uji hidrostatik" value={test ? String(test.bar) : '—'} unit="bar" tone={test ? 'ok' : 'idle'} />
       </div>
       {test && <p className="mt-1 text-[11px] text-slate-600">{test.basis}</p>}
+    </CalcBox>
+  );
+}
+
+
+function ValveCalc() {
+  const [pr, setPr] = useState('');
+  const [cls, setCls] = useState<PipeClass | null>(null);
+  const [ship, setShip] = useState(false);
+  const r = valveTestPressure(nOrNull(pr), cls, ship);
+  return (
+    <CalcBox title="Tekanan uji hidrolik valve" foot="Vol.III Sec. 11 B.4.4. Shut-off device juga diuji kekedapannya pada tekanan nominal.">
+      <div className="mt-2 flex flex-wrap gap-2">
+        {(['I', 'II', 'III'] as PipeClass[]).map((c) => <Chip key={c} tone="dark" selected={cls === c} onClick={() => setCls(cls === c ? null : c)}>Pipa kelas {c}</Chip>)}
+        <Chip tone="dark" selected={ship} onClick={() => setShip(!ship)}>Valve sisi kapal</Chip>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <NumField label="Tekanan desain (PR)" unit="bar" value={pr} onChange={setPr} />
+        <Out label="Tekanan uji" value={r ? (r.bar === null ? 'Tidak diwajibkan' : String(r.bar)) : '—'} unit={r && r.bar !== null ? 'bar' : undefined} tone={r ? 'ok' : 'idle'} />
+      </div>
+      {r && <p className="mt-1 text-[11px] text-slate-600">{r.basis}</p>}
     </CalcBox>
   );
 }
@@ -181,6 +202,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
       {p.id === 'C-M05E' && <CylinderCalc />}
       {p.id === 'C-M06E' && <CrankCalc />}
       {p.id === 'C-M07E' && <VesselCalc />}
+      {p.id === 'C-M15E' && <ValveCalc />}
     </div>
   );
 }
@@ -202,7 +224,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Prosedur sertifikasi (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS. Kelompok H (hull) dan M01–M07 (mesin dan komponen) dulu.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Cara sertifikasi per produk: uji apa, acuan Rules mana, form laporan, dokumen ke OGS. Kelompok H (hull) dan sebagian seri M (mesin dan komponen) dulu.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
