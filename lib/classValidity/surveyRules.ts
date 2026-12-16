@@ -239,6 +239,12 @@ export function renewalTables(rnIn: number, age: number | null, vt?: string, pro
       if (r.id === 'U8' && rn >= 2) { r.scope = 'REQUIRED'; r.note = rn >= 4 ? 'Semua wind & water strake full length.' : 'Double hull: selected strake di luar cargo area' + (rn === 3 ? ' dan semua strake di cargo area.' : '.') + ' Single hull: lihat Tabel 4-I.2.'; }
       if (r.id === 'U2' && rn === 1) r.note = 'Oil Tanker single hull: 1 section pelat deck di cargo area (Tabel 4-I.2).';
     }
+  // Gas Carrier (Tabel 4-II.3).
+  if (vt === 'Gas Carrier' && rn >= 2)
+    for (const r of ut) {
+      if (r.id === 'U5') { r.scope = 'REQUIRED'; r.note = 'Gas Carrier: setiap pelat deck di cargo area, mulai Renewal II.'; }
+      if (r.id === 'U8') { r.scope = 'REQUIRED'; r.note = rn >= 4 ? 'Semua wind & water strake full length.' : rn === 3 ? 'Semua strake di cargo area dan selected di luarnya.' : 'Selected wind & water strake di luar cargo area.'; }
+    }
   // Chemical Tanker (Tabel 4-I.8).
   if (vt === 'Chemical Tanker' && rn >= 2)
     for (const r of ut) {

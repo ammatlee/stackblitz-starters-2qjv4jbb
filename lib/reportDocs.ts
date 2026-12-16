@@ -63,6 +63,7 @@ export const CATEGORY_OF_TYPE: Record<string, string | null> = {
   'Oil Tanker': null,
   'Chemical Tanker': null,
   'Gas Carrier': null,
+  'Livestock Carrier': null,
   'FSO / FPSO': null,
 };
 

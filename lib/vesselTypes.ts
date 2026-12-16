@@ -17,6 +17,7 @@ export const VESSEL_TYPES = [
   'Oil Tanker',
   'Chemical Tanker',
   'Gas Carrier',
+  'Livestock Carrier',
   'Supply Vessel (PSV/OSV)',
   'Fishing Vessel',
   'Dredger',
@@ -25,7 +26,7 @@ export const VESSEL_TYPES = [
 /** Jenis kapal yang memiliki towing winch. */
 export const TUG_TYPES = ['Tugboat', 'Anchor Handling Tug'];
 /** Jenis kapal dengan palka/hatch cover (item hatch & palka tidak lagi otomatis N/A). */
-export const HOLD_TYPES = ['General Cargo', 'Bulk Carrier', 'Container Ship', 'Oil Tanker', 'Chemical Tanker', 'Gas Carrier'];
+export const HOLD_TYPES = ['General Cargo', 'Bulk Carrier', 'Container Ship', 'Oil Tanker', 'Chemical Tanker', 'Gas Carrier', 'Livestock Carrier'];
 /** Jenis kapal dengan sistem kargo (item mesin kargo tidak lagi otomatis N/A). */
 export const CARGO_SYSTEM_TYPES = ['Oil Tanker', 'Chemical Tanker', 'Gas Carrier'];
 /** Kapal tanpa penggerak sendiri: tidak memiliki Propeller Shaft Survey. Jenis buatan sendiri yang memuat kata barge/pontoon/tongkang dianggap tanpa penggerak. */

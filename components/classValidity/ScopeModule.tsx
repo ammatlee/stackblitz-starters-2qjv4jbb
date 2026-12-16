@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Card, Fold, Progress, CheckRow } from '../../components/classValidity/ui';
+import { gasCarrierItems, roroItems, livestockItems } from '../../lib/classValidity/otherTypesScope';
 import { bulkCarrierItems } from '../../lib/classValidity/bulkCarrierScope';
 import { oilTankerItems } from '../../lib/classValidity/oilTankerScope';
 import { dryCargoItems, type ScopeList } from '../../lib/classValidity/dryCargoScope';
@@ -81,6 +82,12 @@ export default function ScopeModule(p: ScopeProps) {
       dryCargoItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-gc${j}`, ap: it.a }));
     if (vType === 'Bulk Carrier')
       bulkCarrierItems(id as ScopeList, age, A.rn, dsBulk).forEach((it, j) => all.push({ it, id: `${id}-bc${j}`, ap: it.a }));
+    if (vType === 'Gas Carrier')
+      gasCarrierItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-gs${j}`, ap: it.a }));
+    if (vType === 'Ro-Ro Passenger Ship' || vType === 'Ro-Ro Cargo Ship')
+      roroItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-rr${j}`, ap: it.a }));
+    if (vType === 'Livestock Carrier')
+      livestockItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-ls${j}`, ap: it.a }));
     if (vType === 'Oil Tanker' || vType === 'Chemical Tanker')
       oilTankerItems(id as ScopeList, age, A.rn, vType === 'Chemical Tanker').forEach((it, j) => all.push({ it, id: `${id}-ot${j}`, ap: it.a }));
     const rows = all.filter((r) => r.ap !== 'N/A' && (propelled || !NA_UNPROPELLED.includes(r.it.s)) && (hasAnchor || r.it.s !== 'Anchors & Chain Cables'));
