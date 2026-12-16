@@ -3,6 +3,7 @@ import { dryCargoItems } from '../lib/classValidity/dryCargoScope';
 import { oilTankerItems } from '../lib/classValidity/oilTankerScope';
 import { bulkCarrierItems } from '../lib/classValidity/bulkCarrierScope';
 import { gasCarrierItems, roroItems, livestockItems } from '../lib/classValidity/otherTypesScope';
+import { fuelInstallItems } from '../lib/classValidity/fuelInstallScope';
 import { espItems } from '../lib/classValidity/espGeneralScope';
 import { renewalTables } from '../lib/classValidity/surveyRules';
 import { VESSEL_TYPES } from '../lib/vesselTypes';
@@ -32,6 +33,15 @@ describe('item scope per jenis kapal', () => {
   it('Jenis kapal baru ada di database', () => expect(VESSEL_TYPES).toContain('Livestock Carrier'));
 });
 
+describe('instalasi bahan bakar gas (Sec. 3.C)', () => {
+  it('Annual dan Renewal punya item; Intermediate dan Docking tidak', () => {
+    expect(fuelInstallItems('AN').length).toBeGreaterThan(0);
+    expect(fuelInstallItems('RN').length).toBeGreaterThan(0);
+    expect(fuelInstallItems('IN')).toEqual([]);
+    expect(fuelInstallItems('DK')).toEqual([]);
+  });
+});
+
 describe('ketentuan umum ESP', () => {
   const t = (l: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null) => espItems(l, age, rn).map((i) => i.s);
   it('Dokumen ada di Annual, Intermediate dan Renewal; Docking kosong', () => {
@@ -54,7 +64,7 @@ describe('UT per jenis kapal (pelat deck dan wind & water strake)', () => {
   it.each(['Oil Tanker', 'Chemical Tanker', 'Gas Carrier'])('%s: U5 dan U8 mulai Renewal II', (vt) => {
     expect([1, 2, 3, 4].map((rn) => ut(vt, rn, 'U5'))).toEqual(['NONE', 'REQUIRED', 'REQUIRED', 'REQUIRED']);
     expect([1, 2, 3, 4].map((rn) => ut(vt, rn, 'U8'))).toEqual(['NONE', 'REQUIRED', 'REQUIRED', 'REQUIRED']);
-  });
+  });te
   it('Bulk Carrier: U5 mulai Renewal III, U8 mulai Renewal II, U2 dua penampang di Renewal II', () => {
     expect([1, 2, 3, 4].map((rn) => ut('Bulk Carrier', rn, 'U5'))).toEqual(['NONE', 'NONE', 'REQUIRED', 'REQUIRED']);
     expect([1, 2, 3, 4].map((rn) => ut('Bulk Carrier', rn, 'U8'))).toEqual(['NONE', 'REQUIRED', 'REQUIRED', 'REQUIRED']);

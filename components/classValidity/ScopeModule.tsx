@@ -2,6 +2,7 @@ import React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Card, Fold, Progress, CheckRow } from '../../components/classValidity/ui';
 import { gasCarrierItems, roroItems, livestockItems } from '../../lib/classValidity/otherTypesScope';
+import { fuelInstallItems } from '../../lib/classValidity/fuelInstallScope';
 import { espItems } from '../../lib/classValidity/espGeneralScope';
 import { bulkCarrierItems } from '../../lib/classValidity/bulkCarrierScope';
 import { oilTankerItems } from '../../lib/classValidity/oilTankerScope';
@@ -62,6 +63,7 @@ function Row(r: RowProps) {
 export default function ScopeModule(p: ScopeProps) {
   const { A, checks, setCheck, setChecks, name, vType, sel, expiry, extension, yearBuilt, lastNo, shaftSys, setShaftSys, shaftPlan, setShaftPlan, propConn, setPropConn, openCfg, setOpenCfg } = p;
   const quick = !!p.quick;
+  const [gasFuel, setGasFuel] = React.useState(false); // kapal berbahan bakar gas/low flash point; tidak disimpan
   const [dsBulk, setDsBulk] = React.useState(false); // jenis lambung Bulk Carrier; tidak disimpan
   const age = A.age;
   const propelled = p.propelled !== false; // kapal tanpa penggerak: item kemudi, propeller, dan mesin penggerak disembunyikan
@@ -81,6 +83,8 @@ export default function ScopeModule(p: ScopeProps) {
     const all = items.map((it, i) => ({ it, id: `${id}-${i}`, ap: applicability(it.a, it.g, vType, age, it.x) }));
     if (vType === 'General Cargo')
       dryCargoItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-gc${j}`, ap: it.a }));
+    if (gasFuel && vType !== 'Gas Carrier')
+      fuelInstallItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-fu${j}`, ap: it.a }));
     if (vType === 'Oil Tanker' || vType === 'Chemical Tanker' || vType === 'Bulk Carrier')
       espItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-es${j}`, ap: it.a }));
     if (vType === 'Bulk Carrier')
@@ -137,6 +141,11 @@ export default function ScopeModule(p: ScopeProps) {
     <QuickCtx.Provider value={quick}>
       <Card title="Scope Aktif" sub={`${name || 'Kapal'} · ${vType} · ${age ?? '—'} th · ${A.rnLabel}`}
         right={quick ? undefined : <Button onClick={() => setChecks({})} size="sm">Reset checklist</Button>}>
+        {vType !== 'Gas Carrier' && (
+          <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <input type="checkbox" checked={gasFuel} onChange={(e) => setGasFuel(e.target.checked)} /> Berbahan bakar gas / low flash point (Sec. 3.C)
+          </label>
+        )}
         {vType === 'Bulk Carrier' && (
           <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
             <input type="checkbox" checked={dsBulk} onChange={(e) => setDsBulk(e.target.checked)} /> Double skin (Sec. 4-I.F); kosong = single skin (4-I.E)
