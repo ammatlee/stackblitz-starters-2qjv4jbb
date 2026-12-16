@@ -1,3 +1,4 @@
+import { CAST_SET } from './castSteelAcceptance';
 import { PLATE_SET } from './steelPlateAcceptance';
 
 /**
@@ -25,9 +26,9 @@ export type AccParam = {
 
 /** Isian konteks yang menentukan batas (mis. tebal pelat). Nilai disimpan sebagai teks: angka, pilihan, atau 'true' untuk centang. */
 export type AccCtxInput =
-  | { key: string; kind: 'number'; label: string; unit?: string; hint?: string }
-  | { key: string; kind: 'select'; label: string; options: { value: string; label: string }[]; defaultValue: string }
-  | { key: string; kind: 'check'; label: string; /** Hanya tampil untuk grade ini. */ onlyGrade?: string };
+  | { key: string; kind: 'number'; label: string; unit?: string; hint?: string; /** Hanya tampil untuk grade di family ini. */ forFamilies?: string[] }
+  | { key: string; kind: 'select'; label: string; options: { value: string; label: string }[]; defaultValue: string; forFamilies?: string[] }
+  | { key: string; kind: 'check'; label: string; /** Hanya tampil untuk grade ini. */ onlyGrade?: string; forFamilies?: string[] };
 
 export type AccCtx = Record<string, string>;
 
@@ -175,6 +176,7 @@ const ss = (
 
 export const ACCEPTANCE: AcceptanceSet[] = [
   PLATE_SET,
+  CAST_SET,
   {
     procedureId: 'C-M03E',
     source: 'Vol.V Sec. 16 Tabel 16.1 dan 16.2 (paduan tembaga); Sec. 17 Tabel 17.1 dan 17.2 (baja cor stainless), edisi Juli 2026',

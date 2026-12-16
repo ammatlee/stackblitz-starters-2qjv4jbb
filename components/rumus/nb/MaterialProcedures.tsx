@@ -91,11 +91,12 @@ function AccTable({ title, params, gradeId, section, vals, setVal }: { title: st
   );
 }
 
-function CtxInputs({ set, ctx, setCtx, gradeId }: { set: AcceptanceSet; ctx: AccCtx; setCtx: (k: string, v: string) => void; gradeId: string | null }) {
-  if (!set.inputs || set.inputs.length === 0) return null;
+function CtxInputs({ set, ctx, setCtx, gradeId, family }: { set: AcceptanceSet; ctx: AccCtx; setCtx: (k: string, v: string) => void; gradeId: string | null; family: string }) {
+  const shown = (set.inputs ?? []).filter((i) => !i.forFamilies || i.forFamilies.includes(family));
+  if (shown.length === 0) return null;
   return (
     <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-      {set.inputs.map((i) => {
+      {shown.map((i) => {
         if (i.kind === 'number')
           return <NumField key={i.key} label={i.label} unit={i.unit} value={ctx[i.key] ?? ''} onChange={(v) => setCtx(i.key, v)} hint={i.hint} />;
         if (i.kind === 'select')
@@ -158,7 +159,7 @@ function AcceptancePanel({ set }: { set: AcceptanceSet }) {
       {!grade && <p className="mt-2 text-xs text-slate-500">Pilih jenis material untuk melihat batas komposisi kimia dan sifat mekaniknya.</p>}
       {grade && res && (
         <div>
-          <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={grade.id} />
+          <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={grade.id} family={grade.family} />
           {res.warnings?.map((w, i) => <Notice key={i} tone="info" size="xs" className="mt-2">{w}</Notice>)}
           <AccTable title="Komposisi kimia" params={res.chemistry} gradeId={grade.id} section="c" vals={vals} setVal={setVal} />
           <AccTable title="Sifat mekanik" params={res.mechanical} gradeId={grade.id} section="m" vals={vals} setVal={setVal} />
@@ -408,7 +409,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja dan propeller; produk lain menyusul.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja, baja cor, dan propeller; produk lain menyusul.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
