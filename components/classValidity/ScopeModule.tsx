@@ -60,6 +60,7 @@ function Row(r: RowProps) {
 export default function ScopeModule(p: ScopeProps) {
   const { A, checks, setCheck, setChecks, name, vType, sel, expiry, extension, yearBuilt, lastNo, shaftSys, setShaftSys, shaftPlan, setShaftPlan, propConn, setPropConn, openCfg, setOpenCfg } = p;
   const quick = !!p.quick;
+  const [dsBulk, setDsBulk] = React.useState(false); // jenis lambung Bulk Carrier; tidak disimpan
   const age = A.age;
   const propelled = p.propelled !== false; // kapal tanpa penggerak: item kemudi, propeller, dan mesin penggerak disembunyikan
   const hasAnchor = !!p.notation; // tanpa notasi jangkar: item Anchors & Chain Cables (termasuk uji pemompaan chain locker) disembunyikan
@@ -79,7 +80,7 @@ export default function ScopeModule(p: ScopeProps) {
     if (vType === 'General Cargo')
       dryCargoItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-gc${j}`, ap: it.a }));
     if (vType === 'Bulk Carrier')
-      bulkCarrierItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-bc${j}`, ap: it.a }));
+      bulkCarrierItems(id as ScopeList, age, A.rn, dsBulk).forEach((it, j) => all.push({ it, id: `${id}-bc${j}`, ap: it.a }));
     if (vType === 'Oil Tanker' || vType === 'Chemical Tanker')
       oilTankerItems(id as ScopeList, age, A.rn, vType === 'Chemical Tanker').forEach((it, j) => all.push({ it, id: `${id}-ot${j}`, ap: it.a }));
     const rows = all.filter((r) => r.ap !== 'N/A' && (propelled || !NA_UNPROPELLED.includes(r.it.s)) && (hasAnchor || r.it.s !== 'Anchors & Chain Cables'));
@@ -126,6 +127,11 @@ export default function ScopeModule(p: ScopeProps) {
     <QuickCtx.Provider value={quick}>
       <Card title="Scope Aktif" sub={`${name || 'Kapal'} · ${vType} · ${age ?? '—'} th · ${A.rnLabel}`}
         right={quick ? undefined : <Button onClick={() => setChecks({})} size="sm">Reset checklist</Button>}>
+        {vType === 'Bulk Carrier' && (
+          <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <input type="checkbox" checked={dsBulk} onChange={(e) => setDsBulk(e.target.checked)} /> Double skin (Sec. 4-I.F); kosong = single skin (4-I.E)
+          </label>
+        )}
         <div className="flex flex-wrap gap-2 text-xs">
           {nothing && <span className="text-slate-500">{p.quick ? 'Pilih survei di atas.' : 'Pilih survei di tab Status.'}</span>}
           {([['annual', 'Annual'], ['inter', 'Intermediate'], ['renewal', 'Renewal'], ['docking', 'Docking'], ['shaft', 'Propeller Shaft'], ['machinery', 'Mesin & Utilitas']] as const)

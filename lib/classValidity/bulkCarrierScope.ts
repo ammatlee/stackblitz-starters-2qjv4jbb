@@ -1,5 +1,4 @@
-/** Tambahan checklist Bulk Carrier single skin ESP (BKI Rules Pt.1 Vol.I & ITS Part A Sec. 4-I.E).
- *  Double skin (4-I.F) belum dicocokkan. */
+/** Tambahan checklist Bulk Carrier ESP (BKI Rules Pt.1 Vol.I & ITS Part A Sec. 4-I.E single skin, 4-I.F double skin). */
 import type { Item } from './surveyRules';
 
 // Tabel 4-I.11 (close-up single skin); urutan = Renewal I, II, III, IV+.
@@ -11,25 +10,40 @@ const CLOSE_UP = [
   `Semua shell frame di semua palka; semua transverse web dan transverse bulkhead di tangki ballast; ${HOLD_BHD}`,
 ];
 
-export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null): Item[] {
+// Tabel 4-I.14-1 (double skin, bukan ore carrier); Ore carrier: Tabel 4-I.14-2.
+const DS_CLOSE_UP = [
+  '1 transverse web ring di 2 tangki ballast representatif tiap tipe; 2 transverse bulkhead palka terpilih; semua hatch cover dan coaming',
+  '1 transverse web di tiap ballast tank; bulkhead depan dan belakang di 1 ballast tank sisi; 25% web frame atau longitudinal di double side tank depan, tengah, belakang; 1 transverse bulkhead tiap palka; semua hatch cover dan coaming; semua deck dan under-deck di dalam garis hatch',
+  'Semua transverse web dan bulkhead di tiap ballast tank; 25% web frame atau longitudinal di double side tank depan, tengah, belakang dan tangki paling depan; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
+  'Semua transverse web dan bulkhead di tiap ballast tank; semua web frame atau longitudinal di semua double side tank; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
+];
+
+export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null, double = false): Item[] {
   const out: Item[] = [];
   const a = age ?? 0;
-  const add = (s: string, t: string) => out.push({ s, t, a: 'BULK CARRIER (SINGLE SKIN)', n: 'BKI & ITS Sec. 4-I.E' });
+  const add = (s: string, t: string) => out.push({ s, t, a: double ? 'BULK CARRIER (DOUBLE SKIN)' : 'BULK CARRIER (SINGLE SKIN)', n: double ? 'BKI & ITS Sec. 4-I.F' : 'BKI & ITS Sec. 4-I.E' });
   if (list === 'AN') {
     add('Hatch Cover Operation', 'Uji buka-tutup: semua set di 25% panjang depan dan minimal 1 set lain (semua set tercakup dalam 5 tahun); close-up panel hatch cover.');
     add('Hatch Coaming Close-up', 'Coaming, stiffener dan bracket, terutama bagian atas coaming.');
-    if (a >= 10) {
+    if (double) {
+      if (a >= 10) add('Cargo Holds Overall', a > 15 ? 'Overall survey semua cargo hold.' : 'Overall survey 2 cargo hold terpilih.');
+      if (a >= 10) add('Cargo Hold Piping', 'Semua pipa dan penetrasi di palka, termasuk overboard piping.');
+      if (a > 20) add('Double-Side Skin Void Spaces', 'Kapal ≥ 150 m dan > 20 tahun: diperiksa bila diperlukan akibat hasil Intermediate/Renewal.');
+    } else if (a >= 10) {
       add('Cargo Holds Overall', 'Overall survey semua cargo hold.');
       add('Shell Frame Close-up', `Min. 25% frame bagian bawah (± 1/3 panjang) di palka depan${a > 15 ? ' dan 1 palka lain' : ''}; bila perlu perbaikan, diperluas.`);
       add('Cargo Hold Piping', 'Semua pipa dan penetrasi di palka, termasuk overboard piping.');
     }
     add('Water Ingress & Pumping', 'SOLAS XII/12 dan XII/13 (bila berlaku): uji acak water level detector, alarm, sarana drain/pompa depan dan kontrolnya.');
-    add('Foremost Hold (SOLAS XII/9.1)', 'Bulk carrier single side ≥ 150 m yang memenuhi kriteria: persyaratan tambahan Annex B.8.');
+    if (!double) add('Foremost Hold (SOLAS XII/9.1)', 'Bulk carrier single side ≥ 150 m yang memenuhi kriteria: persyaratan tambahan Annex B.8.');
     add('Memorandum Survey (ITS)', 'Memorandum dari Intermediate/Renewal sebelumnya wajib tuntas; bila belum, sertifikat tidak dapat di-endorse.');
     add('Form Laporan (ITS)', `F21.3.01–04, ${a > 15 ? 'F21.3.21' : a >= 10 ? 'F21.3.20' : 'F21.3.19'}, F21.4.01 dan F21.4.11.`);
   }
   if (list === 'IN') {
-    if (a >= 5 && a < 10) {
+    if (double && a >= 5 && a < 10) {
+      add('Ballast Selection', 'Tangki representatif harus mencakup fore peak dan after peak.');
+      add('Cargo Holds', 'Overall survey semua palka; close-up area terpilih bila diperlukan.');
+    } else if (!double && a >= 5 && a < 10) {
       add('Ballast Selection', 'Tangki representatif harus mencakup fore peak dan after peak.');
       add('Cargo Holds & Frame', 'Overall survey semua palka; close-up min. 25% frame di palka depan dan 1 palka lain.');
     }
@@ -39,7 +53,7 @@ export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | 
   if (list === 'RN') {
     add('Ruang di Area Cargo & Piping', 'Semua palka, tangki, pipe tunnel dan ruang di area cargo; piping diuji pada working pressure.');
     if (rn !== null && rn >= 1) {
-      add('Close-up (Tabel 4-I.11)', `${CLOSE_UP[Math.min(rn, 4) - 1]}.`);
+      add(double ? 'Close-up (Tabel 4-I.14-1)' : 'Close-up (Tabel 4-I.11)', `${(double ? DS_CLOSE_UP : CLOSE_UP)[Math.min(rn, 4) - 1]}.${double ? ' Ore carrier: lihat Tabel 4-I.14-2.' : ''}`);
       if (rn >= 2) add('UT Struktur Close-up', 'Pengukuran umum dan pola korosi pada struktur yang di-close-up; side frame Annex B.7 bila berlaku (UR S31).' + (rn >= 3 ? ' Corrugated bulkhead palka No.1/2: Annex B.6 bila berlaku.' : ''));
     }
     add('Tank Test (4.7)', 'Semua batas tangki ballast, deep tank dan palka ballast (tangki: head sampai puncak air pipe; palka: dekat puncak hatch); FO tank representatif.');
