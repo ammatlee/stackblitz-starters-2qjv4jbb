@@ -2,13 +2,59 @@
 
 import React, { useState } from 'react';
 
-/** Checklist surveyor: pipa baja unalloyed umum (Vol.V Juli 2026, Sec. 5 A dan B). */
-type Grade = 'KI-R 360' | 'KI-R 410' | 'KI-R 490';
-const G = {
-  'KI-R 360': { c: 0.17, si: 0.35, mn: 1.2, rm: [360, 500], reh: 235, aL: 25, aT: 23 },
-  'KI-R 410': { c: 0.21, si: 0.35, mn: 1.4, rm: [410, 570], reh: 255, aL: 21, aT: 19 },
-  'KI-R 490': { c: 0.22, si: 0.55, mn: 1.6, rm: [490, 650], reh: 310, aL: 19, aT: 17 },
-} as const;
+/** Pipa baja: seluruh kelompok di Vol.V Juli 2026 Sec. 5 (B umum, C suhu tinggi, D suhu rendah, E austenitik). */
+type Cat = 'B' | 'C' | 'D' | 'E';
+const CAT: Record<Cat, string> = { B: 'Pipa umum', C: 'Suhu tinggi', D: 'Suhu rendah', E: 'Stainless austenitik' };
+type Lim = [string, number | null, number | null];
+type Pipe = { id: string; cat: Cat; chem: Lim[]; rm: [number, number | null]; re: number; aL: number; aT: number; c: number; kvT?: string; note?: string };
+const mx = (el: string, max: number): Lim => [el, null, max];
+const rg = (el: string, min: number, max: number): Lim => [el, min, max];
+const mn = (el: string, min: number): Lim => [el, min, null];
+const lim = ([, a, b]: Lim) => (a !== null && b !== null ? `${a}–${b}` : a !== null ? `≥ ${a}` : `≤ ${b}`);
+
+const bB = (c: number, si: number, m: number): Lim[] => [mx('C', c), mx('Si', si), mx('Mn', m), mx('P', 0.025), mx('S', 0.02), mn('Al', 0.02)];
+const bC = (c: number, si: number, m: Lim): Lim[] => [mx('C', c), mx('Si', si), m, mx('P', 0.025), mx('S', 0.02), mx('Cr', 0.3), mx('Mo', 0.08), mn('Al', 0.02)];
+const alloy = (c: Lim, si: number, m: Lim, ...x: Lim[]): Lim[] => [c, mx('Si', si), m, mx('P', 0.025), mx('S', 0.02), ...x, mx('Al', 0.04)];
+const dT = (c: number, si: Lim, m: Lim): Lim[] => [mx('C', c), si, m, mx('P', 0.025), mx('S', 0.02), mx('Cr', 0.3), mx('Ni', 0.3), mx('Mo', 0.08), mx('Al met', 0.015)];
+const ni = (c: number, p: number, lo: number, hi: number, ...x: Lim[]): Lim[] => [mx('C', c), rg('Si', 0.15, 0.35), rg('Mn', 0.3, 0.85), mx('P', p), mx('S', 0.01), rg('Ni', lo, hi), ...x, mx('V', 0.05)];
+const dA = (c: number, cr: Lim, nik: Lim, ...x: Lim[]): Lim[] => [mx('C', c), mx('Si', 1), mx('Mn', 2), mx('P', 0.04), mx('S', 0.03), cr, nik, ...x];
+const eA = (c: number, si: number, nik: Lim, cr: Lim, ...x: Lim[]): Lim[] => [mx('C', c), mx('Si', si), mx('Mn', 2), mx('P', 0.04), mx('S', 0.03), nik, cr, ...x];
+const P = (id: string, cat: Cat, chem: Lim[], rm: [number, number | null], re: number, aL: number, aT: number, c: number, kvT?: string, note?: string): Pipe => ({ id, cat, chem, rm, re, aL, aT, c, kvT, note });
+
+export const PIPES: Pipe[] = [
+  P('KI-R 360', 'B', bB(0.17, 0.35, 1.2), [360, 500], 235, 25, 23, 0.09),
+  P('KI-R 410', 'B', bB(0.21, 0.35, 1.4), [410, 570], 255, 21, 19, 0.07),
+  P('KI-R 490', 'B', bB(0.22, 0.55, 1.6), [490, 650], 310, 19, 17, 0.07),
+  P('KI-R 360 W', 'C', bC(0.16, 0.35, mx('Mn', 1.2)), [360, 500], 235, 25, 23, 0.09),
+  P('KI-R 410 W', 'C', bC(0.2, 0.4, mx('Mn', 1.4)), [410, 570], 255, 21, 19, 0.07),
+  P('KI-R 460 W', 'C', bC(0.22, 0.4, mx('Mn', 1.4)), [460, 580], 270, 23, 21, 0.07),
+  P('KI-R 510 W', 'C', bC(0.23, 0.55, rg('Mn', 0.8, 1.5)), [510, 650], 355, 19, 17, 0.07),
+  P('0.3Mo', 'C', alloy(rg('C', 0.12, 0.2), 0.35, rg('Mn', 0.4, 0.9), rg('Mo', 0.25, 0.35)), [450, 600], 270, 22, 20, 0.07),
+  P('1Cr0.5Mo', 'C', alloy(rg('C', 0.1, 0.17), 0.35, rg('Mn', 0.4, 0.7), rg('Cr', 0.7, 1.15), rg('Mo', 0.4, 0.6)), [440, 590], 290, 22, 20, 0.07),
+  P('2.25Cr1Mo', 'C', alloy(rg('C', 0.08, 0.14), 0.5, rg('Mn', 0.3, 0.7), rg('Cr', 2, 2.5), rg('Mo', 0.9, 1.1)), [480, 630], 280, 20, 18, 0.07),
+  P('KI-R 360 T', 'D', dT(0.16, mx('Si', 0.4), rg('Mn', 0.4, 1.2)), [360, 490], 255, 25, 23, 0.09, '5 K di bawah suhu desain, min. -20 °C'),
+  P('KI-R 390 T', 'D', dT(0.16, mx('Si', 0.4), rg('Mn', 0.5, 1.5)), [390, 510], 275, 24, 22, 0.07, '5 K di bawah suhu desain, min. -20 °C'),
+  P('KI-R 490 T', 'D', dT(0.18, rg('Si', 0.1, 0.5), mx('Mn', 0.9)), [490, 630], 355, 22, 20, 0.07, '5 K di bawah suhu desain, min. -20 °C'),
+  P('KI-R 0.5 Ni', 'D', [mx('C', 0.16), mx('Si', 0.5), rg('Mn', 0.85, 1.7), mx('P', 0.025), mx('S', 0.015), mx('Cr', 0.15), rg('Ni', 0.3, 0.85), mx('Mo', 0.1), mx('Al met', 0.015)], [490, 610], 355, 22, 20, 0.07, '-60 °C'),
+  P('KI-R 3.5 Ni', 'D', ni(0.15, 0.025, 3.25, 3.75), [440, 620], 345, 22, 20, 0.08, '-95 °C'),
+  P('KI-R 9 Ni', 'D', ni(0.13, 0.02, 8.5, 9.5, mx('Mo', 0.1)), [690, 840], 510, 20, 18, 0.06, '-196 °C'),
+  P('1.4306', 'D', dA(0.03, rg('Cr', 17, 19), rg('Ni', 9, 12)), [480, 680], 215, 40, 35, 0.1, '-196 °C'),
+  P('1.4404', 'D', dA(0.03, rg('Cr', 16.5, 18.5), rg('Ni', 11, 14), rg('Mo', 2, 2.5)), [490, 690], 225, 40, 35, 0.1, '-196 °C'),
+  P('1.4541', 'D', dA(0.08, rg('Cr', 17, 19), rg('Ni', 9, 12)), [510, 710], 235, 35, 30, 0.1, '-196 °C', 'Ti ≥ 5×C, maks. 0,70'),
+  P('1.4550', 'D', dA(0.08, rg('Cr', 17, 19), rg('Ni', 9, 12)), [510, 740], 240, 35, 30, 0.1, '-196 °C', 'Nb ≥ 10×C, maks. 1,00'),
+  P('1.4571', 'D', dA(0.08, rg('Cr', 16.5, 18.5), rg('Ni', 11, 14), rg('Mo', 2, 2.5)), [510, 710], 245, 35, 30, 0.1, '-196 °C', 'Ti ≥ 5×C, maks. 0,80'),
+  ...([
+    ['KI 304TP', 0.08, 1, 8, 11, 18, 20, 205, 520], ['KI 304LTP', 0.03, 1, 9, 13, 18, 20, 175, 480],
+    ['KI 309STP', 0.08, 1, 12, 15, 22, 24, 205, 520], ['KI 310STP', 0.08, 1.5, 19, 22, 24, 26, 205, 520],
+    ['KI 316TP', 0.08, 1, 10, 14, 16, 18, 205, 520], ['KI 316LTP', 0.03, 1, 12, 16, 16, 18, 175, 480],
+    ['KI 317TP', 0.08, 1, 11, 15, 18, 20, 205, 520], ['KI 317LTP', 0.03, 1, 11, 15, 18, 20, 175, 480],
+    ['KI 321TP', 0.08, 1, 9, 13, 17, 19, 205, 520], ['KI 347TP', 0.08, 1, 9, 13, 17, 19, 205, 520],
+  ] as [string, number, number, number, number, number, number, number, number][]).map(([id, c, si, n1, n2, c1, c2, re, rm]) => {
+    const mo = id.includes('316') ? [rg('Mo', 2, 3)] : id.includes('317') ? [rg('Mo', 3, 4)] : [];
+    return P(id, 'E', eA(c, si, rg('Ni', n1, n2), rg('Cr', c1, c2), ...mo), [rm, null], re, 26, 22, 0.1, undefined, id.includes('321') ? 'Ti ≥ 5×C' : id.includes('347') ? 'Nb ≥ 10×C' : undefined);
+  }),
+];
+const rmText = (g: Pipe) => (g.rm[1] ? `${g.rm[0]}–${g.rm[1]}` : `≥ ${g.rm[0]}`);
 
 /** Jumlah batch dan pipa sampel (Sec. 5 A.8.2). Sisa sampai 50 pipa dibagi ke batch lain. */
 export function pipeSamples(n: number, od: number) {
@@ -33,41 +79,48 @@ const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
 type Row = { id: string; test: string; sample: string; req: string; by: string; min?: number; max?: number };
 
 export default function PipeChecklist() {
-  const [grade, setGrade] = useState<Grade>('KI-R 360');
+  const [grade, setGrade] = useState('KI-R 360');
   const [type, setType] = useState('seamless');
   const [info, setInfo] = useState({ n: '', od: '', t: '', p: '' });
   const [res, setRes] = useState<Record<string, string>>({});
   const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
   const n = num(info.n), od = num(info.od), t = num(info.t), p = num(info.p);
-  const g = G[grade];
+  const g = PIPES.find((x) => x.id === grade)!;
   const s = n > 0 && od > 0 ? pipeSamples(n, od) : null;
   const sample = s ? `${s.pipes} pipa (${s.batches} batch)` : 'isi jumlah dan OD';
   const ring = od > 0 && t > 0 ? ringTest(od, t) : null;
-  const ringNeeded = type !== 'seamless' || grade === 'KI-R 490';
+  const cat = g.cat;
+  const ringNeeded = cat !== 'B' || type !== 'seamless' || g.id === 'KI-R 490';
   const ringReq = !ring ? 'isi OD dan tebal'
-    : ring === 'Flattening' ? `H = ${(((1 + (grade === 'KI-R 360' ? 0.09 : 0.07)) * t) / ((grade === 'KI-R 360' ? 0.09 : 0.07) + t / od)).toFixed(1)} mm, tanpa cacat`
-    : ring === 'Expanding' ? `ekspansi min. ${[[0.9, 8], [0.8, 10], [0.7, 12], [0.6, 20], [0.5, 25], [-9, 30]].find(([r]) => (od - 2 * t) / od >= r)![1]} %`
+    : ring === 'Flattening' ? `H = ${(((1 + g.c) * t) / (g.c + t / od)).toFixed(1)} mm, tanpa cacat`
+    : ring === 'Expanding' ? (cat === 'E' || g.c === 0.1 ? 'ekspansi min. 30 %' : 'ekspansi min. sesuai Tabel 5.2')
     : 'deformasi sesuai A.8.5';
   const trans = od >= 200;
-  const heat = 'per heat';
-  const chem = (id: string, label: string, max: number): Row => ({ id, test: label, sample: heat, req: `≤ ${max} %`, by: 'Manufaktur', max });
+  const kvOn = cat === 'B' ? !(t <= 10) : cat === 'D' ? !(t < 6) : cat === 'C';
+  const icc = cat === 'E' || (cat === 'D' && g.c === 0.1);
+  const weld = type === 'saw';
+  const ndt = cat === 'B'
+    ? type === 'seamless' ? '10893-10 U2/C atau 10893-3 F2' : type === 'erw' ? (g.id === 'KI-R 490' ? 'Las: 10893-10 U2/C' : 'Las: 10893-2 E3, -3 F3, -10 U3/C, atau -11 U3') : g.id === 'KI-R 490' ? 'Las: 10893-11 U2 atau -6 R2; logam induk -9 U2' : 'Las: 10893-11 U3 atau -6 R2'
+    : cat === 'E' ? '10893-10 U2/C'
+    : weld ? 'Las: 10893-12 U2 atau -6 R2; logam induk -9 U2' : cat === 'D' ? '10893-10 U2/C atau 10893-3 F2 (feromagnetik)' : '10893-10 U2/C';
 
   const rows: (Row | string)[] = [
-    'Komposisi kimia',
-    chem('c', 'C', g.c), chem('si', 'Si', g.si), chem('mn', 'Mn', g.mn), chem('P', 'P', 0.025), chem('S', 'S', 0.02),
-    { id: 'al', test: 'Al total (kecuali ada pengikat N lain)', sample: heat, req: '≥ 0.020 %', by: 'Manufaktur', min: 0.02 },
+    'Komposisi kimia (%)',
+    ...g.chem.map(([el, min, max]): Row => ({ id: el, test: el, sample: 'per heat', req: lim([el, min, max]), by: 'Manufaktur', min: min ?? undefined, max: max ?? undefined })),
+    ...(g.note ? [{ id: 'stab', test: 'Unsur penstabil', sample: 'per heat', req: g.note, by: 'Manufaktur' }] : []),
     'Mekanik dan teknologi',
-    { id: 'rm', test: 'Tensile Rm', sample, req: `${g.rm[0]}–${g.rm[1]} N/mm²`, by: 'Surveyor', min: g.rm[0], max: g.rm[1] },
-    { id: 'reh', test: 'Yield ReH', sample, req: `≥ ${g.reh} N/mm²`, by: 'Surveyor', min: g.reh },
+    { id: 'rm', test: 'Tensile Rm', sample, req: `${rmText(g)} N/mm²`, by: 'Surveyor', min: g.rm[0], max: g.rm[1] ?? undefined },
+    { id: 're', test: cat === 'E' ? 'Proof stress' : 'Yield / proof stress', sample, req: `≥ ${g.re} N/mm²`, by: 'Surveyor', min: g.re },
     { id: 'a', test: 'Elongation A5 (longitudinal)', sample, req: `≥ ${g.aL} % (transv. ≥ ${g.aT} %)`, by: 'Surveyor', min: g.aL },
-    ...(t > 0 && t <= 10 ? [] : [{ id: 'kv', test: `Impak KV 0 °C, rata-rata 3 (${trans ? 'transversal' : 'longitudinal boleh'}), bila t > 10 mm`, sample, req: trans ? '≥ 27 J' : '≥ 41 J (transv. ≥ 27 J)', by: 'Surveyor', min: trans ? 27 : 41 }]),
-    ...(ringNeeded ? [{ id: 'ring', test: `Ring test ${ring ?? ''}`, sample: '2 pipa dari 1 batch', req: ringReq, by: 'Surveyor' }] : []),
+    ...(kvOn ? [{ id: 'kv', test: `Impak KV rata-rata 3, ${g.kvT ?? (cat === 'B' ? '0 °C' : 'suhu ruang')}`, sample, req: cat === 'D' ? '≥ 41 J long. / 27 J transv. (tunggal min. 29 / 19)' : trans ? '≥ 27 J transversal' : '≥ 41 J long. (transv. ≥ 27 J)', by: 'Surveyor', min: trans ? 27 : 41 }] : []),
+    ...(cat === 'E' ? [{ id: 'kve', test: 'Impak (suhu ruang)', sample, req: 'sesuai standar pipa yang diakui', by: 'Surveyor' }] : []),
+    ...(ringNeeded ? [{ id: 'ring', test: `Ring test ${ring ?? ''}`, sample: cat === 'E' ? (n > 0 ? `${Math.ceil(n * 0.02)} pipa (2 %)` : '2 % pipa') : '2 pipa dari 1 batch', req: ringReq, by: 'Surveyor' }] : []),
+    ...(cat === 'C' && weld ? [{ id: 'bend', test: 'Weld seam bend test', sample: 'sesuai Vol.VI', req: 'Mandrel 3t (Vol.VI Sec. 11 D)', by: 'Surveyor' }] : []),
+    ...(cat === 'C' || cat === 'E' ? [{ id: 'ht', test: 'Tarik suhu tinggi (bila diminta)', sample: 'A.8.3 / order', req: cat === 'C' ? 'Rp0.2 sesuai Tabel 5.9' : 'Sesuai standar pipa', by: 'Surveyor' }] : []),
+    ...(icc ? [{ id: 'icc', test: 'Korosi intergranular (ISO 3651-2)', sample: 'min. 2 sampel per heat', req: cat === 'D' ? 'Bila diminta order atau tanpa C rendah/penstabil' : 'Chemical tanker, atau tanpa C rendah/penstabil', by: 'Surveyor' }] : []),
     'Pemeriksaan',
     { id: 'vis', test: 'Permukaan, diameter, tebal', sample: 'setiap pipa', req: 'A.8.6 dan standar pipa', by: 'Manufaktur, lalu diserahkan ke surveyor' },
-    { id: 'ndt', test: 'NDT seluruh panjang (ISO 10893-1)', sample: 'setiap pipa', by: 'Manufaktur', req:
-      type === 'seamless' ? 'Cacat longitudinal: 10893-10 U2/C atau 10893-3 F2'
-      : type === 'erw' ? (grade === 'KI-R 490' ? 'UT las: 10893-10 U2/C' : 'Las: 10893-2 E3, -3 F3, -10 U3/C, atau -11 U3')
-      : grade === 'KI-R 490' ? 'Las: 10893-11 U2 atau -6 R2; logam induk -9 U2; ujung -8' : 'Las: 10893-11 U3 atau -6 R2' },
+    { id: 'ndt', test: 'NDT seluruh panjang (ISO 10893-1)', sample: 'setiap pipa', req: ndt, by: 'Manufaktur' },
     { id: 'hyd', test: 'Uji kekedapan', sample: 'setiap pipa', by: 'Manufaktur', req: `${p > 0 && p <= 25 ? '50 bar (boleh)' : '80 bar'}, tidak bocor; dibatasi agar yield tidak terlampaui` },
     'Dokumen',
     { id: 'mark', test: 'Marking: grade, tanda pabrik, heat no.', sample: '± 300 mm dari ujung', req: 'A.9', by: 'Surveyor cek' },
@@ -86,8 +139,8 @@ export default function PipeChecklist() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-1 text-xs">
-        <select aria-label="Grade" className={IN} value={grade} onChange={(e) => { setGrade(e.target.value as Grade); setRes({}); }}>
-          {Object.keys(G).map((k) => <option key={k}>{k}</option>)}
+        <select aria-label="Grade" className={IN} value={grade} onChange={(e) => { setGrade(e.target.value); setRes({}); }}>
+          {(Object.keys(CAT) as Cat[]).map((c) => <optgroup key={c} label={CAT[c]}>{PIPES.filter((x) => x.cat === c).map((x) => <option key={x.id}>{x.id}</option>)}</optgroup>)}
         </select>
         <select aria-label="Jenis pipa" className={IN} value={type} onChange={(e) => setType(e.target.value)}>
           <option value="seamless">Seamless</option><option value="erw">Pressure welded</option><option value="saw">Fusion welded</option>
@@ -130,7 +183,9 @@ export function PipeParams() {
   const n = num(v.n), od = num(v.od), t = num(v.t);
   const s = n > 0 && od > 0 ? pipeSamples(n, od) : null;
   const ring = od > 0 && t > 0 ? ringTest(od, t) : null;
-  const h = (c: number) => (((1 + c) * t) / (c + t / od)).toFixed(1);
+  const [cat, setCat] = useState<Cat>('B');
+  const list = PIPES.filter((g) => g.cat === cat);
+  const els = Array.from(new Set(list.flatMap((g) => g.chem.map((c) => c[0]))));
   const table = (title: string, head: string[], body: (string | number)[][]) => (
     <div className="mb-3 overflow-x-auto">
       <p className="text-xs font-bold text-slate-800">{title}</p>
@@ -140,14 +195,14 @@ export function PipeParams() {
       </table>
     </div>
   );
-  const grades = Object.entries(G);
   return (
     <div>
-      {table('Komposisi kimia, % (Tabel 5.4)', ['Grade', 'C maks', 'Si maks', 'Mn maks', 'P maks', 'S maks', 'Al min*'],
-        grades.map(([k, g]) => [k, g.c, g.si, g.mn, 0.025, 0.02, 0.02]))}
-      {table('Sifat mekanik (Tabel 5.5)', ['Grade', 'Rm N/mm²', 'ReH min', 'A5 long/transv %', 'KV 0 °C long/transv J**'],
-        grades.map(([k, g]) => [k, `${g.rm[0]}–${g.rm[1]}`, g.reh, `${g.aL}/${g.aT}`, '41/27']))}
-      <p className="mb-2 text-[10px] text-slate-500">* Tidak berlaku bila ada unsur pengikat nitrogen lain yang cukup. ** Untuk tebal dinding &gt; 10 mm.</p>
+      <select aria-label="Kelompok pipa" className={`${IN} mb-2 text-xs`} value={cat} onChange={(e) => setCat(e.target.value as Cat)}>
+        {(Object.keys(CAT) as Cat[]).map((c) => <option key={c} value={c}>{CAT[c]}</option>)}
+      </select>
+      {table('Komposisi kimia, %', ['Grade', ...els], list.map((g) => [g.id, ...els.map((el) => { const c = g.chem.find((x) => x[0] === el); return c ? lim(c) : '—'; })]))}
+      {table('Sifat mekanik', ['Grade', 'Rm N/mm²', 'Yield/proof min', 'A5 long/transv %', 'Impak', 'Catatan'],
+        list.map((g) => [g.id, rmText(g), g.re, `${g.aL}/${g.aT}`, cat === 'E' ? 'per standar' : `41/27 J ${g.kvT ?? (cat === 'B' ? '0 °C' : 'suhu ruang')}`, g.note ?? '—']))}
       <div className="mb-2 grid grid-cols-3 gap-1 text-xs">
         {([['n', 'Jumlah pipa'], ['od', 'OD (mm)'], ['t', 'Tebal (mm)']] as const).map(([k, l]) => (
           <input key={k} inputMode="decimal" aria-label={l} placeholder={l} className={IN} value={v[k]} onChange={(e) => setV((o) => ({ ...o, [k]: e.target.value }))} />
@@ -157,8 +212,7 @@ export function PipeParams() {
         ['Jumlah batch', s ? s.batches : '—'],
         ['Pipa sampel uji tarik', s ? s.pipes : '—'],
         ['Jenis ring test', ring ?? '—'],
-        ['Jarak pelat flattening H, KI-R 360', ring === 'Flattening' ? `${h(0.09)} mm` : '—'],
-        ['Jarak pelat flattening H, KI-R 410/490', ring === 'Flattening' ? `${h(0.07)} mm` : '—'],
+        ...list.map((g) => [`Flattening H, ${g.id}`, ring === 'Flattening' ? `${(((1 + g.c) * t) / (g.c + t / od)).toFixed(1)} mm` : '—']),
       ])}
     </div>
   );
