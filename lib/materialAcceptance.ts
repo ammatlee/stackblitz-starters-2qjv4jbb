@@ -8,6 +8,7 @@ import { PLATE_SET } from './steelPlateAcceptance';
  *
  * Sumber angka: Rules for Materials (Pt.1, Vol.V) edisi Juli 2026, dicocokkan baris per baris ke tabelnya.
  */
+import { FORGING_CHAIN } from './forgingChainAcceptance';
 
 export type Req = { min?: number; max?: number; /** Batas bawah berarti "lebih besar dari" (tanda > di tabel), bukan "sama dengan atau lebih besar". */ minExclusive?: boolean };
 
@@ -196,4 +197,4 @@ export const ACCEPTANCE: AcceptanceSet[] = [
   },
 ];
 
-export const acceptanceFor = (procedureId: string): AcceptanceSet | undefined => ACCEPTANCE.find((a) => a.procedureId === procedureId);
+export const acceptanceFor = (procedureId: string): AcceptanceSet | undefined => [...ACCEPTANCE, ...FORGING_CHAIN].find((a) => a.procedureId === procedureId);
