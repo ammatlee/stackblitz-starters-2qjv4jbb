@@ -145,18 +145,10 @@ function AcceptancePanel({ set }: { set: AcceptanceSet }) {
 
   return (
     <div>
-      <p className="text-xs font-bold text-slate-800">Jenis material</p>
-      {families.map((f) => (
-        <div key={f} className="mt-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{f}</p>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {set.grades.filter((g) => g.family === f).map((g) => (
-              <Chip key={g.id} selected={gid === g.id} onClick={() => setGid(gid === g.id ? null : g.id)}>{g.label}</Chip>
-            ))}
-          </div>
-        </div>
-      ))}
-      {!grade && <p className="mt-2 text-xs text-slate-500">Pilih jenis material untuk melihat batas komposisi kimia dan sifat mekaniknya.</p>}
+      <p className="mb-2 text-xs text-slate-600">{set.grades.length} grade dalam {families.length} kelompok. Ketuk grade untuk cek hasil uji.</p>
+      {!grade && <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={null} family={families[0]} />}
+      <GradeMatrix set={set} ctx={ctx} section="chemistry" title="Komposisi kimia" gid={gid} onPick={setGid} />
+      <GradeMatrix set={set} ctx={ctx} section="mechanical" title="Sifat mekanik" gid={gid} onPick={setGid} />
       {grade && res && (
         <div>
           <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={grade.id} family={grade.family} />
@@ -178,114 +170,101 @@ function AcceptancePanel({ set }: { set: AcceptanceSet }) {
 
 /* ------------------------------------------------------------------ Hitung cepat */
 
-function CalcBox({ title, children, foot }: { title: string; children: React.ReactNode; foot: string }) {
+const TH = 'border border-slate-200 bg-slate-100 px-2 py-1 text-left font-bold';
+const TD = 'border border-slate-200 px-2 py-1 align-top';
+const CALC_IDS = ['C-H05E', 'C-M15E', 'C-M05E', 'C-M06E', 'C-M07E'];
+
+function CalcTable({ only }: { only?: string }) {
+  const [v, setV] = useState<Record<string, string>>({});
+  const [cls, setCls] = useState('');
+  const [ship, setShip] = useState(false);
+  const n = (k: string) => nOrNull(v[k] ?? '');
+  const inp = (k: string, label: string) => (
+    <input key={k} inputMode="decimal" aria-label={label} placeholder={label} className="mb-1 block w-28 rounded border border-slate-300 bg-yellow-50 px-1.5 py-1" value={v[k] ?? ''} onChange={(e) => setV((o) => ({ ...o, [k]: e.target.value }))} />
+  );
+  const pipe = pipeTestPressure(n('pipe'));
+  const valve = valveTestPressure(n('valve'), (cls || null) as PipeClass | null, ship);
+  const cyl = hydraulicCylinderWitness(n('cylP'), n('cylD'));
+  const crank = compressorCrankTest(n('crank'));
+  const air = airVesselClass(n('airP'), n('airT'));
+  const test = vesselTestPressure(n('mawp'), n('des'));
+  const rows = [
+    { id: 'C-H05E', name: 'Uji hidrolik pipa', input: inp('pipe', 'Tek. kerja (bar)'), out: pipe ? `${pipe.bar} bar` : '—', basis: 'Vol.V Sec. 5 A.8.8.2' },
+    {
+      id: 'C-M15E', name: 'Uji hidrolik valve', basis: 'Vol.III Sec. 11 B.4.4',
+      input: (
+        <>
+          {inp('valve', 'Tek. desain (bar)')}
+          <select aria-label="Kelas pipa" className="mb-1 block w-28 rounded border border-slate-300 bg-white py-1" value={cls} onChange={(e) => setCls(e.target.value)}>
+            <option value="">Kelas pipa</option><option>I</option><option>II</option><option>III</option>
+          </select>
+          <label className="flex gap-1"><input type="checkbox" checked={ship} onChange={(e) => setShip(e.target.checked)} />Sisi kapal</label>
+        </>
+      ),
+      out: valve ? (valve.bar === null ? 'Tidak diwajibkan' : `${valve.bar} bar`) : '—',
+    },
+    { id: 'C-M05E', name: 'Silinder hidrolik', input: <>{inp('cylP', 'MAWP (bar)')}{inp('cylD', 'Di (mm)')}</>, out: cyl ? `${cyl.product}: ${cyl.witnessed ? 'disaksikan surveyor' : 'tidak wajib disaksikan'}` : '—', basis: 'Vol.III Sec. 14 F.2.2' },
+    { id: 'C-M06E', name: 'Crankshaft kompresor', input: inp('crank', 'Ø crank pin (mm)'), out: crank === null ? '—' : crank === 'disaksikan' ? 'Disaksikan surveyor' : 'Sertifikat manufaktur', basis: 'Vol.III Sec. 2 M.2.2' },
+    { id: 'C-M07E', name: 'Kelas air receiver', input: <>{inp('airP', 'Tek. desain (bar)')}{inp('airT', 'Suhu (°C)')}</>, out: air ? `Kelas ${air}` : '—', basis: 'Vol.III Sec. 8 Tabel 8.1' },
+    { id: 'C-M07E', name: 'Uji hidrostatik air receiver', input: <>{inp('mawp', 'MAWP (bar)')}{inp('des', 'Desain (opsional)')}</>, out: test ? `${test.bar} bar` : '—', basis: 'Vol.III Sec. 8 F.1.2' },
+  ].filter((r) => !only || r.id === only);
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs font-bold text-slate-800">{title}</p>
-      {children}
-      <p className="mt-1 text-[11px] text-slate-600">{foot}</p>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-xs">
+        <thead><tr><th className={TH}>Kalkulator</th><th className={TH}>Input</th><th className={TH}>Hasil</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td className={TD}><b>{r.name}</b><span className="block text-[10px] text-slate-500">{r.basis}</span></td>
+              <td className={TD}>{r.input}</td>
+              <td className={`${TD} font-bold`}>{r.out}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function PipePressure() {
-  const [p, setP] = useState('');
-  const res = pipeTestPressure(nOrNull(p));
+/** Semua grade berdampingan: satu baris per jenis material, satu kolom per parameter. */
+function GradeMatrix({ set, ctx, section, title, gid, onPick }: { set: AcceptanceSet; ctx: AccCtx; section: 'chemistry' | 'mechanical'; title: string; gid: string | null; onPick: (id: string) => void }) {
+  const rows = set.grades.map((g) => ({ g, params: resolveGrade(g, ctx)[section] }));
+  const cols = new Map<string, AccParam>();
+  rows.forEach((r) => r.params.forEach((p) => cols.set(p.key, p)));
+  if (cols.size === 0) return null;
   return (
-    <CalcBox title="Tekanan uji hidrolik pipa" foot="Vol.V Sec. 5 A.8.8.2. Pipa berdinding tipis berdiameter luar besar: tekanan dibatasi agar yield tidak terlampaui (tanpa rumus di Rules).">
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <NumField label="Tekanan kerja pipa" unit="bar" value={p} onChange={setP} />
-        <Out label="Tekanan uji standar" value={res ? String(res.bar) : '—'} unit="bar" tone={res ? 'ok' : 'idle'} />
+    <div className="mb-3">
+      <p className="text-xs font-bold text-slate-800">{title}</p>
+      <div className="mt-1 max-h-80 overflow-auto">
+        <table className="border-collapse whitespace-nowrap text-xs">
+          <thead>
+            <tr>
+              <th className={`${TH} sticky left-0 top-0 z-10`}>Grade</th>
+              {Array.from(cols.values()).map((c) => <th key={c.key} className={`${TH} sticky top-0`}>{c.label}{c.unit ? ` (${c.unit})` : ''}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ g, params }) => (
+              <tr key={g.id} className={gid === g.id ? 'bg-teal-50' : ''}>
+                <th className={`${TD} sticky left-0 text-left ${gid === g.id ? 'bg-teal-100' : 'bg-white'}`}>
+                  <button type="button" className="font-bold underline" onClick={() => onPick(g.id)}>{g.label}</button>
+                </th>
+                {Array.from(cols.keys()).map((k) => {
+                  const p = params.find((x) => x.key === k);
+                  return <td key={k} className={TD}>{p && !p.info ? formatReq(p.req) : '—'}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      {res && <p className="mt-1 text-[11px] text-slate-600">{res.basis}</p>}
-    </CalcBox>
+    </div>
   );
 }
-
-function VesselCalc() {
-  const [pc, setPc] = useState('');
-  const [t, setT] = useState('');
-  const [pb, setPb] = useState('');
-  const [pr, setPr] = useState('');
-  const cls = airVesselClass(nOrNull(pc), nOrNull(t));
-  const test = vesselTestPressure(nOrNull(pb), nOrNull(pr));
-  return (
-    <CalcBox title="Kelas dan tekanan uji air receiver" foot="Kelas dari Vol.III Sec. 8 Tabel 8.1 (udara tekan); tekanan uji dari Sec. 8 F.1.2. Syarat kelas III termasuk di dalam kelas II, jadi yang dipakai kelas paling spesifik.">
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <NumField label="Tekanan desain" unit="bar" value={pc} onChange={setPc} />
-        <NumField label="Suhu desain" unit="°C" value={t} onChange={setT} />
-        <Out label="Kelas pressure vessel" value={cls ? `Kelas ${cls}` : '—'} tone={cls ? 'ok' : 'idle'} />
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <NumField label="MAWP" unit="bar" value={pb} onChange={setPb} />
-        <NumField label="Tekanan desain bila lebih tinggi (opsional)" unit="bar" value={pr} onChange={setPr} />
-        <Out label="Tekanan uji hidrostatik" value={test ? String(test.bar) : '—'} unit="bar" tone={test ? 'ok' : 'idle'} />
-      </div>
-      {test && <p className="mt-1 text-[11px] text-slate-600">{test.basis}</p>}
-    </CalcBox>
-  );
-}
-
-function ValveCalc() {
-  const [pr, setPr] = useState('');
-  const [cls, setCls] = useState<PipeClass | null>(null);
-  const [ship, setShip] = useState(false);
-  const r = valveTestPressure(nOrNull(pr), cls, ship);
-  return (
-    <CalcBox title="Tekanan uji hidrolik valve" foot="Vol.III Sec. 11 B.4.4. Shut-off device juga diuji kekedapannya pada tekanan nominal.">
-      <div className="mt-2 flex flex-wrap gap-2">
-        {(['I', 'II', 'III'] as PipeClass[]).map((c) => <Chip key={c} tone="dark" selected={cls === c} onClick={() => setCls(cls === c ? null : c)}>Pipa kelas {c}</Chip>)}
-        <Chip tone="dark" selected={ship} onClick={() => setShip(!ship)}>Valve sisi kapal</Chip>
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <NumField label="Tekanan desain (PR)" unit="bar" value={pr} onChange={setPr} />
-        <Out label="Tekanan uji" value={r ? (r.bar === null ? 'Tidak diwajibkan' : String(r.bar)) : '—'} unit={r && r.bar !== null ? 'bar' : undefined} tone={r ? 'ok' : 'idle'} />
-      </div>
-      {r && <p className="mt-1 text-[11px] text-slate-600">{r.basis}</p>}
-    </CalcBox>
-  );
-}
-
-function CylinderCalc() {
-  const [p, setP] = useState('');
-  const [d, setD] = useState('');
-  const r = hydraulicCylinderWitness(nOrNull(p), nOrNull(d));
-  return (
-    <CalcBox title="Uji material silinder: perlu disaksikan?" foot="Vol.III Sec. 14 F.2.2: silinder dengan tekanan kerja maksimum × diameter dalam > 20.000 diuji di bawah pengawasan BKI.">
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <NumField label="Tekanan kerja maks. (MAWP)" unit="bar" value={p} onChange={setP} />
-        <NumField label="Diameter dalam silinder" unit="mm" value={d} onChange={setD} />
-        <Out label="MAWP × Di" value={r ? String(r.product) : '—'} tone={r ? (r.witnessed ? 'bad' : 'ok') : 'idle'} />
-        <Out label="Hasil" value={r ? (r.witnessed ? 'Disaksikan surveyor' : 'Tidak wajib disaksikan') : '—'} tone={r ? (r.witnessed ? 'bad' : 'ok') : 'idle'} />
-      </div>
-    </CalcBox>
-  );
-}
-
-function CrankCalc() {
-  const [d, setD] = useState('');
-  const r = compressorCrankTest(nOrNull(d));
-  return (
-    <CalcBox title="Uji material crankshaft kompresor" foot="Vol.III Sec. 2 M.2.2: diameter crank pin hitungan > 50 mm diuji dengan surveyor; ≤ 50 mm cukup Manufacturer Inspection Certificate.">
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <NumField label="Diameter crank pin" unit="mm" value={d} onChange={setD} />
-        <Out label="Hasil" value={r === null ? '—' : r === 'disaksikan' ? 'Disaksikan surveyor' : 'Sertifikat manufaktur'} tone={r === null ? 'idle' : r === 'disaksikan' ? 'bad' : 'ok'} />
-      </div>
-    </CalcBox>
-  );
-}
-
-const CALCS: Record<string, () => React.ReactElement> = {
-  'C-H05E': () => <PipePressure />,
-  'C-M05E': () => <CylinderCalc />,
-  'C-M06E': () => <CrankCalc />,
-  'C-M07E': () => <VesselCalc />,
-  'C-M15E': () => <ValveCalc />,
-};
 
 /* ------------------------------------------------------------------ Satu prosedur */
 
-type Tab = 'kriteria' | 'langkah' | 'acuan';
+type Tab = 'uji' | 'kriteria' | 'langkah';
 
 function StepsTab({ p }: { p: Procedure }) {
   const [scheme, setScheme] = useState<Scheme>('non-acs');
@@ -318,27 +297,26 @@ function StepsTab({ p }: { p: Procedure }) {
   );
 }
 
-function RefsTab({ p, refDate }: { p: Procedure; refDate?: string | null }) {
-  let lastGroup: string | undefined;
+function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
+  const groups = Array.from(new Set(p.tests.map((t) => t.group ?? 'Semua jenis')));
   return (
-    <div className="space-y-2">
-      {p.tests.map((t, i) => {
-        const head = t.group !== lastGroup ? t.group : undefined;
-        lastGroup = t.group;
-        return (
-          <div key={i}>
-            {head && <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">{head}</p>}
-            <div className="rounded-lg border border-slate-100 bg-slate-50 px-2 py-1.5">
-              <p className="text-xs font-semibold text-slate-900">{t.name}</p>
-              <ul className="mt-0.5 space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul>
-            </div>
-          </div>
-        );
-      })}
-      <div className="rounded-lg border border-slate-100 bg-slate-50 px-2 py-1.5">
-        <p className="text-xs font-semibold text-slate-900">Retest bila hasil tidak memenuhi</p>
-        <ul className="mt-0.5"><Ref r={p.retest} refDate={refDate} /></ul>
-      </div>
+    <div className="overflow-x-auto">
+      <p className="mb-1 text-xs text-slate-600">{p.tests.some((t) => t.group) ? `Jenis: ${groups.filter((g) => g !== 'Semua jenis').join(', ')}` : p.scope}</p>
+      <table className="w-full border-collapse text-xs">
+        <thead><tr><th className={TH}>Pengujian</th><th className={TH}>Standar / acuan</th></tr></thead>
+        {groups.map((g) => (
+          <tbody key={g}>
+            <tr><th colSpan={2} className={`${TD} bg-teal-50 text-left`}>{g}</th></tr>
+            {p.tests.filter((t) => (t.group ?? 'Semua jenis') === g).map((t) => (
+              <tr key={t.name}>
+                <td className={`${TD} font-semibold`}>{t.name}</td>
+                <td className={TD}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+        <tbody><tr><td className={`${TD} font-semibold`}>Retest</td><td className={TD}><ul><Ref r={p.retest} refDate={refDate} /></ul></td></tr></tbody>
+      </table>
     </div>
   );
 }
@@ -346,18 +324,17 @@ function RefsTab({ p, refDate }: { p: Procedure; refDate?: string | null }) {
 /** Isi satu prosedur dalam tiga tab: kriteria (angka batas dan hitung cepat), langkah, acuan Rules. Dipakai di Rumus dan tracker. */
 export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const acc = acceptanceFor(p.id);
-  const Calc = CALCS[p.id];
-  const hasCriteria = Boolean(acc || Calc);
-  const [tab, setTab] = useState<Tab>(hasCriteria ? 'kriteria' : 'langkah');
+  const hasCalc = CALC_IDS.includes(p.id);
+  const [tab, setTab] = useState<Tab>('uji');
   const itemNames = p.items
     .map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no && (i.kind === undefined || m.kind === i.kind)))
     .filter((m): m is NonNullable<typeof m> => Boolean(m))
     .map((m) => `${m.no} ${m.product}${m.kind ? ` (${m.kind})` : ''}`);
   const counts = refCounts(p);
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'kriteria', label: 'Kriteria' },
-    { id: 'langkah', label: 'Langkah' },
-    { id: 'acuan', label: 'Acuan Rules' },
+    { id: 'uji', label: 'Pengujian' },
+    { id: 'kriteria', label: 'Parameter & hitung' },
+    { id: 'langkah', label: 'Alur sertifikasi' },
   ];
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -365,7 +342,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
       <h3 className="text-base font-extrabold text-slate-900">{p.title}</h3>
       <p className="mt-1 text-xs text-slate-600">{p.scope}</p>
       {itemNames.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Item Circular 22-SV-185: {itemNames.join('; ')}</p>}
-      {counts.diperbarui > 0 && <p className="mt-1 text-[11px] font-semibold text-amber-700">{counts.diperbarui} acuan ITS sudah diperbarui ke Rules terbaru (lihat tab Acuan Rules).</p>}
+      {counts.diperbarui > 0 && <p className="mt-1 text-[11px] font-semibold text-amber-700">{counts.diperbarui} acuan ITS sudah diperbarui ke Rules terbaru (lihat tab Pengujian).</p>}
 
       <div className="mt-3 flex gap-2">
         {tabs.map((t) => (
@@ -377,12 +354,12 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
         {tab === 'kriteria' && (
           <div>
             {acc && <AcceptancePanel set={acc} />}
-            {!acc && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Tabel yang dipakai ada di tab Acuan Rules.</p>}
-            {Calc && <Calc />}
+            {!acc && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
+            {hasCalc && <CalcTable only={p.id} />}
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
-        {tab === 'acuan' && <RefsTab p={p} refDate={refDate} />}
+        {tab === 'uji' && <TestTable p={p} refDate={refDate} />}
       </div>
     </div>
   );
@@ -418,18 +395,28 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
         onChange={(e) => setQ(e.target.value)}
         aria-label="Cari prosedur"
       />
-      {groups.map((g) => (
-        <div key={g.label} className="mt-2">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{g.label}</p>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {g.items.map((p) => (
-              <Chip key={p.id} selected={sel === p.id} onClick={() => setSel(sel === p.id ? null : p.id)}>
-                {p.title}
-              </Chip>
-            ))}
-          </div>
-        </div>
-      ))}
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs font-bold">Tabel kalkulator</summary>
+        <div className="mt-1"><CalcTable /></div>
+      </details>
+      <div className="mt-2 max-h-72 overflow-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead><tr><th className={TH}>Produk</th><th className={TH}>Jenis</th><th className={TH}>Uji</th><th className={TH}>Angka batas</th></tr></thead>
+          {groups.map((g) => (
+            <tbody key={g.label}>
+              <tr><th colSpan={4} className={`${TD} bg-teal-50 text-left`}>{g.label}</th></tr>
+              {g.items.map((p) => (
+                <tr key={p.id} className={sel === p.id ? 'bg-amber-50' : ''}>
+                  <td className={TD}><button type="button" className="text-left font-semibold underline" onClick={() => setSel(sel === p.id ? null : p.id)}>{p.title}</button></td>
+                  <td className={TD}>{new Set(p.tests.flatMap((t) => (t.group ? [t.group] : []))).size || 1}</td>
+                  <td className={TD}>{new Set(p.tests.map((t) => t.name)).size}</td>
+                  <td className={TD}>{acceptanceFor(p.id) ? '✓' : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
       {list.length === 0 && <p className="mt-2 text-xs text-slate-500">Tidak ada produk yang cocok.</p>}
       {chosen && <div className="mt-3"><ProcedureView key={chosen.id} p={chosen} refDate={date} /></div>}
     </div>
