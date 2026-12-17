@@ -122,3 +122,44 @@ export default function PipeChecklist() {
     </div>
   );
 }
+
+/** Tabel parameter tiap grade dan hitung cepat jumlah sampel serta ring test. */
+export function PipeParams() {
+  const [v, setV] = useState({ n: '', od: '', t: '' });
+  const num = (s: string) => Number(s.replace(',', '.'));
+  const n = num(v.n), od = num(v.od), t = num(v.t);
+  const s = n > 0 && od > 0 ? pipeSamples(n, od) : null;
+  const ring = od > 0 && t > 0 ? ringTest(od, t) : null;
+  const h = (c: number) => (((1 + c) * t) / (c + t / od)).toFixed(1);
+  const table = (title: string, head: string[], body: (string | number)[][]) => (
+    <div className="mb-3 overflow-x-auto">
+      <p className="text-xs font-bold text-slate-800">{title}</p>
+      <table className="mt-1 w-full border-collapse whitespace-nowrap text-xs">
+        <thead><tr>{head.map((x) => <th key={x} className={TH}>{x}</th>)}</tr></thead>
+        <tbody>{body.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i} className={`${TD} ${i ? '' : 'font-bold'}`}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+  const grades = Object.entries(G);
+  return (
+    <div>
+      {table('Komposisi kimia, % (Tabel 5.4)', ['Grade', 'C maks', 'Si maks', 'Mn maks', 'P maks', 'S maks', 'Al min*'],
+        grades.map(([k, g]) => [k, g.c, g.si, g.mn, 0.025, 0.02, 0.02]))}
+      {table('Sifat mekanik (Tabel 5.5)', ['Grade', 'Rm N/mm²', 'ReH min', 'A5 long/transv %', 'KV 0 °C long/transv J**'],
+        grades.map(([k, g]) => [k, `${g.rm[0]}–${g.rm[1]}`, g.reh, `${g.aL}/${g.aT}`, '41/27']))}
+      <p className="mb-2 text-[10px] text-slate-500">* Tidak berlaku bila ada unsur pengikat nitrogen lain yang cukup. ** Untuk tebal dinding &gt; 10 mm.</p>
+      <div className="mb-2 grid grid-cols-3 gap-1 text-xs">
+        {([['n', 'Jumlah pipa'], ['od', 'OD (mm)'], ['t', 'Tebal (mm)']] as const).map(([k, l]) => (
+          <input key={k} inputMode="decimal" aria-label={l} placeholder={l} className={IN} value={v[k]} onChange={(e) => setV((o) => ({ ...o, [k]: e.target.value }))} />
+        ))}
+      </div>
+      {table('Hitung cepat', ['Hitungan', 'Hasil'], [
+        ['Jumlah batch', s ? s.batches : '—'],
+        ['Pipa sampel uji tarik', s ? s.pipes : '—'],
+        ['Jenis ring test', ring ?? '—'],
+        ['Jarak pelat flattening H, KI-R 360', ring === 'Flattening' ? `${h(0.09)} mm` : '—'],
+        ['Jarak pelat flattening H, KI-R 410/490', ring === 'Flattening' ? `${h(0.07)} mm` : '—'],
+      ])}
+    </div>
+  );
+}

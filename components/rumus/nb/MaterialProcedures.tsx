@@ -9,7 +9,7 @@ import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../
 import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
 import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
 import { NumField, Out } from '../parts';
-import PipeChecklist from './PipeChecklist';
+import PipeChecklist, { PipeParams } from './PipeChecklist';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
 const nOrNull = (s: string) => (s.trim() === '' ? null : num(s));
@@ -396,7 +396,8 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
         {tab === 'kriteria' && (
           <div>
             {acc && <AcceptancePanel set={acc} />}
-            {!acc && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
+            {p.id === 'C-H05E' && <PipeParams />}
+            {!acc && p.id !== 'C-H05E' && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
             {hasCalc && <CalcTable only={p.id} />}
           </div>
         )}
