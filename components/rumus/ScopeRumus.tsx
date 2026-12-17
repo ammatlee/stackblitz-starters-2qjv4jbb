@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import ScopeModule from '../classValidity/ScopeModule';
 import DryCargoCard from '../classValidity/DryCargoCard';
+import ClassEntryCard from '../classValidity/ClassEntryCard';
 import { Chip, Notice } from '../Controls';
 import { quickScope, quickSel, QUICK_SURVEYS } from '../../lib/classValidity/quickScope';
 import type { QuickKey } from '../../lib/classValidity/quickScope';
@@ -74,6 +75,8 @@ export default function ScopeRumus() {
       </Block>
 
       {vType === 'General Cargo' && <DryCargoCard A={A} />}
+
+      <ClassEntryCard age={A.age} vType={vType} />
 
       <ScopeModule
         quick

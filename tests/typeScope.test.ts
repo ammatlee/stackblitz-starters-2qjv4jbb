@@ -64,7 +64,7 @@ describe('UT per jenis kapal (pelat deck dan wind & water strake)', () => {
   it.each(['Oil Tanker', 'Chemical Tanker', 'Gas Carrier'])('%s: U5 dan U8 mulai Renewal II', (vt) => {
     expect([1, 2, 3, 4].map((rn) => ut(vt, rn, 'U5'))).toEqual(['NONE', 'REQUIRED', 'REQUIRED', 'REQUIRED']);
     expect([1, 2, 3, 4].map((rn) => ut(vt, rn, 'U8'))).toEqual(['NONE', 'REQUIRED', 'REQUIRED', 'REQUIRED']);
-  });te
+  });
   it('Bulk Carrier: U5 mulai Renewal III, U8 mulai Renewal II, U2 dua penampang di Renewal II', () => {
     expect([1, 2, 3, 4].map((rn) => ut('Bulk Carrier', rn, 'U5'))).toEqual(['NONE', 'NONE', 'REQUIRED', 'REQUIRED']);
     expect([1, 2, 3, 4].map((rn) => ut('Bulk Carrier', rn, 'U8'))).toEqual(['NONE', 'REQUIRED', 'REQUIRED', 'REQUIRED']);
