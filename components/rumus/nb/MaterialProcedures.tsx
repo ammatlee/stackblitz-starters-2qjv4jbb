@@ -362,18 +362,100 @@ function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   );
 }
 
+/** Checklist surveyor satu tabel, template sama dengan pipa baja. */
+function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
+  const [gid, setGid] = useState(set.grades[0].id);
+  const [ctx, setCtxState] = useState<AccCtx>(() => Object.fromEntries((set.inputs ?? []).flatMap((i) => (i.kind === 'select' ? [[i.key, i.defaultValue]] : []))));
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const grade = set.grades.find((g) => g.id === gid) ?? set.grades[0];
+  const res = resolveGrade(grade, ctx);
+  const sampling = SPECIMENS[p.id];
+  const clear = () => setVals({});
+  const head = (text: string) => <tr key={text}><th colSpan={4} className={`${TD} bg-teal-50 text-left`}>{text}</th></tr>;
+  let failed = 0;
+  let empty = 0;
+
+  const numeric = (title: string, params: AccParam[]) => {
+    if (params.length === 0) return null;
+    const raw = Object.fromEntries(params.filter((x) => !x.derive).map((x) => [x.key, nOrNull(vals[x.key] ?? '')]));
+    const { rows, summary } = evaluate(params, raw);
+    failed += summary.tidak;
+    empty += summary.kurang;
+    return (
+      <tbody>
+        {head(title)}
+        {rows.map(({ param: x, value, verdict }) => (
+          <tr key={x.key}>
+            <td className={`${TD} font-semibold`}>{x.label}{x.unit ? ` (${x.unit})` : ''}{x.note && <span className="block text-[10px] font-normal text-slate-500">{x.note}</span>}</td>
+            <td className={TD}>{x.info ? '—' : formatReq(x.req)}</td>
+            <td className={TD}>
+              {x.derive ? fmtVal(value) : <input inputMode="decimal" aria-label={`Hasil ${x.label}`} className="w-16 rounded border border-slate-300 bg-yellow-50 px-1 py-1" value={vals[x.key] ?? ''} onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))} />}
+            </td>
+            <td className={`${TD} ${VERDICT_CLS[verdict]}`}>{verdict === 'lulus' ? 'L' : verdict === 'tidak' ? 'TL' : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    );
+  };
+  const chem = numeric('Komposisi kimia', res.chemistry);
+  const mech = numeric('Sifat mekanik', res.mechanical);
+  const others = p.tests.filter((t) => !/komposisi|mekanik|tarik|impak|kekerasan/i.test(t.name));
+
+  return (
+    <div>
+      <select aria-label="Grade" className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={gid} onChange={(e) => { setGid(e.target.value); clear(); }}>
+        {Array.from(new Set(set.grades.map((g) => g.family))).map((f) => (
+          <optgroup key={f} label={f}>{set.grades.filter((g) => g.family === f).map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</optgroup>
+        ))}
+      </select>
+      <CtxInputs set={set} ctx={ctx} setCtx={(k, v) => setCtxState((o) => ({ ...o, [k]: v }))} gradeId={grade.id} family={grade.family} />
+      {res.warnings?.map((w) => <Notice key={w} tone="info" size="xs" className="mt-2">{w}</Notice>)}
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead><tr>{['Pengujian', 'Batas terima', 'Hasil', 'L/TL'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+          {chem}
+          {mech}
+          <tbody>
+            {head('Pemeriksaan')}
+            {others.map((t) => {
+              const k = `x|${t.group ?? ''}|${t.name}`;
+              if (vals[k] === 'TL') failed += 1;
+              if (!vals[k]) empty += 1;
+              return (
+                <tr key={k}>
+                  <td className={`${TD} font-semibold`}>{t.name}{t.group && <span className="block text-[10px] font-normal text-slate-500">{t.group}</span>}</td>
+                  <td className={TD} colSpan={2}>{t.refs.map((r) => r.text).join('; ')}</td>
+                  <td className={TD}>
+                    <select aria-label={`Status ${t.name}`} value={vals[k] ?? ''} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))}>
+                      <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className={`mt-1 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
+      {sampling ? <SpecimenTable id={p.id} /> : <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>}
+      {res.notes?.map((n) => <p key={n} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
+      <p className="mt-1 text-[11px] text-slate-500">Sumber: {set.source}.</p>
+    </div>
+  );
+}
+
 /** Isi satu prosedur dalam tiga tab: kriteria (angka batas dan hitung cepat), langkah, acuan Rules. Dipakai di Rumus dan tracker. */
 export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const acc = acceptanceFor(p.id);
   const hasCalc = CALC_IDS.includes(p.id);
-  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' ? 'checklist' : 'uji');
+  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || acc ? 'checklist' : 'uji');
   const itemNames = p.items
     .map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no && (i.kind === undefined || m.kind === i.kind)))
     .filter((m): m is NonNullable<typeof m> => Boolean(m))
     .map((m) => `${m.no} ${m.product}${m.kind ? ` (${m.kind})` : ''}`);
   const counts = refCounts(p);
   const tabs: { id: Tab; label: string }[] = [
-    ...(p.id === 'C-H05E' ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
+    ...(p.id === 'C-H05E' || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
     { id: 'uji', label: 'Pengujian' },
     { id: 'kriteria', label: 'Parameter & hitung' },
     { id: 'langkah', label: 'Alur sertifikasi' },
@@ -402,7 +484,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
-        {tab === 'checklist' && <PipeChecklist />}
+        {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} />)}
         {tab === 'uji' && (
           <>
             <TestTable p={p} refDate={refDate} />
