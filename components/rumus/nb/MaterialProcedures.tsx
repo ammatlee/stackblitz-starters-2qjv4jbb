@@ -11,6 +11,7 @@ import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/mat
 import { NumField, Out } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
+import DieselChecklist from './DieselChecklist';
 import PipeChecklist, { PipeParams } from './PipeChecklist';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
@@ -477,14 +478,14 @@ function ComponentMaterial({ id }: { id: string }) {
 export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const acc = acceptanceFor(p.id);
   const hasCalc = CALC_IDS.includes(p.id);
-  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || MACHINERY_IDS.includes(p.id) || acc ? 'checklist' : 'uji');
+  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || p.id === 'C-M04E' || MACHINERY_IDS.includes(p.id) || acc ? 'checklist' : 'uji');
   const itemNames = p.items
     .map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no && (i.kind === undefined || m.kind === i.kind)))
     .filter((m): m is NonNullable<typeof m> => Boolean(m))
     .map((m) => `${m.no} ${m.product}${m.kind ? ` (${m.kind})` : ''}`);
   const counts = refCounts(p);
   const tabs: { id: Tab; label: string }[] = [
-    ...(p.id === 'C-H05E' || p.id === 'C-H09E' || MACHINERY_IDS.includes(p.id) || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
+    ...(p.id === 'C-H05E' || p.id === 'C-H09E' || p.id === 'C-M04E' || MACHINERY_IDS.includes(p.id) || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
     { id: 'uji', label: 'Pengujian' },
     { id: 'kriteria', label: 'Parameter & hitung' },
     { id: 'langkah', label: 'Alur sertifikasi' },
@@ -515,6 +516,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
         {tab === 'langkah' && <StepsTab p={p} />}
         {tab === 'checklist' && COMPONENT_MATERIALS[p.id] && <ComponentMaterial key={p.id} id={p.id} />}
         {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist key={p.id} id={p.id} />}
+        {tab === 'checklist' && p.id === 'C-M04E' && <DieselChecklist />}
         {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
         {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}
         {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} />)}
