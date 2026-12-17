@@ -409,7 +409,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja, baja cor, dan propeller; produk lain menyusul.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja, aluminium, baja cor, dan propeller; produk lain menyusul.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"

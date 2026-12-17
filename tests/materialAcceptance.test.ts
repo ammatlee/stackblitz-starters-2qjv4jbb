@@ -18,6 +18,11 @@ describe('formatReq dan checkValue', () => {
     expect(checkValue({ max: 0.5 }, 0.5)).toBe('lulus');
     expect(checkValue({ max: 0.5 }, 0.51)).toBe('tidak');
   });
+  it('batas bawah eksklusif (tanda >): nilai sama tidak lulus', () => {
+    expect(formatReq({ min: 270, minExclusive: true })).toBe('> 270');
+    expect(checkValue({ min: 270, minExclusive: true }, 270)).toBe('tidak');
+    expect(checkValue({ min: 270, minExclusive: true }, 270.1)).toBe('lulus');
+  });
   it('kosong atau bukan angka: kosong', () => {
     expect(checkValue({ min: 1 }, null)).toBe('kosong');
     expect(checkValue({ min: 1 }, undefined)).toBe('kosong');
@@ -30,7 +35,7 @@ describe('ACCEPTANCE propeller (C-M03E)', () => {
   const g = (id: string) => set.grades.find((x) => x.id === id)!;
   it('terkait ke prosedur yang ada', () => {
     expect(procedureById(set.procedureId)).toBeDefined();
-    expect(ACCEPTANCE.map((a) => procedureById(a.procedureId)?.id)).toEqual(['C-H01E', 'C-H03E', 'C-M03E']);
+    expect(ACCEPTANCE.map((a) => procedureById(a.procedureId)?.id)).toEqual(['C-H01E', 'C-H02E', 'C-H03E', 'C-M03E']);
   });
   it('8 jenis: CU1–CU4 dan 4 baja cor stainless', () => {
     expect(set.grades.map((x) => x.id)).toEqual(['CU1', 'CU2', 'CU3', 'CU4', '12Cr1Ni', '13Cr4Ni', '16Cr5Ni', '19Cr11Ni']);

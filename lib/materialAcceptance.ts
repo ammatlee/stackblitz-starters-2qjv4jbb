@@ -1,3 +1,4 @@
+import { ALUMINIUM_SET } from './aluminiumAcceptance';
 import { CAST_SET } from './castSteelAcceptance';
 import { PLATE_SET } from './steelPlateAcceptance';
 
@@ -8,7 +9,7 @@ import { PLATE_SET } from './steelPlateAcceptance';
  * Sumber angka: Rules for Materials (Pt.1, Vol.V) edisi Juli 2026, dicocokkan baris per baris ke tabelnya.
  */
 
-export type Req = { min?: number; max?: number };
+export type Req = { min?: number; max?: number; /** Batas bawah berarti "lebih besar dari" (tanda > di tabel), bukan "sama dengan atau lebih besar". */ minExclusive?: boolean };
 
 export type AccParam = {
   key: string;
@@ -62,8 +63,8 @@ const fmt = (n: number) => String(n).replace('.', ',');
 
 /** Teks persyaratan: "52 – 62", "maks. 1,0", "min. 245". */
 export function formatReq(req: Req): string {
-  if (req.min !== undefined && req.max !== undefined) return `${fmt(req.min)} – ${fmt(req.max)}`;
-  if (req.min !== undefined) return `min. ${fmt(req.min)}`;
+  if (req.min !== undefined && req.max !== undefined) return `${req.minExclusive ? '> ' : ''}${fmt(req.min)} – ${fmt(req.max)}`;
+  if (req.min !== undefined) return req.minExclusive ? `> ${fmt(req.min)}` : `min. ${fmt(req.min)}`;
   if (req.max !== undefined) return `maks. ${fmt(req.max)}`;
   return '—';
 }
@@ -71,7 +72,7 @@ export function formatReq(req: Req): string {
 /** Batas termasuk nilainya sendiri (52 lulus untuk 52 – 62). Nilai kosong atau bukan angka: 'kosong'. */
 export function checkValue(req: Req, value: number | null | undefined): Verdict {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'kosong';
-  if (req.min !== undefined && value < req.min) return 'tidak';
+  if (req.min !== undefined && (req.minExclusive ? value <= req.min : value < req.min)) return 'tidak';
   if (req.max !== undefined && value > req.max) return 'tidak';
   return 'lulus';
 }
@@ -176,6 +177,7 @@ const ss = (
 
 export const ACCEPTANCE: AcceptanceSet[] = [
   PLATE_SET,
+  ALUMINIUM_SET,
   CAST_SET,
   {
     procedureId: 'C-M03E',
