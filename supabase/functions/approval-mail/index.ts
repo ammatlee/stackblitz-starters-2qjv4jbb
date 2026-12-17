@@ -1,21 +1,20 @@
 /**
- * Edge Function: kirim email "akun disetujui" begitu admin menyetujui akun (profiles.approved false → true).
+ * Edge Function: begitu admin menyetujui akun (profiles.approved false → true), picu GitHub Actions
+ * (.github/workflows/approvals.yml) yang mengirim email "akun disetujui" lewat pengirim yang sama dengan pengingat mingguan
+ * (Gmail/SMTP). Fungsi ini TIDAK mengirim email sendiri dan tidak butuh kunci Resend.
  * Dipanggil oleh Database Webhook (tabel profiles, event Update). Cara pasang: README, bagian "Email akun disetujui".
  *
- * Secret (supabase secrets set ...):
- *   RESEND_API_KEY, MAIL_FROM   sama dengan yang dipakai pengingat mingguan
- *   APP_URL                     (opsional) mis. https://rdk-class.pages.dev
- *   WEBHOOK_SECRET              string acak; harus sama dengan header x-webhook-secret di webhook
+ * Secret (Edge Functions → Secrets):
+ *   WEBHOOK_SECRET   string acak; harus sama dengan header x-webhook-secret di webhook
+ *   GH_TOKEN         token GitHub fine-grained, hanya untuk repo ini, izin "Actions: Read and write"
+ *   GH_REPO          pemilik/nama repo, mis. budi/rdk-class
+ *   GH_REF           (opsional) cabang tempat workflow berada; bawaan "main"
  * SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY disediakan Supabase otomatis.
  * Saklar: app_settings.email_approval = 'on' (halaman Admin). Tidak ada baris = tidak ada email.
- *
- * Cegah email ganda: penanda profiles.approval_notified_at diklaim DULU (update ... where null), baru kirim.
- * Gagal kirim: penanda dikosongkan lagi dan fungsi menjawab 500 (cabut lalu setujui ulang untuk mencoba lagi).
- * Persetujuan dicabut: penanda dikosongkan, jadi persetujuan berikutnya mengirim email lagi.
+ * Persetujuan dicabut: penanda profiles.approval_notified_at dikosongkan, jadi persetujuan berikutnya mengirim email lagi.
  * Berkas ini berjalan di Deno, bukan bagian build Next.js dan dikecualikan dari tsc (lihat tsconfig).
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { buildApprovalMail } from '../_shared/approvalMail.ts';
 
 type Profile = { user_id: string; email: string | null; approved: boolean };
 type Payload = { type?: string; table?: string; record?: Profile | null; old_record?: Profile | null };
@@ -56,37 +55,36 @@ Deno.serve(async (req: Request) => {
   }
   if (!(p.record.approved && !p.old_record.approved)) return json(200, { skipped: 'bukan persetujuan baru' });
 
-  const email = (p.record.email ?? '').trim();
-  if (!email) return json(200, { skipped: 'akun tanpa email' });
-
   const s = await sb.from('app_settings').select('value').eq('key', 'email_approval').maybeSingle();
   if (s.error) return json(500, { error: 'Gagal membaca pengaturan: ' + s.error.message });
   if (s.data?.value !== 'on') return json(200, { skipped: 'saklar email_approval mati' });
 
-  const apiKey = Deno.env.get('RESEND_API_KEY');
-  const from = Deno.env.get('MAIL_FROM');
-  if (!apiKey || !from) return json(500, { error: 'RESEND_API_KEY atau MAIL_FROM belum diisi.' });
+  const token = Deno.env.get('GH_TOKEN');
+  const repo = Deno.env.get('GH_REPO');
+  if (!token || !repo) return json(500, { error: 'GH_TOKEN atau GH_REPO belum diisi.' });
+  const ref = Deno.env.get('GH_REF') || 'main';
 
-  const claim = await sb.from('profiles').update({ approval_notified_at: new Date().toISOString() }).eq('user_id', id).is('approval_notified_at', null).select('user_id');
-  if (claim.error) return json(500, { error: 'Gagal menandai: ' + claim.error.message });
-  if (!claim.data || claim.data.length === 0) return json(200, { skipped: 'sudah pernah diberi tahu' });
-
-  const mail = buildApprovalMail(email, Deno.env.get('APP_URL'));
-  let failure = '';
   try {
-    const r = await fetch('https://api.resend.com/emails', {
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/approvals.yml/dispatches`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [email], subject: mail.subject, text: mail.text, html: mail.html }),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'rdk-approval-mail',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref }),
     });
-    if (!r.ok) failure = `Resend ${r.status}: ${(await r.text()).slice(0, 200)}`;
+    if (r.status !== 204) {
+      const msg = `GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`;
+      console.error(msg);
+      return json(500, { error: msg });
+    }
   } catch (e) {
-    failure = e instanceof Error ? e.message : String(e);
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(msg);
+    return json(500, { error: msg });
   }
-  if (failure) {
-    await sb.from('profiles').update({ approval_notified_at: null }).eq('user_id', id);
-    console.error(`Gagal kirim ke ${email}: ${failure}`);
-    return json(500, { error: failure });
-  }
-  return json(200, { sent: true });
+  return json(200, { dispatched: true });
 });

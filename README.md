@@ -48,7 +48,7 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - `lib/bulletinComments.ts`, `components/bulletin/BulletinComments.tsx` — komentar per entri; SQL-nya `sql/bulletin_comments.sql` (opsional: tanpa SQL itu bagian komentar tersembunyi). Hanya pengguna login yang melihat; hanya akun disetujui atau admin yang menulis; hapus oleh penulis atau admin; tidak ada edit. Komentar ikut terhapus bila entrinya dihapus, dan belum ikut cadangan JSON. Dites di `tests/bulletinComments.test.ts`.
 - `lib/restoreExtra.ts` — pemulihan Bulletin, komentar Bulletin, pengaturan laporan, dan jenis kapal sendiri (aturan sama dengan `restore.ts`: hanya menambah, hanya milik akun sendiri). Dites di `tests/restoreExtra.test.ts`.
 - `lib/offlineQueue.ts`, `lib/offlineQueueStore.ts` — mesin antrean perubahan offline (tambah dengan id buatan klien, ubah dengan version dasar, hapus; peleburan per baris; konflik tidak pernah menimpa). **Belum disambungkan ke layar mana pun**: lihat bagian "Antrean offline" di bawah. Dites di `tests/offlineQueue.test.ts`.
-- `supabase/functions/approval-mail/`, `supabase/functions/_shared/approvalMail.ts`, `sql/approval_notify.sql`, `components/admin/ApprovalMailSwitch.tsx` — email akun disetujui (lihat bagian "Email akun disetujui").
+- `supabase/functions/approval-mail/`, `supabase/functions/_shared/approvalMail.ts`, `lib/approvalRun.ts`, `lib/sendMail.ts`, `scripts/send-approvals.ts`, `.github/workflows/approvals.yml`, `sql/approval_notify.sql`, `components/admin/ApprovalMailSwitch.tsx` — email akun disetujui (lihat bagian "Email akun disetujui").
 - `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.
 
 ## Cadangan dan pemulihan
@@ -82,18 +82,24 @@ Belum ada pengaturan berhenti berlangganan per akun; bila dibutuhkan, tambahkan 
 
 ## Email akun disetujui
 
-Begitu admin menekan **Setujui**, anggota menerima email berisi tautan ke `/login`. Kode: `supabase/functions/approval-mail/index.ts` (Edge Function, Deno), isi email di `supabase/functions/_shared/approvalMail.ts` (fungsi murni, dites di `tests/approvalMail.test.ts`). Pengirimnya Resend dengan `MAIL_FROM` yang sama dengan pengingat mingguan.
+Begitu admin menekan **Setujui**, anggota menerima email berisi tautan ke `/login`. Alurnya:
 
-Cara kerja: Database Webhook pada tabel `profiles` (event Update) memanggil fungsi. Fungsi hanya bertindak bila `approved` berubah dari false ke true, saklar `email_approval` = `on`, dan akun punya email. Penanda `profiles.approval_notified_at` diklaim sebelum kirim, jadi tidak ada email ganda; bila kirim gagal, penanda dikosongkan lagi (cabut lalu setujui ulang untuk mencoba lagi). Mencabut persetujuan mengosongkan penanda, jadi persetujuan berikutnya mengirim email lagi.
+1. Database Webhook pada tabel `profiles` (event Update) memanggil Edge Function `supabase/functions/approval-mail/index.ts`.
+2. Fungsi itu hanya bertindak bila `approved` berubah dari false ke true dan saklar `email_approval` = `on`. Ia **tidak mengirim email sendiri**: ia memicu GitHub Actions `.github/workflows/approvals.yml`.
+3. Workflow menjalankan `scripts/send-approvals.ts` (logika di `lib/approvalRun.ts`, dites di `tests/approvalRun.test.ts`). Script mengirim email ke tiap akun disetujui yang `profiles.approval_notified_at`-nya kosong, lewat pengirim yang sama dengan pengingat mingguan (`lib/sendMail.ts`: Gmail/SMTP bila `SMTP_USER` dan `SMTP_PASS` terisi, bila tidak Resend). Penanda diklaim sebelum kirim, jadi tidak ada email ganda; bila kirim gagal, klaim dilepas dan dicoba lagi pada putaran berikutnya.
+4. Sekali sehari (08.30 WIB) workflow berjalan sendiri sebagai jaring pengaman bila pemicu terlewat. Email biasanya tiba 1-2 menit setelah Setujui.
+
+Isi email: `supabase/functions/_shared/approvalMail.ts` (fungsi murni, dites di `tests/approvalMail.test.ts`). Mencabut persetujuan mengosongkan penanda, jadi persetujuan berikutnya mengirim email lagi.
 
 Pasang sekali:
-1. Supabase → SQL Editor: jalankan `sql/approval_notify.sql`. Akun yang sudah disetujui ditandai terkirim (tidak ada email susulan).
-2. Deploy fungsi: `supabase functions deploy approval-mail --no-verify-jwt`
-3. Isi secret: `supabase secrets set RESEND_API_KEY=... MAIL_FROM="RDK <rdk@domain-anda>" APP_URL=https://rdk-class.pages.dev WEBHOOK_SECRET=<string-acak-panjang>`
-4. Supabase → Database → Webhooks → Create: tabel `profiles`, event **Update**, tipe **Supabase Edge Functions** → `approval-mail`, metode POST, tambah header `x-webhook-secret` berisi nilai `WEBHOOK_SECRET` yang sama.
-5. Halaman Admin → nyalakan **Email akun disetujui** (tanpa baris = mati).
+1. Supabase → SQL Editor: jalankan `sql/approval_notify.sql` (akun yang sudah disetujui ditandai terkirim; tidak ada email susulan).
+2. GitHub → Settings → Secrets and variables → Actions: isi `SMTP_USER` (alamat Gmail) dan `SMTP_PASS` (App Password Gmail, perlu verifikasi 2 langkah aktif). `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, dan `APP_URL` sudah ada dari pengingat.
+3. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained: token untuk repo ini saja, izin **Actions: Read and write**. Salin tokennya.
+4. Supabase → Edge Functions → fungsi `approval-mail` (isi dengan kode `index.ts`) → Secrets: `WEBHOOK_SECRET` (string acak), `GH_TOKEN` (token tadi), `GH_REPO` (`pemilik/nama-repo`), opsional `GH_REF` (bawaan `main`).
+5. Supabase → Database → Webhooks: tabel `profiles`, event **Update**, tipe Supabase Edge Functions → fungsi itu, POST, header `x-webhook-secret` berisi nilai `WEBHOOK_SECRET` yang sama.
+6. Halaman Admin → nyalakan **Email akun disetujui** (tanpa baris = mati).
 
-Mencoba: buat akun uji, setujui, lalu lihat Edge Functions → approval-mail → Logs. Jawaban `skipped` menyebut alasannya. Berkas fungsi tidak ikut tsc dan build Next.js (dikecualikan di tsconfig); `_shared/approvalMail.ts` ikut dan dites.
+Mencoba: buat akun uji, setujui, lalu lihat GitHub → Actions → "Email akun disetujui" dan Edge Functions → Logs. Jawaban fungsi `skipped` menyebut alasannya. Workflow bisa dijalankan manual dengan `dry_run` untuk pratinjau. Token GitHub fine-grained punya masa berlaku (maksimal 1 tahun); bila kedaluwarsa, fungsi menjawab `GitHub 401` dan jaring pengaman harian tetap mengirim.
 
 ## Antrean offline (rencana)
 

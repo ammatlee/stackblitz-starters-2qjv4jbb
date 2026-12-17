@@ -22,7 +22,7 @@ import { buildFleet } from '../lib/fleet';
 import type { AgInput, EvInput, VesselInput } from '../lib/fleet';
 import { plansQuery, withPlans } from '../lib/shaftPlans';
 import type { PlanRow } from '../lib/shaftPlans';
-import { sendSmtp } from '../lib/smtpMail';
+import { sendMail } from '../lib/sendMail';
 import { digestsByOwner, pendingReports } from '../lib/reminderDigest';
 import type { DigestReminder, ReportLine, ReportRow } from '../lib/reminderDigest';
 
@@ -31,22 +31,6 @@ const need = (k: string) => {
   if (!v) throw new Error(`Variabel ${k} belum diisi.`);
   return v;
 };
-
-async function send(to: string, subject: string, text: string, html: string): Promise<void> {
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS;
-  if (user && pass) {
-    const from = process.env.MAIL_FROM?.trim() || `RDK <${user}>`;
-    await sendSmtp({ host: process.env.SMTP_HOST?.trim() || 'smtp.gmail.com', port: Number(process.env.SMTP_PORT) || 465, user, pass }, { from, to, subject, text, html });
-    return;
-  }
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${need('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: need('MAIL_FROM'), to: [to], subject, text, html }),
-  });
-  if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
-}
 
 async function main() {
   const dry = process.env.DRY_RUN === '1';
@@ -123,7 +107,7 @@ async function main() {
     const to = testTo || mail.to;
     const subject = testTo ? `[TES untuk ${mail.to}] ${mail.digest.subject}` : mail.digest.subject;
     try {
-      await send(to, subject, mail.digest.text, mail.digest.html);
+      await sendMail(to, subject, mail.digest.text, mail.digest.html);
       console.log(`Terkirim: ${to}${testTo ? ` (seharusnya ${mail.to})` : ''}`);
     } catch (e) {
       failed += 1;
