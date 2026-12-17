@@ -1,0 +1,584 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { Chip, Notice } from '../../Controls';
+import { num } from '../../../lib/classValidity/dateUtils';
+import { MATERIAL_ITEMS } from '../../../lib/materialRules';
+import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, airVesselClass, compressorCrankTest, editionState, hydraulicCylinderWitness, pipeTestPressure, refTiming, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
+import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../lib/materialProcedures';
+import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
+import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
+import { NumField, Out } from '../parts';
+import { AnchorLoad, ChainLoad } from './LoadCheck';
+import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
+import PipeChecklist, { PipeParams } from './PipeChecklist';
+
+const dmy = (iso: string) => iso.split('-').reverse().join('.');
+const nOrNull = (s: string) => (s.trim() === '' ? null : num(s));
+
+const STATUS_STYLE: Record<RefStatus, { label: string; cls: string; hint: string }> = {
+  ok: { label: 'Cocok', cls: 'bg-teal-100 text-teal-800', hint: 'Sudah dicocokkan dengan Rules edisi Juli 2026' },
+  diperbarui: { label: 'Diperbarui', cls: 'bg-amber-100 text-amber-800', hint: 'ITS menyebut nomor lama; yang tampil sudah disesuaikan' },
+  menunggu: { label: 'Belum dicek', cls: 'bg-slate-200 text-slate-700', hint: 'Merujuk Rules lain yang belum diupload' },
+  eksternal: { label: 'Standar luar', cls: 'bg-sky-100 text-sky-800', hint: 'ISO, ASTM, atau IACS: dikutip dari ITS' },
+};
+
+function Ref({ r, refDate }: { r: RuleRef; refDate?: string | null }) {
+  const s = STATUS_STYLE[r.status];
+  const later = r.effectiveFrom && refTiming(r, refDate) === 'belum';
+  return (
+    <li className="text-xs leading-snug text-slate-800">
+      <span className={`mr-1 rounded px-1 py-0.5 text-[10px] font-bold ${s.cls}`} title={s.hint}>{s.label}</span>
+      {r.text}
+      {later && r.effectiveFrom && (
+        <span className="ml-1 rounded bg-violet-100 px-1 py-0.5 text-[10px] font-bold text-violet-800">isi berlaku mulai {dmy(r.effectiveFrom)}</span>
+      )}
+      {r.note && <span className="mt-0.5 block text-[11px] text-slate-600">{r.note}</span>}
+    </li>
+  );
+}
+
+function refCounts(p: Procedure): Record<RefStatus, number> {
+  const c: Record<RefStatus, number> = { ok: 0, diperbarui: 0, menunggu: 0, eksternal: 0 };
+  for (const t of p.tests) for (const r of t.refs) c[r.status] += 1;
+  c[p.retest.status] += 1;
+  return c;
+}
+
+/* ------------------------------------------------------------------ Kriteria penerimaan */
+
+const VERDICT_CLS = { lulus: 'text-teal-700', tidak: 'font-bold text-red-700', kosong: 'text-slate-400', info: 'text-slate-500' } as const;
+const fmtVal = (n: number | null) => (n === null ? '—' : String(Math.round(n * 1000) / 1000).replace('.', ','));
+
+function AccTable({ title, params, gradeId, section, vals, setVal }: { title: string; params: AccParam[]; gradeId: string; section: 'c' | 'm'; vals: Record<string, string>; setVal: (k: string, v: string) => void }) {
+  const k = (p: AccParam) => `${gradeId}|${section}|${p.key}`;
+  const raw = Object.fromEntries(params.filter((p) => !p.derive).map((p) => [p.key, nOrNull(vals[k(p)] ?? '')]));
+  const { rows, summary } = evaluate(params, raw);
+  if (params.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-xs font-bold text-slate-800">{title}</p>
+      <div className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+        {rows.map(({ param: p, value, verdict }) => (
+          <div key={p.key} className="px-2 py-1.5">
+            <div className="grid grid-cols-[1fr_5.5rem_4.5rem_3.5rem] items-center gap-2">
+              <span className="text-xs text-slate-800">
+                {p.label}
+                {p.unit && <span className="text-slate-400"> ({p.unit})</span>}
+              </span>
+              <span className="text-xs font-semibold text-slate-900">{p.info ? '—' : formatReq(p.req)}</span>
+              {p.derive ? (
+                <span className="rounded bg-slate-100 px-1.5 py-1 text-xs text-slate-700" title="Dihitung otomatis dari isian lain">{fmtVal(value)}</span>
+              ) : (
+                <input
+                  inputMode="decimal"
+                  aria-label={`${p.label} hasil uji`}
+                  className="w-full rounded border border-slate-300 bg-yellow-50 px-1.5 py-1 text-xs"
+                  placeholder="hasil"
+                  value={vals[k(p)] ?? ''}
+                  onChange={(e) => setVal(k(p), e.target.value)}
+                />
+              )}
+              <span className={`text-right text-[11px] ${VERDICT_CLS[verdict]}`}>
+                {verdict === 'lulus' ? '✓ lulus' : verdict === 'tidak' ? '✗ tidak' : verdict === 'info' ? (value === null ? '—' : 'info') : p.optional ? 'opsional' : '—'}
+              </span>
+            </div>
+            {p.note && <p className="mt-0.5 text-[11px] text-slate-500">{p.note}</p>}
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] text-slate-600">
+        {summary.lulus} lulus · {summary.tidak} tidak · {summary.kurang} belum diisi
+      </p>
+    </div>
+  );
+}
+
+function CtxInputs({ set, ctx, setCtx, gradeId, family }: { set: AcceptanceSet; ctx: AccCtx; setCtx: (k: string, v: string) => void; gradeId: string | null; family: string }) {
+  const shown = (set.inputs ?? []).filter((i) => !i.forFamilies || i.forFamilies.includes(family));
+  if (shown.length === 0) return null;
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {shown.map((i) => {
+        if (i.kind === 'number')
+          return <NumField key={i.key} label={i.label} unit={i.unit} value={ctx[i.key] ?? ''} onChange={(v) => setCtx(i.key, v)} hint={i.hint} />;
+        if (i.kind === 'select')
+          return (
+            <label key={i.key} className="block">
+              <span className="mb-1 block text-xs font-semibold text-slate-600">{i.label}</span>
+              <select className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" value={ctx[i.key] ?? i.defaultValue} onChange={(e) => setCtx(i.key, e.target.value)}>
+                {i.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
+          );
+        if (i.onlyGrade && i.onlyGrade !== gradeId) return null;
+        return (
+          <label key={i.key} className="col-span-2 flex items-center gap-2 text-xs text-slate-700">
+            <input type="checkbox" checked={ctx[i.key] === 'true'} onChange={(e) => setCtx(i.key, e.target.checked ? 'true' : '')} />
+            {i.label}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function AcceptancePanel({ set }: { set: AcceptanceSet }) {
+  const [gid, setGid] = useState<string | null>(null);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [ctx, setCtxState] = useState<AccCtx>(() => Object.fromEntries((set.inputs ?? []).flatMap((i) => (i.kind === 'select' ? [[i.key, i.defaultValue]] : []))));
+  const grade: AccGrade | undefined = set.grades.find((g) => g.id === gid);
+  const families = Array.from(new Set(set.grades.map((g) => g.family)));
+  const setVal = (k: string, v: string) => setVals((o) => ({ ...o, [k]: v }));
+  const setCtx = (k: string, v: string) => setCtxState((o) => ({ ...o, [k]: v }));
+  const res = grade ? resolveGrade(grade, ctx) : null;
+
+  let overall: { tone: 'success' | 'error' | 'info'; text: string } | null = null;
+  if (grade && res) {
+    let tidak = 0;
+    let kurang = 0;
+    for (const a of [{ params: res.chemistry, section: 'c' as const }, { params: res.mechanical, section: 'm' as const }]) {
+      const raw = Object.fromEntries(a.params.filter((p) => !p.derive).map((p) => [p.key, nOrNull(vals[`${grade.id}|${a.section}|${p.key}`] ?? '')]));
+      const s = evaluate(a.params, raw).summary;
+      tidak += s.tidak;
+      kurang += s.kurang;
+    }
+    overall = tidak > 0 ? { tone: 'error', text: `${tidak} parameter tidak memenuhi batas Rules.` } : kurang > 0 ? { tone: 'info', text: `${kurang} parameter wajib belum diisi.` } : { tone: 'success', text: 'Semua parameter memenuhi batas Rules.' };
+  }
+
+  return (
+    <div>
+      <p className="mb-2 text-xs text-slate-600">{set.grades.length} grade dalam {families.length} kelompok. Ketuk grade untuk cek hasil uji.</p>
+      {!grade && <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={null} family={families[0]} />}
+      <GradeMatrix set={set} ctx={ctx} section="chemistry" title="Komposisi kimia" gid={gid} onPick={setGid} />
+      <GradeMatrix set={set} ctx={ctx} section="mechanical" title="Sifat mekanik" gid={gid} onPick={setGid} />
+      {grade && res && (
+        <div>
+          <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={grade.id} family={grade.family} />
+          {res.warnings?.map((w, i) => <Notice key={i} tone="info" size="xs" className="mt-2">{w}</Notice>)}
+          <AccTable title="Komposisi kimia" params={res.chemistry} gradeId={grade.id} section="c" vals={vals} setVal={setVal} />
+          <AccTable title="Sifat mekanik" params={res.mechanical} gradeId={grade.id} section="m" vals={vals} setVal={setVal} />
+          {overall && <Notice tone={overall.tone} size="xs" className="mt-3">{overall.text} Alat bantu cek cepat; keputusan penerimaan tetap pada surveyor.</Notice>}
+          {res.notes?.map((n, i) => <p key={i} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
+          <button type="button" className="mt-2 text-[11px] font-semibold text-slate-500 underline" onClick={() => setVals((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith(`${grade.id}|`))))}>
+            Kosongkan isian {grade.id}
+          </button>
+        </div>
+      )}
+      <p className="mt-3 text-[11px] text-slate-500">Sumber: {set.source}.</p>
+      {set.notes?.map((n, i) => <p key={i} className="text-[11px] text-slate-500">{n}</p>)}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Hitung cepat */
+
+const TH = 'border border-slate-200 bg-slate-100 px-2 py-1 text-left font-bold';
+const TD = 'border border-slate-200 px-2 py-1 align-top';
+const CALC_IDS = ['C-H05E', 'C-M15E', 'C-M05E', 'C-M06E', 'C-M07E'];
+
+function CalcTable({ only }: { only?: string }) {
+  const [v, setV] = useState<Record<string, string>>({});
+  const [cls, setCls] = useState('');
+  const [ship, setShip] = useState(false);
+  const n = (k: string) => nOrNull(v[k] ?? '');
+  const inp = (k: string, label: string) => (
+    <input key={k} inputMode="decimal" aria-label={label} placeholder={label} className="mb-1 block w-28 rounded border border-slate-300 bg-yellow-50 px-1.5 py-1" value={v[k] ?? ''} onChange={(e) => setV((o) => ({ ...o, [k]: e.target.value }))} />
+  );
+  const pipe = pipeTestPressure(n('pipe'));
+  const valve = valveTestPressure(n('valve'), (cls || null) as PipeClass | null, ship);
+  const cyl = hydraulicCylinderWitness(n('cylP'), n('cylD'));
+  const crank = compressorCrankTest(n('crank'));
+  const air = airVesselClass(n('airP'), n('airT'));
+  const test = vesselTestPressure(n('mawp'), n('des'));
+  const rows = [
+    { id: 'C-H05E', name: 'Uji hidrolik pipa', input: inp('pipe', 'Tek. kerja (bar)'), out: pipe ? `${pipe.bar} bar` : '—', basis: 'Vol.V Sec. 5 A.8.8.2' },
+    {
+      id: 'C-M15E', name: 'Uji hidrolik valve', basis: 'Vol.III Sec. 11 B.4.4',
+      input: (
+        <>
+          {inp('valve', 'Tek. desain (bar)')}
+          <select aria-label="Kelas pipa" className="mb-1 block w-28 rounded border border-slate-300 bg-white py-1" value={cls} onChange={(e) => setCls(e.target.value)}>
+            <option value="">Kelas pipa</option><option>I</option><option>II</option><option>III</option>
+          </select>
+          <label className="flex gap-1"><input type="checkbox" checked={ship} onChange={(e) => setShip(e.target.checked)} />Sisi kapal</label>
+        </>
+      ),
+      out: valve ? (valve.bar === null ? 'Tidak diwajibkan' : `${valve.bar} bar`) : '—',
+    },
+    { id: 'C-M05E', name: 'Silinder hidrolik', input: <>{inp('cylP', 'MAWP (bar)')}{inp('cylD', 'Di (mm)')}</>, out: cyl ? `${cyl.product}: ${cyl.witnessed ? 'disaksikan surveyor' : 'tidak wajib disaksikan'}` : '—', basis: 'Vol.III Sec. 14 F.2.2' },
+    { id: 'C-M06E', name: 'Crankshaft kompresor', input: inp('crank', 'Ø crank pin (mm)'), out: crank === null ? '—' : crank === 'disaksikan' ? 'Disaksikan surveyor' : 'Sertifikat manufaktur', basis: 'Vol.III Sec. 2 M.2.2' },
+    { id: 'C-M07E', name: 'Kelas air receiver', input: <>{inp('airP', 'Tek. desain (bar)')}{inp('airT', 'Suhu (°C)')}</>, out: air ? `Kelas ${air}` : '—', basis: 'Vol.III Sec. 8 Tabel 8.1' },
+    { id: 'C-M07E', name: 'Uji hidrostatik air receiver', input: <>{inp('mawp', 'MAWP (bar)')}{inp('des', 'Desain (opsional)')}</>, out: test ? `${test.bar} bar` : '—', basis: 'Vol.III Sec. 8 F.1.2' },
+  ].filter((r) => !only || r.id === only);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-xs">
+        <thead><tr><th className={TH}>Kalkulator</th><th className={TH}>Input</th><th className={TH}>Hasil</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td className={TD}><b>{r.name}</b><span className="block text-[10px] text-slate-500">{r.basis}</span></td>
+              <td className={TD}>{r.input}</td>
+              <td className={`${TD} font-bold`}>{r.out}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Semua grade berdampingan: satu baris per jenis material, satu kolom per parameter. */
+function GradeMatrix({ set, ctx, section, title, gid, onPick }: { set: AcceptanceSet; ctx: AccCtx; section: 'chemistry' | 'mechanical'; title: string; gid: string | null; onPick: (id: string) => void }) {
+  const rows = set.grades.map((g) => ({ g, params: resolveGrade(g, ctx)[section] }));
+  const cols = new Map<string, AccParam>();
+  rows.forEach((r) => r.params.forEach((p) => cols.set(p.key, p)));
+  if (cols.size === 0) return null;
+  return (
+    <div className="mb-3">
+      <p className="text-xs font-bold text-slate-800">{title}</p>
+      <div className="mt-1 max-h-80 overflow-auto">
+        <table className="border-collapse whitespace-nowrap text-xs">
+          <thead>
+            <tr>
+              <th className={`${TH} sticky left-0 top-0 z-10`}>Grade</th>
+              {Array.from(cols.values()).map((c) => <th key={c.key} className={`${TH} sticky top-0`}>{c.label}{c.unit ? ` (${c.unit})` : ''}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ g, params }) => (
+              <tr key={g.id} className={gid === g.id ? 'bg-teal-50' : ''}>
+                <th className={`${TD} sticky left-0 text-left ${gid === g.id ? 'bg-teal-100' : 'bg-white'}`}>
+                  <button type="button" className="font-bold underline" onClick={() => onPick(g.id)}>{g.label}</button>
+                </th>
+                {Array.from(cols.keys()).map((k) => {
+                  const p = params.find((x) => x.key === k);
+                  return <td key={k} className={TD}>{p && !p.info ? formatReq(p.req) : '—'}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Satu prosedur */
+
+type Tab = 'checklist' | 'uji' | 'kriteria' | 'langkah';
+
+function StepsTab({ p }: { p: Procedure }) {
+  const [scheme, setScheme] = useState<Scheme>('non-acs');
+  return (
+    <div>
+      <div className="flex gap-2">
+        {(Object.keys(SCHEME_LABEL) as Scheme[]).map((s) => (
+          <Chip key={s} selected={scheme === s} onClick={() => setScheme(s)}>{SCHEME_LABEL[s]}</Chip>
+        ))}
+      </div>
+      <p className="mt-3 text-xs font-bold text-slate-800">{scheme === 'acs' ? 'Langkah jalur ACS' : 'Sebelum uji'}</p>
+      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-700">
+        {(scheme === 'acs' ? (p.acsSteps ?? ACS_STEPS) : p.prerequisites).map((t, i) => <li key={i}>{t}</li>)}
+      </ul>
+      {p.materialFrom && <p className="mt-2 text-xs text-slate-700"><b>Uji material mengikuti:</b> {p.materialFrom.join('; ')}</p>}
+      <p className="mt-3 text-xs text-slate-700"><b>Laporan:</b> {p.report} · <b>Sertifikat:</b> {p.certificate}</p>
+      {p.certificateNote && <Notice tone="warn" size="xs" className="mt-1">{p.certificateNote}</Notice>}
+      {p.marking && (
+        <details className="mt-2 text-xs text-slate-700">
+          <summary className="cursor-pointer font-semibold">Marking</summary>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">{p.marking.map((m, i) => <li key={i}>{m}</li>)}</ul>
+        </details>
+      )}
+      <details className="mt-2 text-xs text-slate-700">
+        <summary className="cursor-pointer font-semibold">Dokumen yang diunggah ke OGS</summary>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4">{(scheme === 'acs' ? [...p.ogsDocs.slice(0, 3), 'Sertifikat dan laporan uji dari manufaktur'] : p.ogsDocs).map((d, i) => <li key={i}>{d}</li>)}</ul>
+      </details>
+      {p.notes?.map((n, i) => <p key={i} className="mt-2 text-[11px] text-slate-600">{n}</p>)}
+    </div>
+  );
+}
+
+/** Jumlah test piece: [jenis, uji tarik, uji impak (1 set = 3 Charpy V), pasal Vol.V]. */
+const SPECIMENS: Record<string, string[][]> = {
+  'C-H01E': [
+    ['Normal/higher strength (selain E dan F)', '1 per batch, maks. 50 t satu heat; +1 per 50 t berikutnya; tambahan tiap beda tebal 10 mm', '1 set per batch maks. 50 t (25 t untuk kondisi tertentu: as rolled, atau normalising rolled > 50 mm); A40/D40 QT: per panjang heat treatment', 'Sec. 4 B.13.1–13.2'],
+    ['Grade E dan F', 'Sama seperti di atas', 'Pelat: 1 set per rolled length (N/TM) atau per panjang heat treatment (QT); profil: 1 set per 25 t', 'Sec. 4 B.13.3'],
+  ],
+  'C-H02E': [
+    ['Produk rolled', '1 per batch; +1 tiap 2000 kg berikutnya (pelat/coil > 2000 kg: 1 per buah)', '—', 'Sec. 10 A.9.2.1'],
+    ['Ekstrusi', '< 1 kg/m: 1 per 1000 kg; 1–5 kg/m: 1 per 2000 kg; > 5 kg/m: 1 per 3000 kg', '—', 'Sec. 10 A.9.2.2'],
+  ],
+  'C-H03E': [['Baja cor', 'Min. 1 test sample per casting/batch (2 bila > 10 t atau desain rumit); 1 specimen tarik per sample', 'Per test sample', 'Sec. 7 A.10']],
+  'C-H04E': [
+    ['Tempa konstruksi mesin dan kapal', 'Dari ujung tiap tempaan; kedua ujung bila > 4000 kg dan > 3 m', 'Lihat pasal', 'Sec. 6 B.5.1'],
+    ['Stainless', '≥ 4 t: 1 di tiap ujung; 500 kg s.d. < 4 t: 1 di satu ujung; 250 s.d. < 500 kg: 1 per 3 buah; < 250 kg: 1 per ingot', 'Lihat pasal', 'Sec. 6 G (6.3)'],
+  ],
+  'C-M02E': [
+    ['Paduan tembaga cor', '1 specimen per heat; 2 bila berat heat > 1000 kg', '—', 'Sec. 11 B.9.2'],
+    ['Baja cor stainless', '1 per test batch; coran > 1000 kg diuji satu per satu', 'Sesuai Sec. 7 F.7.2', 'Sec. 7 F.7.1'],
+  ],
+  'C-H05E': [['Pipa', 'Batch 100 pipa (OD ≤ 500 mm) atau 50 pipa (OD > 500 mm): 2 pipa dari tiap 2 batch pertama, lalu 1 pipa per batch; kiriman ≤ 10 pipa: 1 pipa', 'Lihat pasal', 'Sec. 5 A.8.2']],
+};
+
+function SpecimenTable({ id }: { id: string }) {
+  const rows = SPECIMENS[id];
+  if (!rows) return <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>;
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <p className="text-xs font-bold text-slate-800">Jumlah test piece</p>
+      <table className="mt-1 w-full border-collapse text-xs">
+        <thead><tr><th className={TH}>Jenis</th><th className={TH}>Uji tarik</th><th className={TH}>Uji impak</th></tr></thead>
+        <tbody>
+          {rows.map(([jenis, tarik, impak, ref]) => (
+            <tr key={jenis}>
+              <td className={TD}><b>{jenis}</b><span className="block text-[10px] text-slate-500">Vol.V {ref}</span></td>
+              <td className={TD}>{tarik}</td>
+              <td className={TD}>{impak}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
+  const groups = Array.from(new Set(p.tests.map((t) => t.group ?? 'Semua jenis')));
+  return (
+    <div className="overflow-x-auto">
+      <p className="mb-1 text-xs text-slate-600">{p.tests.some((t) => t.group) ? `Jenis: ${groups.filter((g) => g !== 'Semua jenis').join(', ')}` : p.scope}</p>
+      <table className="w-full border-collapse text-xs">
+        <thead><tr><th className={TH}>Pengujian</th><th className={TH}>Standar / acuan</th></tr></thead>
+        {groups.map((g) => (
+          <tbody key={g}>
+            <tr><th colSpan={2} className={`${TD} bg-teal-50 text-left`}>{g}</th></tr>
+            {p.tests.filter((t) => (t.group ?? 'Semua jenis') === g).map((t) => (
+              <tr key={t.name}>
+                <td className={`${TD} font-semibold`}>{t.name}</td>
+                <td className={TD}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+        <tbody><tr><td className={`${TD} font-semibold`}>Retest</td><td className={TD}><ul><Ref r={p.retest} refDate={refDate} /></ul></td></tr></tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Checklist surveyor satu tabel, template sama dengan pipa baja. */
+function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
+  const [gid, setGid] = useState(set.grades[0].id);
+  const [ctx, setCtxState] = useState<AccCtx>(() => Object.fromEntries((set.inputs ?? []).flatMap((i) => (i.kind === 'select' ? [[i.key, i.defaultValue]] : []))));
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const grade = set.grades.find((g) => g.id === gid) ?? set.grades[0];
+  const res = resolveGrade(grade, ctx);
+  const sampling = SPECIMENS[p.id];
+  const clear = () => setVals({});
+  const head = (text: string) => <tr key={text}><th colSpan={4} className={`${TD} bg-teal-50 text-left`}>{text}</th></tr>;
+  let failed = 0;
+  let empty = 0;
+
+  const numeric = (title: string, params: AccParam[]) => {
+    if (params.length === 0) return null;
+    const raw = Object.fromEntries(params.filter((x) => !x.derive).map((x) => [x.key, nOrNull(vals[x.key] ?? '')]));
+    const { rows, summary } = evaluate(params, raw);
+    failed += summary.tidak;
+    empty += summary.kurang;
+    return (
+      <tbody>
+        {head(title)}
+        {rows.map(({ param: x, value, verdict }) => (
+          <tr key={x.key}>
+            <td className={`${TD} font-semibold`}>{x.label}{x.unit ? ` (${x.unit})` : ''}{x.note && <span className="block text-[10px] font-normal text-slate-500">{x.note}</span>}</td>
+            <td className={TD}>{x.info ? '—' : formatReq(x.req)}</td>
+            <td className={TD}>
+              {x.derive ? fmtVal(value) : <input inputMode="decimal" aria-label={`Hasil ${x.label}`} className="w-16 rounded border border-slate-300 bg-yellow-50 px-1 py-1" value={vals[x.key] ?? ''} onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))} />}
+            </td>
+            <td className={`${TD} ${VERDICT_CLS[verdict]}`}>{verdict === 'lulus' ? 'L' : verdict === 'tidak' ? 'TL' : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    );
+  };
+  const chem = numeric('Komposisi kimia', res.chemistry);
+  const mech = numeric('Sifat mekanik', res.mechanical);
+  const others = p.tests.filter((t) => !/komposisi|mekanik|tarik|impak|kekerasan/i.test(t.name));
+
+  return (
+    <div>
+      <select aria-label="Grade" className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={gid} onChange={(e) => { setGid(e.target.value); clear(); }}>
+        {Array.from(new Set(set.grades.map((g) => g.family))).map((f) => (
+          <optgroup key={f} label={f}>{set.grades.filter((g) => g.family === f).map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</optgroup>
+        ))}
+      </select>
+      <CtxInputs set={set} ctx={ctx} setCtx={(k, v) => setCtxState((o) => ({ ...o, [k]: v }))} gradeId={grade.id} family={grade.family} />
+      {res.warnings?.map((w) => <Notice key={w} tone="info" size="xs" className="mt-2">{w}</Notice>)}
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead><tr>{['Pengujian', 'Batas terima', 'Hasil', 'L/TL'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+          {chem}
+          {mech}
+          <tbody>
+            {head('Pemeriksaan')}
+            {others.map((t) => {
+              const k = `x|${t.group ?? ''}|${t.name}`;
+              if (vals[k] === 'TL') failed += 1;
+              if (!vals[k]) empty += 1;
+              return (
+                <tr key={k}>
+                  <td className={`${TD} font-semibold`}>{t.name}{t.group && <span className="block text-[10px] font-normal text-slate-500">{t.group}</span>}</td>
+                  <td className={TD} colSpan={2}>{t.refs.map((r) => r.text).join('; ')}</td>
+                  <td className={TD}>
+                    <select aria-label={`Status ${t.name}`} value={vals[k] ?? ''} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))}>
+                      <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className={`mt-1 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
+      {sampling ? <SpecimenTable id={p.id} /> : <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>}
+      {res.notes?.map((n) => <p key={n} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
+      <p className="mt-1 text-[11px] text-slate-500">Sumber: {set.source}.</p>
+    </div>
+  );
+}
+
+/** Parameter material stern tube, memakai template checklist material yang sama. */
+function SternMaterial() {
+  const [kind, setKind] = useState('');
+  const ids: Record<string, string> = { cast: 'C-H03E', bar: 'C-H04E', plate: 'C-H01E' };
+  const src = PROCEDURES.find((x) => x.id === ids[kind]);
+  const set = src && acceptanceFor(src.id);
+  return (
+    <div className="mb-3">
+      <p className="text-xs font-bold text-slate-800">Material stern tube</p>
+      <select aria-label="Material stern tube" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
+        <option value="">Pilih material</option>
+        <option value="cast">Baja cor</option><option value="bar">Round bar (tempa)</option><option value="pipe">Pipa baja</option><option value="plate">Pelat baja (las)</option>
+      </select>
+      {kind === 'pipe' && <PipeChecklist />}
+      {src && set && <GradeChecklist key={src.id} p={src} set={set} />}
+    </div>
+  );
+}
+
+/** Isi satu prosedur dalam tiga tab: kriteria (angka batas dan hitung cepat), langkah, acuan Rules. Dipakai di Rumus dan tracker. */
+export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
+  const acc = acceptanceFor(p.id);
+  const hasCalc = CALC_IDS.includes(p.id);
+  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || MACHINERY_IDS.includes(p.id) || acc ? 'checklist' : 'uji');
+  const itemNames = p.items
+    .map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no && (i.kind === undefined || m.kind === i.kind)))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m))
+    .map((m) => `${m.no} ${m.product}${m.kind ? ` (${m.kind})` : ''}`);
+  const counts = refCounts(p);
+  const tabs: { id: Tab; label: string }[] = [
+    ...(p.id === 'C-H05E' || p.id === 'C-H09E' || MACHINERY_IDS.includes(p.id) || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
+    { id: 'uji', label: 'Pengujian' },
+    { id: 'kriteria', label: 'Parameter & hitung' },
+    { id: 'langkah', label: 'Alur sertifikasi' },
+  ];
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-teal-700">{p.id}</p>
+      <h3 className="text-base font-extrabold text-slate-900">{p.title}</h3>
+      <p className="mt-1 text-xs text-slate-600">{p.scope}</p>
+      {itemNames.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Item Circular 22-SV-185: {itemNames.join('; ')}</p>}
+      {counts.diperbarui > 0 && <p className="mt-1 text-[11px] font-semibold text-amber-700">{counts.diperbarui} acuan ITS sudah diperbarui ke Rules terbaru (lihat tab Pengujian).</p>}
+
+      <div className="mt-3 flex gap-2">
+        {tabs.map((t) => (
+          <Chip key={t.id} tone="dark" selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</Chip>
+        ))}
+      </div>
+
+      <div className="mt-3">
+        {tab === 'kriteria' && (
+          <div>
+            {acc && <AcceptancePanel set={acc} />}
+            {p.id === 'C-H05E' && <PipeParams />}
+            {!acc && p.id !== 'C-H05E' && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
+            {hasCalc && <CalcTable only={p.id} />}
+          </div>
+        )}
+        {tab === 'langkah' && <StepsTab p={p} />}
+        {tab === 'checklist' && p.id === 'C-M18E' && <SternMaterial />}
+        {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist key={p.id} id={p.id} />}
+        {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
+        {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}
+        {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} />)}
+        {tab === 'uji' && (
+          <>
+            <TestTable p={p} refDate={refDate} />
+            <SpecimenTable id={p.id} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Rumus: pilih produk, lalu lihat kriteria, langkah, dan acuan Rules-nya. */
+export default function MaterialProcedures({ refDate, contractDate }: { refDate?: string | null; contractDate?: string | null }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<string | null>(null);
+  const ed = editionState(contractDate, refDate);
+  const date = contractDate || refDate || null;
+
+  const list = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return PROCEDURES;
+    return PROCEDURES.filter((p) => `${p.id} ${p.title} ${p.scope} ${p.items.map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no)?.product ?? '').join(' ')}`.toLowerCase().includes(s));
+  }, [q]);
+  const chosen = PROCEDURES.find((p) => p.id === sel) ?? null;
+  const groups = [
+    { label: 'Hull (H)', items: list.filter((p) => p.id.startsWith('C-H')) },
+    { label: 'Mesin dan komponen (M)', items: list.filter((p) => p.id.startsWith('C-M')) },
+  ].filter((g) => g.items.length > 0);
+
+  return (
+    <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
+      <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja (termasuk high strength), aluminium, baja cor, dan propeller; produk lain menyusul.</p>
+      <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
+      <input
+        className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+        placeholder="Cari produk (mis. propeller, pipa, anchor, valve)"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Cari prosedur"
+      />
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs font-bold">Tabel kalkulator</summary>
+        <div className="mt-1"><CalcTable /></div>
+      </details>
+      <div className="mt-2 max-h-72 overflow-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead><tr><th className={TH}>Produk</th><th className={TH}>Jenis</th><th className={TH}>Uji</th><th className={TH}>Angka batas</th></tr></thead>
+          {groups.map((g) => (
+            <tbody key={g.label}>
+              <tr><th colSpan={4} className={`${TD} bg-teal-50 text-left`}>{g.label}</th></tr>
+              {g.items.map((p) => (
+                <tr key={p.id} className={sel === p.id ? 'bg-amber-50' : ''}>
+                  <td className={TD}><button type="button" className="text-left font-semibold underline" onClick={() => setSel(sel === p.id ? null : p.id)}>{p.title}</button></td>
+                  <td className={TD}>{new Set(p.tests.flatMap((t) => (t.group ? [t.group] : []))).size || 1}</td>
+                  <td className={TD}>{new Set(p.tests.map((t) => t.name)).size}</td>
+                  <td className={TD}>{acceptanceFor(p.id) ? '✓' : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      {list.length === 0 && <p className="mt-2 text-xs text-slate-500">Tidak ada produk yang cocok.</p>}
+      {chosen && <div className="mt-3"><ProcedureView key={chosen.id} p={chosen} refDate={date} /></div>}
+    </div>
+  );
+}
