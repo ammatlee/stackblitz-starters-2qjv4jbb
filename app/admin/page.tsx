@@ -8,6 +8,7 @@ import { useDialog } from '../../components/DialogProvider';
 
 import { Button } from '../../components/Controls';
 import EmailReminderSwitch from '../../components/admin/EmailReminderSwitch';
+import ApprovalMailSwitch from '../../components/admin/ApprovalMailSwitch';
 import { countAccounts, filterAccounts } from '../../lib/adminAccounts';
 import type { Account, AccountFilter } from '../../lib/adminAccounts';
 
@@ -73,6 +74,7 @@ export default function AdminPage() {
         </Link>
       )}
       <EmailReminderSwitch />
+      <ApprovalMailSwitch />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {(['semua', 'menunggu', 'disetujui'] as AccountFilter[]).map((f) => (
           <button

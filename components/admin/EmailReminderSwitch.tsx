@@ -14,7 +14,7 @@ const KEYS = ['email_reminders', 'email_reminders_reports', 'email_reminders_sur
 type Key = (typeof KEYS)[number];
 
 /** Tombol geser. data-compact: lepas dari aturan tinggi minimal 40px di layar sentuh (globals.css) yang membuat tombol melar. */
-function Switch({ on, disabled, label, onClick }: { on: boolean; disabled?: boolean; label: string; onClick: () => void }) {
+export function Switch({ on, disabled, label, onClick }: { on: boolean; disabled?: boolean; label: string; onClick: () => void }) {
   return (
     <button
       type="button"

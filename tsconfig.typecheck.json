@@ -2,6 +2,6 @@
     "extends": "./tsconfig.json",
     "compilerOptions": { "noEmit": true, "incremental": false, "plugins": [] },
     "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
-    "exclude": ["node_modules", ".next", "out"]
+    "exclude": ["node_modules", ".next", "out", "supabase/functions/approval-mail"]
   }
   
