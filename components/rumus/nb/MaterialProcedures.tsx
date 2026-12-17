@@ -9,6 +9,7 @@ import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../
 import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
 import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
 import { NumField, Out } from '../parts';
+import { AnchorLoad, ChainLoad } from './LoadCheck';
 import PipeChecklist, { PipeParams } from './PipeChecklist';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
@@ -448,14 +449,14 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
 export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const acc = acceptanceFor(p.id);
   const hasCalc = CALC_IDS.includes(p.id);
-  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || acc ? 'checklist' : 'uji');
+  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || acc ? 'checklist' : 'uji');
   const itemNames = p.items
     .map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no && (i.kind === undefined || m.kind === i.kind)))
     .filter((m): m is NonNullable<typeof m> => Boolean(m))
     .map((m) => `${m.no} ${m.product}${m.kind ? ` (${m.kind})` : ''}`);
   const counts = refCounts(p);
   const tabs: { id: Tab; label: string }[] = [
-    ...(p.id === 'C-H05E' || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
+    ...(p.id === 'C-H05E' || p.id === 'C-H09E' || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
     { id: 'uji', label: 'Pengujian' },
     { id: 'kriteria', label: 'Parameter & hitung' },
     { id: 'langkah', label: 'Alur sertifikasi' },
@@ -484,6 +485,8 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
+        {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
+        {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}
         {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} />)}
         {tab === 'uji' && (
           <>
