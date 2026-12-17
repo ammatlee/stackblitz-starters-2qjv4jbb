@@ -297,6 +297,46 @@ function StepsTab({ p }: { p: Procedure }) {
   );
 }
 
+/** Jumlah test piece: [jenis, uji tarik, uji impak (1 set = 3 Charpy V), pasal Vol.V]. */
+const SPECIMENS: Record<string, string[][]> = {
+  'C-H01E': [
+    ['Normal/higher strength (selain E dan F)', '1 per batch, maks. 50 t satu heat; +1 per 50 t berikutnya; tambahan tiap beda tebal 10 mm', '1 set per batch maks. 50 t (25 t untuk kondisi tertentu: as rolled, atau normalising rolled > 50 mm); A40/D40 QT: per panjang heat treatment', 'Sec. 4 B.13.1–13.2'],
+    ['Grade E dan F', 'Sama seperti di atas', 'Pelat: 1 set per rolled length (N/TM) atau per panjang heat treatment (QT); profil: 1 set per 25 t', 'Sec. 4 B.13.3'],
+  ],
+  'C-H02E': [
+    ['Produk rolled', '1 per batch; +1 tiap 2000 kg berikutnya (pelat/coil > 2000 kg: 1 per buah)', '—', 'Sec. 10 A.9.2.1'],
+    ['Ekstrusi', '< 1 kg/m: 1 per 1000 kg; 1–5 kg/m: 1 per 2000 kg; > 5 kg/m: 1 per 3000 kg', '—', 'Sec. 10 A.9.2.2'],
+  ],
+  'C-H03E': [['Baja cor', 'Min. 1 test sample per casting/batch (2 bila > 10 t atau desain rumit); 1 specimen tarik per sample', 'Per test sample', 'Sec. 7 A.10']],
+  'C-H04E': [
+    ['Tempa konstruksi mesin dan kapal', 'Dari ujung tiap tempaan; kedua ujung bila > 4000 kg dan > 3 m', 'Lihat pasal', 'Sec. 6 B.5.1'],
+    ['Stainless', '≥ 4 t: 1 di tiap ujung; 500 kg s.d. < 4 t: 1 di satu ujung; 250 s.d. < 500 kg: 1 per 3 buah; < 250 kg: 1 per ingot', 'Lihat pasal', 'Sec. 6 G (6.3)'],
+  ],
+  'C-H05E': [['Pipa', 'Batch 100 pipa (OD ≤ 500 mm) atau 50 pipa (OD > 500 mm): 2 pipa dari tiap 2 batch pertama, lalu 1 pipa per batch; kiriman ≤ 10 pipa: 1 pipa', 'Lihat pasal', 'Sec. 5 A.8.2']],
+};
+
+function SpecimenTable({ id }: { id: string }) {
+  const rows = SPECIMENS[id];
+  if (!rows) return <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>;
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <p className="text-xs font-bold text-slate-800">Jumlah test piece</p>
+      <table className="mt-1 w-full border-collapse text-xs">
+        <thead><tr><th className={TH}>Jenis</th><th className={TH}>Uji tarik</th><th className={TH}>Uji impak</th></tr></thead>
+        <tbody>
+          {rows.map(([jenis, tarik, impak, ref]) => (
+            <tr key={jenis}>
+              <td className={TD}><b>{jenis}</b><span className="block text-[10px] text-slate-500">Vol.V {ref}</span></td>
+              <td className={TD}>{tarik}</td>
+              <td className={TD}>{impak}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const groups = Array.from(new Set(p.tests.map((t) => t.group ?? 'Semua jenis')));
   return (
@@ -359,7 +399,12 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
-        {tab === 'uji' && <TestTable p={p} refDate={refDate} />}
+        {tab === 'uji' && (
+          <>
+            <TestTable p={p} refDate={refDate} />
+            <SpecimenTable id={p.id} />
+          </>
+        )}
       </div>
     </div>
   );
