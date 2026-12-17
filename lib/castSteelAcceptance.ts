@@ -87,7 +87,7 @@ function grade74(id: string, label: string, type: 'cmn' | 'alloy', rm: number): 
         label: `Energi impak KV Charpy V (uji ${welded ? '0 °C' : 'suhu ambien 23 ± 5 °C'})`,
         unit: 'J',
         req: { min: 27 },
-        note: 'Pertimbangan khusus untuk persyaratan impak alternatif dapat disepakati dengan BKI (catatan 3).',
+        note: 'Pertimbangan khusus untuk persyaratan impak alternatif dapat disepakati dengan BKI (catatan 3). Redaksi catatan ini diperjelas untuk kapal atau unit lepas pantai yang dikontrak pada atau setelah 1 Januari 2027; angkanya tidak berubah.',
       },
     ];
     return {
