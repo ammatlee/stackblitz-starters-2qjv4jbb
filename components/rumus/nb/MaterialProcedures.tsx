@@ -10,6 +10,7 @@ import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/m
 import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
 import { NumField, Out } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
+import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
 import PipeChecklist, { PipeParams } from './PipeChecklist';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
@@ -449,18 +450,37 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
   );
 }
 
+/** Parameter material stern tube, memakai template checklist material yang sama. */
+function SternMaterial() {
+  const [kind, setKind] = useState('');
+  const ids: Record<string, string> = { cast: 'C-H03E', bar: 'C-H04E', plate: 'C-H01E' };
+  const src = PROCEDURES.find((x) => x.id === ids[kind]);
+  const set = src && acceptanceFor(src.id);
+  return (
+    <div className="mb-3">
+      <p className="text-xs font-bold text-slate-800">Material stern tube</p>
+      <select aria-label="Material stern tube" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
+        <option value="">Pilih material</option>
+        <option value="cast">Baja cor</option><option value="bar">Round bar (tempa)</option><option value="pipe">Pipa baja</option><option value="plate">Pelat baja (las)</option>
+      </select>
+      {kind === 'pipe' && <PipeChecklist />}
+      {src && set && <GradeChecklist key={src.id} p={src} set={set} />}
+    </div>
+  );
+}
+
 /** Isi satu prosedur dalam tiga tab: kriteria (angka batas dan hitung cepat), langkah, acuan Rules. Dipakai di Rumus dan tracker. */
 export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const acc = acceptanceFor(p.id);
   const hasCalc = CALC_IDS.includes(p.id);
-  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || acc ? 'checklist' : 'uji');
+  const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || MACHINERY_IDS.includes(p.id) || acc ? 'checklist' : 'uji');
   const itemNames = p.items
     .map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no && (i.kind === undefined || m.kind === i.kind)))
     .filter((m): m is NonNullable<typeof m> => Boolean(m))
     .map((m) => `${m.no} ${m.product}${m.kind ? ` (${m.kind})` : ''}`);
   const counts = refCounts(p);
   const tabs: { id: Tab; label: string }[] = [
-    ...(p.id === 'C-H05E' || p.id === 'C-H09E' || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
+    ...(p.id === 'C-H05E' || p.id === 'C-H09E' || MACHINERY_IDS.includes(p.id) || acc ? [{ id: 'checklist' as const, label: 'Checklist' }] : []),
     { id: 'uji', label: 'Pengujian' },
     { id: 'kriteria', label: 'Parameter & hitung' },
     { id: 'langkah', label: 'Alur sertifikasi' },
@@ -489,6 +509,8 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
+        {tab === 'checklist' && p.id === 'C-M18E' && <SternMaterial />}
+        {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist key={p.id} id={p.id} />}
         {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
         {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}
         {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} />)}
