@@ -314,6 +314,10 @@ const SPECIMENS: Record<string, string[][]> = {
     ['Tempa konstruksi mesin dan kapal', 'Dari ujung tiap tempaan; kedua ujung bila > 4000 kg dan > 3 m', 'Lihat pasal', 'Sec. 6 B.5.1'],
     ['Stainless', '≥ 4 t: 1 di tiap ujung; 500 kg s.d. < 4 t: 1 di satu ujung; 250 s.d. < 500 kg: 1 per 3 buah; < 250 kg: 1 per ingot', 'Lihat pasal', 'Sec. 6 G (6.3)'],
   ],
+  'C-M02E': [
+    ['Paduan tembaga cor', '1 specimen per heat; 2 bila berat heat > 1000 kg', '—', 'Sec. 11 B.9.2'],
+    ['Baja cor stainless', '1 per test batch; coran > 1000 kg diuji satu per satu', 'Sesuai Sec. 7 F.7.2', 'Sec. 7 F.7.1'],
+  ],
   'C-H05E': [['Pipa', 'Batch 100 pipa (OD ≤ 500 mm) atau 50 pipa (OD > 500 mm): 2 pipa dari tiap 2 batch pertama, lalu 1 pipa per batch; kiriman ≤ 10 pipa: 1 pipa', 'Lihat pasal', 'Sec. 5 A.8.2']],
 };
 
