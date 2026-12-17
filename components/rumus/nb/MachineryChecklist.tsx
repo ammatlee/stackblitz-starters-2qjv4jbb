@@ -6,7 +6,7 @@ import type { PipeClass } from '../../../lib/materialProcedures';
 import { CHAIN } from './LoadCheck';
 
 /** Checklist uji komponen permesinan, BKI Vol.III (Machinery). Template sama dengan material. */
-export const MACHINERY_IDS = ['C-M06E', 'C-M07E', 'C-M15E', 'C-M17E', 'C-M18E'];
+export const MACHINERY_IDS = ['C-M01E', 'C-M05E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M06E', 'C-M07E', 'C-M15E', 'C-M17E', 'C-M18E'];
 
 const TD = 'border border-slate-200 px-2 py-1 align-top';
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
@@ -66,6 +66,46 @@ export default function MachineryChecklist({ id }: { id: string }) {
       ['Beban tahan rem cable lifter', bl && v.stop ? `${Math.round(bl * f)} kN (${f * 100} % × ${bl} kN), tanpa slip dan deformasi permanen` : 'isi data', 'Sec. 14 D.4.2.2'],
       ['Penggerak manual (windlass manual)', 'min. 0,033 m/s, gaya engkol ≤ 150 N', 'Sec. 14 D.4.1.5'],
       ['Kopling dapat dilepas manual saat darurat', 'Berfungsi', 'Sec. 14 D.3'],
+    ];
+  } else if (id === 'C-M01E') {
+    const d = n('d'), type = v.type ?? '', rm = n('rm');
+    const max = type === 'prop' ? 600 : v.mat === 'carbon' ? 760 : v.mat === 'alloy' ? 800 : null;
+    inputs = [
+      sel('type', 'Jenis poros', [['prop', 'Propeller shaft'], ['inter', 'Intermediate / thrust shaft']]),
+      sel('mat', 'Baja', [['carbon', 'Carbon / C-Mn'], ['alloy', 'Alloy']]),
+      inp('rm', 'Rm aktual (N/mm²)'),
+      inp('d', 'Diameter minimum hitung (mm)'),
+    ];
+    rows = [
+      ['Kekuatan tarik material', max && type ? `400–${max} N/mm²${rm ? `; nilai ${rm} ${rm >= 400 && rm <= max ? 'masuk' : 'di luar'} rentang` : ''}` : 'pilih jenis dan baja', 'Sec. 4 B.1'],
+      ['Radius fillet flange', d && type ? `min. ${Math.ceil(d * (type === 'prop' ? 0.125 : 0.08))} mm (${type === 'prop' ? '12,5' : '8'} % d)` : 'isi data', 'Sec. 4 D.1'],
+      ['Visual dan dimensi', 'Sesuai gambar disetujui, permukaan fillet halus', 'Sec. 4 D.1'],
+      ['Mur baut kopling dan mur poros', 'Terkunci', 'Sec. 4 D.4.6'],
+    ];
+  } else if (id === 'C-M05E') {
+    const pc = n('pc'), pd = n('pw'), di = n('di');
+    inputs = [inp('pc', 'Tek. desain pc (bar)'), inp('pw', 'MAWP (bar)'), inp('di', 'Diameter dalam Di (mm)')];
+    rows = [
+      ['Uji material disaksikan BKI', pd && di ? `p × Di = ${Math.round(pd * di)}: ${pd * di > 20000 ? 'wajib (> 20.000)' : 'tidak wajib (≤ 20.000)'}` : 'isi data', 'Sec. 14 F.2.2'],
+      ['Uji tekan', `${bar(pc && 1.5 * pc)} (1,5 × pc)`, 'Sec. 14 A.6.2'],
+      ['Uji kekedapan', 'Tidak bocor', 'Sec. 14 A.6.2'],
+    ];
+  } else if (id === 'C-M09E') {
+    rows = [
+      ['Crack detection (MT/PT) zona hardened dan shrinkage', 'Tanpa retak; Manufacturer Inspection Certificate', 'Sec. 5 (tooth coupling 1.4; clutch 4.4.1)'],
+      ['Final inspection (propulsi, genset, thruster)', 'Diserahkan ke BKI', 'Sec. 5 (1.4; 4.4.1)'],
+      ['Uji fungsi dan kekedapan clutch, bila relevan', 'Berfungsi, tidak bocor', 'Sec. 5 (4.4.1)'],
+      ['Sea trial clutch', 'Berfungsi, disaksikan surveyor', 'Sec. 5 (4.4.2)'],
+    ];
+  } else if (id === 'C-M10E' || id === 'C-M11E') {
+    const q = n('q'), g = n('g'), rpm = n('rpm'), z = n('z');
+    inputs = [inp('q', 'Faktor Q'), inp('g', 'Massa G (kg)'), inp('rpm', 'Putaran n (rpm)'), inp('z', 'Jumlah bidang z')];
+    rows = [
+      ['Balancing: sisa imbalance per bidang', q && g && rpm && z ? `U ≤ ${((9.6 * q * g) / (z * rpm)).toFixed(2)} kg·mm` : 'isi data', 'Sec. 5 F.1'],
+      ['Uji operasi dan beban di pabrik (boleh saat dock trial)', 'Cek backlash dan contact pattern', 'Sec. 5 F.2.1'],
+      ['Uji kekedapan komponen terkait', 'Tidak bocor', 'Sec. 5 F.2.1'],
+      ['Sea trial: semua kecepatan maju dan mundur', 'Halus; suhu bearing dan kebersihan oli baik', 'Sec. 5 F.2.2'],
+      ['Contact pattern setelah sea trial (diberi dye sebelumnya)', 'Sesuai Tabel 5.6', 'Sec. 5 F.2.2'],
     ];
   } else {
     const da = n('da'), load = n('q');

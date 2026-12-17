@@ -450,18 +450,22 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
   );
 }
 
-/** Parameter material stern tube, memakai template checklist material yang sama. */
-function SternMaterial() {
+/** Parameter material komponen, memakai template checklist material yang sama. */
+const COMPONENT_MATERIALS: Record<string, string[]> = {
+  'C-M01E': ['bar'], 'C-M05E': ['bar', 'pipe', 'cast'], 'C-M09E': ['bar', 'cast'], 'C-M10E': ['bar'], 'C-M11E': ['bar', 'cast', 'plate'], 'C-M18E': ['cast', 'bar', 'pipe', 'plate'],
+};
+const MATERIAL_KIND: Record<string, [string, string]> = { cast: ['Baja cor', 'C-H03E'], bar: ['Round bar (tempa)', 'C-H04E'], pipe: ['Pipa baja', 'C-H05E'], plate: ['Pelat baja (las)', 'C-H01E'] };
+
+function ComponentMaterial({ id }: { id: string }) {
   const [kind, setKind] = useState('');
-  const ids: Record<string, string> = { cast: 'C-H03E', bar: 'C-H04E', plate: 'C-H01E' };
-  const src = PROCEDURES.find((x) => x.id === ids[kind]);
+  const src = PROCEDURES.find((x) => x.id === MATERIAL_KIND[kind]?.[1]);
   const set = src && acceptanceFor(src.id);
   return (
     <div className="mb-3">
-      <p className="text-xs font-bold text-slate-800">Material stern tube</p>
-      <select aria-label="Material stern tube" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
+      <p className="text-xs font-bold text-slate-800">Material komponen</p>
+      <select aria-label="Material komponen" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
         <option value="">Pilih material</option>
-        <option value="cast">Baja cor</option><option value="bar">Round bar (tempa)</option><option value="pipe">Pipa baja</option><option value="plate">Pelat baja (las)</option>
+        {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
       </select>
       {kind === 'pipe' && <PipeChecklist />}
       {src && set && <GradeChecklist key={src.id} p={src} set={set} />}
@@ -509,7 +513,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
-        {tab === 'checklist' && p.id === 'C-M18E' && <SternMaterial />}
+        {tab === 'checklist' && COMPONENT_MATERIALS[p.id] && <ComponentMaterial key={p.id} id={p.id} />}
         {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist key={p.id} id={p.id} />}
         {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
         {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}
