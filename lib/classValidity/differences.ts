@@ -44,7 +44,7 @@ export function findDifferences(A: StatusCalc): Difference[] {
     if ((isAnnual(r.key) || r.key === 'INT') && w && +st <= +w.end && +co > +addM(w.end, 6))
       add(r.label, 'Rules Sec. 2.B.2.2.1', 'Under attendance tidak auto-suspend, hitungan 6 bulan menuju withdrawn belum berjalan. Web: withdrawn (ND hanya mengatur Renewal).');
     if (r.key === 'INT' && w && +co < +w.start)
-      add(r.label, 'ITS Part A 1.2.3 (perlu dicek)', 'Intermediate lebih awal: ITS mencontohkan anniversary baru, web belum menggeser anniversary dari Intermediate.');
+      add(r.label, 'ITS Part A 1.2.3', 'Intermediate lebih awal: anniversary baru dan endorsement "New anniversary date". ITS tidak menyebut selisih 3 bulan; web memakai aturan Annual (1.1.3).');
     if (r.key === 'D1' && r.status !== 'VALID' && r.status !== 'INPUT REQUIRED')
       add('Docking', 'Rules Sec. 2.B.2.2.2', 'Survey selain Annual/Intermediate/Renewal: kelas "may be suspended". Withdrawn baru setelah suspend 6 bulan (Sec. 2.B.4.5). ND tidak mengatur Docking.');
   }

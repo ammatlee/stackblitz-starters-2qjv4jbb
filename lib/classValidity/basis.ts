@@ -40,6 +40,11 @@ export const BASIS: Record<string, { title: string; its: string; nd: string }> =
     its: 'Sec. 2.B.4.2 butir 4: scope re-classification = Renewal Survey + Bottom Survey dengan lingkup sesuai umur kapal.',
     nd: 'Poin 4b dan 5b–5c: lebih dari 6 bulan setelah expiry = WITHDRAWN; Survey Penerimaan Kelas Kembali dengan periode baru dari tanggal completion.',
   },
+  'intermediate-advance': {
+    title: 'Intermediate dikerjakan lebih awal (Intermediate in advance)',
+    its: 'Sec. 3.B.1.2.3: atas permohonan pemilik; endorsement memuat "New anniversary date"; Intermediate berikutnya mengikuti anniversary baru. ITS tidak menyebut selisih 3 bulan; web memakai aturan Annual (3.B.1.1.3) sebagai acuan serupa.',
+    nd: 'Tidak diatur dalam Nota Dinas; ikuti ITS Part A (poin 8).',
+  },
   'annual-advance': {
     title: 'Annual dikerjakan lebih awal (Annual in advance)',
     its: 'Sec. 3.B.1.1.3: anniversary baru = 3 bulan setelah tanggal completion dan dicatat lewat endorsement sertifikat; Annual berikutnya mengikuti interval anniversary baru. Intermediate: Sec. 3.B.1.2.3.',

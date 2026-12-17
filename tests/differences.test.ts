@@ -14,3 +14,15 @@ describe('findDifferences', () => {
   it('Renewal mulai setelah expiry, selesai ≤ 6 bulan → catatan ITS', () => expect(src('REN', '2028-04-01', '2028-05-01')).toEqual(['ITS Part A 1.3.5']));
   it('Renewal mulai saat berlaku, selesai expiry + 7 bulan → catatan Rules dan ITS', () => expect(src('REN', '2028-03-01', '2028-10-15')).toEqual(['Rules Sec. 2.B.2.2.1', 'ITS Part A 1.3.4']));
 });
+
+describe('Intermediate lebih awal (ITS 3.B.1.2.3)', () => {
+  const run = (st: string, co: string) => computeStatus({ ...BASE, sel: pick('INT'), startDate: st, compDate: co });
+  it('selesai sebelum window start → anniversary bergeser dan ada catatan ITS 1.2.3', () => {
+    const w = computeStatus({ ...BASE, sel: pick('INT'), startDate: '2027-01-01', compDate: '2027-01-05' }).win.INT!;
+    const early = new Date(+w.start - 40 * 86400000).toISOString().slice(0, 10);
+    const r = run(early, early);
+    expect(r.shift?.shifted).toBe(true);
+    expect(findDifferences(r).map((d) => d.source)).toContain('ITS Part A 1.2.3');
+  });
+  it('selesai di dalam window → anniversary tetap', () => expect(run('2027-01-01', '2027-01-05').shift?.shifted ?? false).toBe(false));
+});

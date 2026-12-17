@@ -277,12 +277,12 @@ export function computeStatus(input: StatusInput) {
   }
   // Early completion Annual/Intermediate → anniversary bergeser
   let shift: { shifted: boolean; txt: string; nd?: number; nm?: number } | null = null;
-  const annRows = rows.filter((r) => isAnnual(r.key) && r.w);
+  const annRows = rows.filter((r) => (isAnnual(r.key) || r.key === 'INT') && r.w); // Intermediate lebih awal: ITS 3.B.1.2.3
   const first = annRows.length ? annRows.reduce((a, b) => (+b.w!.start > +a.w!.start ? b : a)) : undefined;
   if (first && first.w && co) {
     const na = addM(co, 3); // ITS Part A 1.1.3: anniversary baru = 3 bulan setelah tanggal completion
     shift = +co < +first.w.start
-      ? { shifted: true, nd: na.getUTCDate(), nm: na.getUTCMonth() + 1, txt: `${first.label}: completion ${fmt(co)} lebih awal ${daysBetween(co, first.w.start)} hari dari window start (${fmt(first.w.start)}) → Annual in advance. Anniversary baru = 3 bulan setelah completion = ${fmtDM(na.getUTCDate(), na.getUTCMonth() + 1)} (ITS Part A 1.1.3); expiry, Intermediate, dan Docking tidak berubah.` }
+      ? { shifted: true, nd: na.getUTCDate(), nm: na.getUTCMonth() + 1, txt: `${first.label}: completion ${fmt(co)} lebih awal ${daysBetween(co, first.w.start)} hari dari window start (${fmt(first.w.start)}) → ${first.key === 'INT' ? 'Intermediate in advance' : 'Annual in advance'}. Anniversary baru = 3 bulan setelah completion = ${fmtDM(na.getUTCDate(), na.getUTCMonth() + 1)} (ITS Part A ${first.key === 'INT' ? '1.2.3, dengan aturan 3 bulan yang sama seperti 1.1.3' : '1.1.3'}); expiry dan Docking tidak berubah.` }
       : { shifted: false, txt: `Completion dalam/sesudah window start (${fmt(first.w.start)}) → anniversary tetap ${fmtDM(ad, am)}.` };
   }
 
@@ -296,7 +296,7 @@ export function computeStatus(input: StatusInput) {
     else basis.push('renewal-window');
   }
   if (c) basis.push('case-' + c);
-  if (shift?.shifted) basis.push('annual-advance');
+  if (shift?.shifted) basis.push(first?.key === 'INT' ? 'intermediate-advance' : 'annual-advance');
 
   // Scope aktif (Modul 2)
   const hasAnnual = (['A1', 'A2', 'A3', 'A4', 'A5'] as SurveyKey[]).some((k) => sel[k]);
