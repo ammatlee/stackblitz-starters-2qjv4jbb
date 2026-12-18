@@ -12,6 +12,7 @@ import { COMPONENT_MATERIALS, MATERIAL_KIND, baseProcedures, catalogRows } from 
 import { NumField, Out } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
+import PipeWallThickness from './PipeWallThickness';
 import DieselChecklist from './DieselChecklist';
 import PipeChecklist, { PipeParams } from './PipeChecklist';
 
@@ -505,7 +506,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
         {tab === 'kriteria' && (
           <div>
             {acc && <AcceptancePanel set={acc} />}
-            {p.id === 'C-H05E' && <PipeParams />}
+            {p.id === 'C-H05E' && <><PipeParams /><PipeWallThickness /></>}
             {COMPONENT_MATERIALS[p.id] && <ComponentMaterial key={`k-${p.id}`} id={p.id} />}
             {p.id === 'C-M18E' && <p className="mt-2 text-[11px] text-slate-500">Cek khas stern tube (kekedapan 2,0 bar, panjang bearing dari diameter poros) ada di tab Checklist.</p>}
             {!acc && p.id !== 'C-H05E' && !COMPONENT_MATERIALS[p.id] && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
@@ -557,7 +558,7 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka tersedia untuk pelat, aluminium, baja cor, round bar/tempa, rantai, shaft liner, propeller, dan stern tube (lewat material dasarnya); produk lain menyusul.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka tersedia untuk pelat, aluminium, baja cor, round bar/tempa, rantai, shaft liner, propeller, dan stern tube (lewat material dasarnya). Checklist Vol.III Juli 2026 tersedia untuk steering gear, pompa hidrolik, valve, bejana tekan, kopling, roda gigi, kompresor, poros, dan tebal pipa; produk lain menyusul.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"

@@ -195,7 +195,11 @@ export const ACCEPTANCE: AcceptanceSet[] = [
       ss('16Cr5Ni', '16Cr5Ni (martensitik)', { C: 0.06, Mn: 2.0, Cr: [15.0, 17.5], Mo: 1.5, Ni: { min: 3.5, max: 6.0 } }, { rp: 540, rm: 760, a: 15, z: 35, kv: 30 }),
       ss('19Cr11Ni', '19Cr11Ni (austenitik)', { C: 0.12, Mn: 1.6, Cr: [16.0, 21.0], Mo: 4.0, Ni: { min: 8.0, max: 13.0 } }, { rp: 180, rm: 440, a: 30, z: 40, rpNote: 'Bila yang dipakai Rp1,0: minimum 205 N/mm².' }),
     ],
-    notes: ['Manufaktur menyimpan catatan analisis kimia tiap cor produksi dan menyediakannya untuk surveyor.'],
+    notes: [
+      'Manufaktur menyimpan catatan analisis kimia tiap cor produksi dan menyediakannya untuk surveyor.',
+      'Vol.III Sec. 6 B.1: material propeller tahan air laut dengan Rm minimum 440 N/mm². Sec. 6 B.4: tetap diuji menurut Vol.V pada propulsi utama di bawah 300 kW dan thruster di bawah 500 kW.',
+      'Cw (Vol.III Sec. 6 Tabel 6.1, N/mm²): Cu1 440, Cu2 440, Cu3 590, Cu4 630; Fe1 440, Fe2 440, Fe3 dan Fe4 (martensitik) 600, Fe5 (ferit-austenit 24/8) 600, Fe6 (austenitik 18/8-11) 500. CU1 sampai CU4 sama dengan Cu 1 sampai Cu 4; padanan 12Cr1Ni, 13Cr4Ni, 16Cr5Ni, 19Cr11Ni ke Fe3 sampai Fe6 perlu Anda konfirmasi.',
+    ],
   },
 ];
 
