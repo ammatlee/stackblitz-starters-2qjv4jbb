@@ -8,6 +8,7 @@ import { ACS_STEPS, PROCEDURES, SCHEME_LABEL, airVesselClass, compressorCrankTes
 import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../lib/materialProcedures';
 import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
 import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
+import { COMPONENT_MATERIALS, MATERIAL_KIND, baseProcedures, catalogRows } from '../../../lib/materialCatalog';
 import { NumField, Out } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
@@ -451,12 +452,6 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
   );
 }
 
-/** Parameter material komponen, memakai template checklist material yang sama. */
-const COMPONENT_MATERIALS: Record<string, string[]> = {
-  'C-M01E': ['bar'], 'C-M05E': ['bar', 'pipe', 'cast'], 'C-M09E': ['bar', 'cast'], 'C-M10E': ['bar'], 'C-M11E': ['bar', 'cast', 'plate'], 'C-M18E': ['cast', 'bar', 'pipe', 'plate'],
-};
-const MATERIAL_KIND: Record<string, [string, string]> = { cast: ['Baja cor', 'C-H03E'], bar: ['Round bar (tempa)', 'C-H04E'], pipe: ['Pipa baja', 'C-H05E'], plate: ['Pelat baja (las)', 'C-H01E'] };
-
 function ComponentMaterial({ id }: { id: string }) {
   const [kind, setKind] = useState('');
   const src = PROCEDURES.find((x) => x.id === MATERIAL_KIND[kind]?.[1]);
@@ -464,6 +459,7 @@ function ComponentMaterial({ id }: { id: string }) {
   return (
     <div className="mb-3">
       <p className="text-xs font-bold text-slate-800">Material komponen</p>
+      <p className="text-[11px] text-slate-500">Parameter material mengacu ke prosedur material dasar (satu sumber dengan Round Bar, Baja Cor, Pipa, dan Pelat). Pilih bahan yang dipakai komponen ini.</p>
       <select aria-label="Material komponen" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
         <option value="">Pilih material</option>
         {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
@@ -496,6 +492,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
       <h3 className="text-base font-extrabold text-slate-900">{p.title}</h3>
       <p className="mt-1 text-xs text-slate-600">{p.scope}</p>
       {itemNames.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Item Circular 22-SV-185: {itemNames.join('; ')}</p>}
+      {baseProcedures(p).length > 0 && <p className="mt-1 text-[11px] text-slate-500">Material dasar: {baseProcedures(p).map((b) => `${b.id.replace(/^C-/, '').replace(/E$/, '')} ${b.title}`).join('; ')}</p>}
       {counts.diperbarui > 0 && <p className="mt-1 text-[11px] font-semibold text-amber-700">{counts.diperbarui} acuan ITS sudah diperbarui ke Rules terbaru (lihat tab Pengujian).</p>}
 
       <div className="mt-3 flex gap-2">
@@ -509,7 +506,9 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           <div>
             {acc && <AcceptancePanel set={acc} />}
             {p.id === 'C-H05E' && <PipeParams />}
-            {!acc && p.id !== 'C-H05E' && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
+            {COMPONENT_MATERIALS[p.id] && <ComponentMaterial key={`k-${p.id}`} id={p.id} />}
+            {p.id === 'C-M18E' && <p className="mt-2 text-[11px] text-slate-500">Cek khas stern tube (kekedapan 2,0 bar, panjang bearing dari diameter poros) ada di tab Checklist.</p>}
+            {!acc && p.id !== 'C-H05E' && !COMPONENT_MATERIALS[p.id] && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
             {hasCalc && <CalcTable only={p.id} />}
           </div>
         )}
@@ -535,6 +534,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
 export default function MaterialProcedures({ refDate, contractDate }: { refDate?: string | null; contractDate?: string | null }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
+  const [view, setView] = useState<'prosedur' | 'item'>('prosedur');
   const ed = editionState(contractDate, refDate);
   const date = contractDate || refDate || null;
 
@@ -543,16 +543,21 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
     if (!s) return PROCEDURES;
     return PROCEDURES.filter((p) => `${p.id} ${p.title} ${p.scope} ${p.items.map((i) => MATERIAL_ITEMS.find((m) => m.no === i.no)?.product ?? '').join(' ')}`.toLowerCase().includes(s));
   }, [q]);
+  const rowsByItem = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return catalogRows().filter(({ item }) => !s || String(item.no) === s || `${item.product} ${item.kind ?? ''}`.toLowerCase().includes(s));
+  }, [q]);
   const chosen = PROCEDURES.find((p) => p.id === sel) ?? null;
   const groups = [
     { label: 'Hull (H)', items: list.filter((p) => p.id.startsWith('C-H')) },
     { label: 'Mesin dan komponen (M)', items: list.filter((p) => p.id.startsWith('C-M')) },
+    { label: 'Listrik (E)', items: list.filter((p) => p.id.startsWith('C-E')) },
   ].filter((g) => g.items.length > 0);
 
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka baru tersedia untuk pelat baja (termasuk high strength), aluminium, baja cor, dan propeller; produk lain menyusul.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka tersedia untuk pelat, aluminium, baja cor, round bar/tempa, rantai, shaft liner, propeller, dan stern tube (lewat material dasarnya); produk lain menyusul.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -561,11 +566,37 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
         onChange={(e) => setQ(e.target.value)}
         aria-label="Cari prosedur"
       />
+      <div className="mt-2 flex gap-2">
+        <Chip selected={view === 'prosedur'} onClick={() => setView('prosedur')}>Per prosedur ITS</Chip>
+        <Chip selected={view === 'item'} onClick={() => setView('item')}>Per produk Circular ({MATERIAL_ITEMS.length})</Chip>
+      </div>
       <details className="mt-2">
         <summary className="cursor-pointer text-xs font-bold">Tabel kalkulator</summary>
         <div className="mt-1"><CalcTable /></div>
       </details>
-      <div className="mt-2 max-h-72 overflow-auto">
+      {view === 'item' && (
+        <div className="mt-2 max-h-72 overflow-auto">
+          <table className="w-full border-collapse text-xs">
+            <thead><tr><th className={TH}>No</th><th className={TH}>Produk</th><th className={TH}>Prosedur ITS</th></tr></thead>
+            <tbody>
+              {rowsByItem.map(({ item, direct, base }) => (
+                <tr key={`${item.no}|${item.kind ?? ''}`}>
+                  <td className={TD}>{item.no}</td>
+                  <td className={TD}><b>{item.product}</b>{item.kind && <span className="block text-[10px] text-slate-500">{item.kind}</span>}</td>
+                  <td className={TD}>
+                    {direct.length === 0 && <span className="text-slate-400">belum ada</span>}
+                    {[...direct, ...base].map((p) => (
+                      <button key={p.id} type="button" className={`mr-1 underline ${base.includes(p) ? 'text-slate-500' : 'font-semibold'}`} title={base.includes(p) ? 'Material dasar' : undefined} onClick={() => setSel(p.id)}>{p.id.replace(/^C-/, '').replace(/E$/, '')}</button>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rowsByItem.length === 0 && <p className="mt-2 text-xs text-slate-500">Tidak ada produk yang cocok.</p>}
+        </div>
+      )}
+      <div className="mt-2 max-h-72 overflow-auto" hidden={view !== 'prosedur'}>
         <table className="w-full border-collapse text-xs">
           <thead><tr><th className={TH}>Produk</th><th className={TH}>Jenis</th><th className={TH}>Uji</th><th className={TH}>Angka batas</th></tr></thead>
           {groups.map((g) => (

@@ -86,6 +86,12 @@ const v3 = (text: string, note?: string, effectiveFrom?: string): RuleRef => ({ 
 const v = (text: string, note?: string, effectiveFrom?: string): RuleRef => ({ text: `Vol.V ${text}`, status: 'ok', note, effectiveFrom });
 
 const RETEST_V = v('Sec. 2 H (retest)');
+/** Acuan dari ITS yang merujuk Rules di luar Vol.III dan Vol.V yang sudah dicocokkan (Vol.IV, Vol.W, Pt.6, Pt.7, Vol.II). */
+const rw = (text: string, need: string): RuleRef => wait(text, `ITS apa adanya; belum dicocokkan: perlu ${need}.`);
+const v4 = (text: string, note?: string): RuleRef => ({ text: `Vol.IV ${text}`, status: 'ok', note });
+const wv = (text: string, note?: string): RuleRef => ({ text: `Vol.W ${text}`, status: 'ok', note });
+const DRIVE_MOTOR_NOTE = 'Penggerak (motor listrik > 100 kW) disertifikasi menurut C-E02E; mesin diesel menurut C-M04E.';
+
 const MPA = 'Manufaktur punya Manufacturing Process Approval (MPA) BKI: cek di OGS atau situs BKI, masih berlaku, surveilans berkala sudah dilakukan.';
 const MPA_NONE = 'Belum punya MPA: lakukan proses persetujuan dulu (PRO-B-08 dan WI-B-15).';
 const DRAWING = 'Gambar produk sudah disetujui Kantor Pusat (Divisi Material dan Komponen). Bila belum, kirim lewat OGS atau BKI Armada.';
@@ -613,6 +619,23 @@ export const PROCEDURES: Procedure[] = [
     ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan uji tekan', 'Laporan NDT', 'WPS, sertifikat kawat las, dan sertifikat welder'],
   },
   {
+    id: 'C-M08E',
+    title: 'Capstan',
+    items: [],
+    scope: 'Capstan (tidak ada nomor sendiri di Circular 22-SV-185; perlakuan serupa mesin geladak).',
+    prerequisites: ['Gambar capstan sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.'],
+    tests: [
+      { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar capstan yang disetujui')] },
+      { name: 'Uji beban (load test)', refs: [rw('Guidelines for Certification of Lifting Appliances (Pt.7, Vol.I) Sec. 2 E.2.1 Tabel 2.12', 'Pt.7 Vol.I')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji beban', 'Gambar capstan yang disetujui BKI (bila belum ada di OGS)'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: ['Isian form: tipe/model, nomor seri, beban kerja (kN), diameter tali kawat, jenis penggerak, kecepatan. Kolom "material dan komponen diperiksa" dan "pemeriksaan setelah pemasangan" diisi Nil.'],
+  },
+  {
     id: 'C-M09E',
     title: 'Coupling',
     items: [{ no: 41 }, { no: 46 }, { no: 47 }, { no: 48 }, { no: 49 }],
@@ -701,6 +724,74 @@ export const PROCEDURES: Procedure[] = [
     acsSteps: ACS_TYPE_APPROVAL,
   },
   {
+    id: 'C-M12E',
+    title: 'Hydraulic Motor dan Hydraulic Pump',
+    items: [{ no: 63 }],
+    scope: 'Motor dan pompa hidrolik untuk steering gear, windlass, winch, mesin geladak lain, penutup pintu kedap air, dan thruster.',
+    prerequisites: ['Tipe motor/pompa sudah punya Type Approval BKI yang masih berlaku. Belum punya: ajukan type approval dulu (PRO-B-08).', 'Circular 22-SV-185 catatan 12: berlaku untuk daya P > 50 kW.'],
+    tests: [
+      { name: 'Pemeriksaan konstruksi dan visual', refs: [wv('Sec. 3 L.3', 'Uji tiap unit setelah approval: construction instruction, uji tekan, dan uji fungsi perangkat pengaman. Bila ada bising atau getaran, BKI dapat meminta overhaul inspection.')] },
+      { name: 'Uji tekan', refs: [wv('Sec. 3 L.3.3')] },
+      { name: 'Uji perangkat pengaman (safety devices) saat beroperasi', refs: [wv('Sec. 3 L.3.3')] },
+      { name: 'Type test (sudah type approved)', refs: [wv('Sec. 3 L.2', 'Satu unit per tipe dari lini produksi: pressure test, performance, continuous running, vibration, temperature rise, relief valve, lalu overhaul. Power unit steering gear representatif: running test minimal 100 jam (L.2.3), boleh dibebaskan bila terbukti andal di pelayaran.')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji tekan', 'Laporan uji perangkat pengaman'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: ['Isian form: tipe/model, nomor seri, tahun pembuatan, material (casing, impeller/gear/piston, poros). Pompa: kapasitas (m³/h) pada rpm, head dan hisap (m). Motor: tekanan (MPa), torsi (Nm).'],
+  },
+  {
+    id: 'C-M13E',
+    title: 'Pump (tanpa penggerak)',
+    items: [{ no: 61 }],
+    scope: 'Pompa tanpa penggerak: bilge, ballast, pendingin, pemadam, bahan bakar, minyak lumas, kargo, dan lain-lain.',
+    prerequisites: [
+      'Pompa untuk pipa kelas I dan II: pembuat casing punya MPA BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
+      'Pompa untuk gas cair, bahan kimia berbahaya, dan bahan pangan cair: gambar pompa sudah disetujui Kantor Pusat.',
+      'Material casing pompa kelas I dan II diuji menurut Vol.V Sec. 7, 8, atau 11 (sesuai bahan). Kelas III: cukup sertifikat atau laporan uji manufaktur.',
+      NDT_NOTE,
+    ],
+    tests: [
+      { name: 'Uji material casing (kelas I dan II)', refs: [v('Sec. 7 (baja cor), Sec. 8 (besi cor), atau Sec. 11 (paduan tembaga)')] },
+      { name: 'Uji tekan', refs: [rw('Guidance for Design, Construction and Testing Pump Sec. 3.B', 'dokumen pedoman pompa; ITS menulisnya "Pt.1, Vol.V", yang kemungkinan salah ketik')] },
+      { name: 'NDT', refs: [rw('Guidance for Design, Construction and Testing Pump Sec. 3.A', 'dokumen pedoman pompa; ITS menulisnya "Pt.1, Vol.V", yang kemungkinan salah ketik')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02, non-ACS)', 'Laporan uji material (kimia dan mekanik)', 'Laporan uji tekan', 'Laporan NDT', 'Gambar pompa yang disetujui BKI (bila belum ada di OGS)'],
+    notes: ['Isian form: tipe/model, nomor seri, tahun pembuatan, material (casing, impeller/gear/piston, poros), kapasitas (m³/h) pada rpm, head dan hisap (m), daya, fluida. Penggerak tidak termasuk.'],
+  },
+  {
+    id: 'C-M14E',
+    title: 'Steering Gear',
+    items: [{ no: 62 }],
+    scope: 'Steering gear (mesin kemudi) termasuk tiller, pipa tekan, dan silinder hidrolik.',
+    prerequisites: [
+      'Gambar steering gear sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Material berikut diuji di bawah pengawasan surveyor menurut Vol.V: tiller; pipa tekan DN > 50 mm; silinder hidrolik bila MAWP × Di > 20.000.',
+      'Tiller atau silinder hidrolik dibuat di pabrik lain: sertifikasi komponen itu mengacu ke C-H04E dan C-M05E. Tiller cor: foundry punya MPA BKI.',
+      NDT_NOTE,
+    ],
+    materialFrom: ['C-H03E (tiller cor)', 'C-H04E (round bar)', 'C-M05E (silinder hidrolik)', 'C-H05E (pipa tekan)'],
+    tests: [
+      { name: 'Material tiller (kimia, tarik, impak)', refs: [v('Sec. 7 B.5 dan Tabel 7.1, serta Tabel 7.2, 7.3, atau 7.4', 'Sama dengan C-H03E.')] },
+      { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar steering gear yang disetujui')] },
+      { name: 'Uji power unit (tidak perlu bila penggerak sudah bersertifikat)', refs: [upd('Vol.III Sec. 14 A.6.1', 'ITS menyebut "Sec. 14 A.5.1". Di Vol.III Juli 2026 A.5 adalah Power and dimensioning; uji pabrik ada di A.6 (lihat M05). Penomoran butir .1 dan .3 adalah penafsiran saya; konfirmasi.')] },
+      { name: 'Uji tekan dan kekedapan', refs: [upd('Vol.III Sec. 14 A.6.2', 'ITS menyebut "Sec. 14 A.5.2"; sama dengan penyesuaian M05.')] },
+      { name: 'Final inspection dan uji operasional', refs: [upd('Vol.III Sec. 14 A.6.3', 'ITS menyebut "Sec. 14 A.5.3". Penafsiran saya; konfirmasi.')] },
+      { name: 'NDT (VT, MT, UT)', refs: [upd('Vol.V Sec. 7 H Tabel 7.14', 'ITS menyebut "Sec. 7 H Tabel 7.30". Di Vol.V Juli 2026 daftar komponen baja cor yang wajib NDT ada di Tabel 7.14: tiller diuji VT, MT (PT boleh menggantikan MT), dan UT; RT tidak disyaratkan. Petunjuk pengujian bagian lambung: Vol.AC Sec. 4 R-69 (Sec. 7 I).')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji kimia, tarik, dan impak', 'Laporan uji tekan hidrolik', 'Laporan uji komponen silinder hidrolik dan tiller', 'Laporan NDT', 'Laporan uji tekan dan kekedapan', 'Gambar steering gear yang disetujui BKI (bila belum ada di OGS)'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: ['Isian form: tipe/model, nomor seri, tahun pembuatan, torsi maksimum, sudut kemudi, tekanan kerja maksimum, diameter rudder stock.'],
+  },
+  {
     id: 'C-M15E',
     title: 'Valve',
     items: [{ no: 59 }],
@@ -722,6 +813,23 @@ export const PROCEDURES: Procedure[] = [
     ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji material', 'Laporan uji tekan'],
     acsSteps: ACS_TYPE_APPROVAL,
     notes: ['ITS butir 2.2 dan 2.5 menyebut "pump" (casing pompa kelas III, sertifikat pompa); ini sisa dari prosedur pompa, yang dimaksud valve.'],
+  },
+  {
+    id: 'C-M16E',
+    title: 'Winch',
+    items: [{ no: 67 }, { no: 28 }],
+    scope: 'Winch untuk towing, penanganan kargo, ramp door, hoisting gear, penutup palka, dan lifeboat.',
+    prerequisites: ['Gambar winch sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.', 'Motor penggerak > 100 kW disertifikasi menurut C-E02E.', NDT_NOTE],
+    tests: [
+      { group: 'Towing winch', name: 'Uji beban', refs: [rw('Rules for Hull (Pt.1, Vol.II) Sec. 27', 'Vol.II')] },
+      { group: 'Cargo handling, ramp door, hoisting gear, hatch cover', name: 'Uji beban', refs: [rw('Regulation for Construction and Survey Lifting Appliances (Pt.6, Vol.IV) Sec. 13 Tabel 13-1', 'Pt.6 Vol.IV')] },
+      { group: 'Lifeboat winch', name: 'Uji beban', refs: [rw('Regulations for Life Saving Launching Appliances (Pt.6, Vol.III) Sec. 8.2.5', 'Pt.6 Vol.III')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji beban', 'Gambar winch yang disetujui BKI (bila belum ada di OGS)'],
+    notes: ['Isian form: tipe/model, nomor seri, diameter tali, penggerak, beban tarik (kN), proof load (kN). Pemeriksaan setelah pemasangan: Shipboard Trial. Jalur ACS: pabrik punya MPA ber-ACS.', DRIVE_MOTOR_NOTE],
   },
   {
     id: 'C-M17E',
@@ -758,6 +866,7 @@ export const PROCEDURES: Procedure[] = [
       'Gambar stern tube sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
       'Baja cor: foundry punya MPA BKI yang masih berlaku; belum punya: proses persetujuan dulu (PRO-B-08 dan WI-B-15).',
       'Material baja cor diuji menurut C-H03E. Round bar dan pipa diuji menurut C-H04E dan C-H05E sebelum pembuatan; tidak perlu bila sudah bersertifikat BKI.',
+      'Stern tube sealing device dan bearing poros propeller paling belakang wajib type approval (Vol.W Sec. 3 N.1, merujuk Vol.III Sec. 4 D.3.1 dan D.5.2). Cek sertifikatnya sebelum pemasangan.',
       NDT_NOTE,
     ],
     materialFrom: ['C-H03E (baja cor)', 'C-H04E (round bar)', 'C-H05E (pipa)'],
@@ -772,16 +881,106 @@ export const PROCEDURES: Procedure[] = [
           ok('Gambar stern tube yang disetujui'),
         ],
       },
-      { name: 'NDT sambungan las (UT)', refs: [wait('Rules for Welding (Pt.1, Vol.VI) Sec. 12 I.6.5', 'Belum dicocokkan: perlu Vol.VI.')] },
+      {
+        name: 'NDT sambungan las (UT, MT/PT)',
+        refs: [
+          upd(
+            'Vol.VI Sec. 12 I.6.13 (lingkup per kasus) dan I.6.11 (uji retak permukaan)',
+            'ITS menyebut "Sec. 12 I.6.5". Di Vol.VI Juli 2026, I.6.5 hanya mendaftar komponen lambung (deck stringer, rudder coupling, T-joint, dll.) dan tidak menyebut stern tube. Las yang tidak tercakup ditentukan kasus per kasus (I.6.13); I.6.11 mewajibkan uji retak permukaan untuk las besar pada coran dan tempa serta las tebal. Penafsiran saya; konfirmasi.',
+          ),
+          v('Sec. 7 B.5.3.2', 'Coran yang dilas: MT dan UT atau RT; luasnya sesuai gambar disetujui atau ditentukan saat persetujuan prosedur las.'),
+          ok('Vol.VI Sec. 10 L (UT menurut ISO 17640, tingkat penerimaan ISO 11666)'),
+        ],
+      },
       {
         name: 'Uji kekedapan hidrolik',
-        refs: [v3('Sec. 4 E.2', 'Stern tube cor: tekanan 2,0 bar pada kondisi finished-machined sebelum dipasang, dan uji lagi setelah dipasang. Stern tube dari pelat baja las: cukup diuji saat uji tekan ruang lambung yang dilewatinya.')],
+        refs: [
+          v3('Sec. 4 E.2', 'Stern tube cor: tekanan 2,0 bar pada kondisi finished-machined sebelum dipasang, dan uji lagi setelah dipasang. Stern tube dari pelat baja las: cukup diuji saat uji tekan ruang lambung yang dilewatinya.'),
+          v('Sec. 7 B.5.4', 'Coran bertekanan dalam diuji di hadapan surveyor pada kondisi machined; stern tube seragam 2 bar, ditahan minimal 10 menit (IACS UR W8 8.4).'),
+        ],
       },
     ],
     retest: RETEST_V,
     report: 'F22.1.01',
     certificate: 'F32.1.02',
     ogsDocs: [...BASE_DOCS, 'Sertifikat uji (F32.1.02)', 'Laporan uji komposisi kimia dan mekanik', 'Laporan inspeksi visual dan dimensi', 'Laporan NDT', 'Laporan uji kekedapan hidrolik', 'Mill certificate material stern tube (bila ada)', 'Sertifikat uji material dari BKI (bila material sudah bersertifikat)', 'Gambar stern tube yang disetujui BKI (bila belum ada di OGS)'],
+  },
+  {
+    id: 'C-E01E',
+    title: 'Generator (≥ 100 kVA)',
+    items: [{ no: 71, kind: 'Generators and motors for electric propulsion plants' }, { no: 71, kind: 'Generators and motors for essential equipment' }],
+    scope: 'Generator dengan daya ≥ 100 kVA.',
+    prerequisites: [
+      'Gambar generator sudah disetujui Kantor Pusat (atau ada Type Approval BKI). Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Poros generator utama penggerak listrik, dan generator poros (shaft generator) yang porosnya bagian dari poros utama kapal, diuji menurut C-M01E; tidak perlu bila bersertifikat BKI.',
+      'Sudah punya Type Approval BKI: routine test. Belum punya: seri pertama type test, seri berikutnya routine test.',
+    ],
+    materialFrom: ['C-M01E (poros generator tertentu)'],
+    tests: [
+      { group: 'Type test (seri pertama)', name: 'Daftar uji', refs: [v4('Sec. 20 A.4.3 dan Tabel 20.1', 'Type test pada mesin prototipe atau yang pertama dari satu batch.'), wv('Sec. 3 T.3.13', 'Rincian dan angka tiap uji; ada di tab Checklist.')] },
+      { group: 'Routine test', name: 'Daftar uji', refs: [v4('Sec. 20 A.4.3 dan Tabel 20.1', 'Laporan uji rutin memuat nomor seri mesin yang sudah di-type test dan hasilnya (catatan 2).'), wv('Sec. 3 T.3.13')] },
+      { name: 'Yang wajib disaksikan surveyor', refs: [v4('Sec. 20 A.4.1', 'Generator dan motor essential services daya 100 kW ke atas; motor instalasi ber-notasi (mis. SMP) 100 kW ke atas; uji material poros motor penggerak listrik, generator utama penggerak listrik, dan shaft generator yang porosnya bagian dari poros utama.')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Gambar generator yang disetujui BKI atau Type Approval (bila belum ada di OGS)', 'Sertifikat generator (F32.1.02)', 'Laporan uji material atau sertifikat poros (khusus generator yang disebut di atas)', 'Laporan type test dan/atau routine test'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: [
+      'Daftar uji per jenis (type test dan routine test) ada di tab Checklist, mengikuti Vol.IV Tabel 20.1.',
+      'ITS menyebut ambang ≥ 100 kVA; Vol.IV Sec. 20 A.4.1 menyebut 100 kW. Cek satuan mana yang dipakai untuk mesin yang diperiksa.',
+      'Isian form: tipe, nomor type approval (bila ada), nomor seri, daya, arus, tegangan, rpm, frekuensi, cos phi, IP, kelas isolasi.',
+    ],
+  },
+  {
+    id: 'C-E02E',
+    title: 'Electric Motor (≥ 100 kVA)',
+    items: [{ no: 71, kind: 'Generators and motors for electric propulsion plants' }, { no: 71, kind: 'Generators and motors for essential equipment' }],
+    scope: 'Motor listrik dengan daya ≥ 100 kVA.',
+    prerequisites: [
+      'Gambar motor sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Motor untuk instalasi penggerak listrik: poros diuji menurut C-M01E; tidak perlu bila bersertifikat BKI.',
+      'Sudah punya Type Approval BKI: routine test. Belum punya: seri pertama type test, seri berikutnya routine test.',
+    ],
+    materialFrom: ['C-M01E (poros motor penggerak listrik)'],
+    tests: [
+      { group: 'Type test (seri pertama)', name: 'Daftar uji', refs: [v4('Sec. 20 A.4.3 dan Tabel 20.1', 'Type test pada mesin prototipe atau yang pertama dari satu batch.'), wv('Sec. 3 T.3.13', 'Rincian dan angka tiap uji; ada di tab Checklist.')] },
+      { group: 'Routine test', name: 'Daftar uji', refs: [v4('Sec. 20 A.4.3 dan Tabel 20.1', 'Laporan uji rutin memuat nomor seri mesin yang sudah di-type test dan hasilnya (catatan 2).'), wv('Sec. 3 T.3.13')] },
+      { name: 'Yang wajib disaksikan surveyor', refs: [v4('Sec. 20 A.4.1', 'Generator dan motor essential services daya 100 kW ke atas; motor instalasi ber-notasi (mis. SMP) 100 kW ke atas; uji material poros motor penggerak listrik, generator utama penggerak listrik, dan shaft generator yang porosnya bagian dari poros utama.')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Gambar motor yang disetujui BKI atau Type Approval (bila belum ada di OGS)', 'Sertifikat motor (F32.1.02)', 'Laporan uji material atau sertifikat poros (motor penggerak listrik)', 'Laporan type test dan/atau routine test'],
+    acsSteps: ACS_TYPE_APPROVAL,
+    notes: [
+      'Daftar uji per jenis (type test dan routine test) ada di tab Checklist, mengikuti Vol.IV Tabel 20.1.',
+      'ITS menyebut ambang ≥ 100 kVA; Vol.IV Sec. 20 A.4.1 menyebut 100 kW. Cek satuan mana yang dipakai untuk mesin yang diperiksa.',
+      'ITS menulis "generator" di beberapa butir C-E02E (sisa salinan C-E01E); yang dimaksud motor listrik.',
+    ],
+  },
+  {
+    id: 'C-E03E',
+    title: 'Switchboard',
+    items: [{ no: 73 }],
+    scope: 'Switchboard utama, darurat, penggerak listrik, distribusi, dan starter.',
+    prerequisites: [
+      'Gambar switchboard sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
+      'Komponen wajib type approval menurut Vol.IV Sec. 5 H.1: circuit breaker, load switch, disconnect switch, dan fuse untuk sambungan langsung ke busbar utama dan busbar multi-terminal tanpa fuse (switchboard utama, darurat, kontrol); pelindung generator; switchgear serial dengan jarak bebas dan rambat yang dikurangi (F.3.2). ITS juga menyebut kabel; Vol.IV H.1 tidak mendaftarkannya.',
+      'Pengujian dilakukan di workshop di hadapan surveyor setelah perakitan selesai.',
+    ],
+    tests: [
+      { name: 'Yang wajib disaksikan surveyor', refs: [v4('Sec. 5 H.2.2', 'Main, emergency, distribusi dengan daya terhubung ≥ 500 kW, semua switchboard sistem pendingin kargo notasi RIC, penggerak listrik, serta starter dan kontrol boiler uap dan thermal oil. Semua switchboard tetap diuji di pabrik; BKI dapat menetapkan uji pabrik untuk yang lain.')] },
+      { name: 'Inspeksi visual dan dimensi', refs: [v4('Sec. 5 H.2.3.1', 'Pembuatan dicek terhadap gambar disetujui; komponen dan material sesuai Rules.'), ok('Gambar rangkaian yang disetujui')] },
+      { name: 'Uji fungsi (perangkat proteksi menurut test plan)', refs: [v4('Sec. 5 H.2.3.2')] },
+      { name: 'Uji tegangan tinggi', refs: [v4('Sec. 5 H.2.3.3, Tabel 5.4 dan 5.5', '1 menit, antar konduktor dan konduktor ke rangka. Switchgear type-approved: uji rutin boleh 85 % nilai tabel. Lihat kalkulator di tab Checklist.')] },
+      { name: 'Uji tahanan isolasi', refs: [v4('Sec. 5 H.2.3.4', 'Setelah uji tegangan, ukur dengan DC minimal 500 V; tiap seksi uji minimal 1 MΩ.')] },
+    ],
+    retest: RETEST_V,
+    report: 'F22.1.01',
+    certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
+    ogsDocs: [...BASE_DOCS, 'Gambar switchboard yang disetujui BKI (bila belum ada di OGS)', 'Sertifikat uji (F32.1.02)', 'Laporan uji di workshop', 'Type Approval komponen switchboard'],
+    notes: ['Isian form: nomor seri, tegangan, arus, frekuensi, total daya generator terhubung (kVA). Jalur ACS: pabrik punya MPA ber-ACS.', 'Circular 22-SV-185 catatan 13 dan 14 menentukan ambang daya per jenis switchboard.'],
   },
 ];
 

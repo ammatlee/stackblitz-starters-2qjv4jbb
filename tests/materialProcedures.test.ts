@@ -5,8 +5,8 @@ import { PROCEDURES, SEC4_AMENDMENT_EFFECTIVE, airVesselClass, compressorCrankTe
 describe('PROCEDURES (ITS Part C, kelompok H)', () => {
   it('C-H01E sampai C-H12E lalu seri M yang sudah dimasukkan, id unik', () => {
     const ids = PROCEDURES.map((p) => p.id);
-    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E', 'C-M04E', 'C-M05E', 'C-M06E', 'C-M07E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M15E', 'C-M17E', 'C-M18E']);
-    expect(new Set(ids).size).toBe(25);
+    expect(ids).toEqual([...Array.from({ length: 12 }, (_, i) => `C-H${String(i + 1).padStart(2, '0')}E`), 'C-M01E', 'C-M02E', 'C-M03E', 'C-M04E', 'C-M05E', 'C-M06E', 'C-M07E', 'C-M08E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M12E', 'C-M13E', 'C-M14E', 'C-M15E', 'C-M16E', 'C-M17E', 'C-M18E', 'C-E01E', 'C-E02E', 'C-E03E']);
+    expect(new Set(ids).size).toBe(33);
   });
 
   it('setiap tautan item menunjuk item Circular yang ada', () => {
@@ -220,6 +220,28 @@ describe('M09, M10, M11, M15, M17, M18', () => {
   it('M18 stern tube: uji kekedapan di Vol.III Sec. 4 E.2', () => {
     const r = procedureById('C-M18E')!.tests.find((t) => t.name.startsWith('Uji kekedapan'))!.refs[0];
     expect(r.text).toContain('Sec. 4 E.2');
+  });
+});
+
+describe('M08, M12 sampai M14, M16, E01 sampai E03', () => {
+  it('tertaut ke item Circular: pompa 61, steering gear 62, hyd. pump/motor 63, winch 67 dan 28, mesin listrik 71, switchboard 73', () => {
+    expect(proceduresForItem(61).map((p) => p.id)).toEqual(['C-M13E']);
+    expect(proceduresForItem(62).map((p) => p.id)).toEqual(['C-M14E']);
+    expect(proceduresForItem(63).map((p) => p.id)).toEqual(['C-M12E']);
+    expect(proceduresForItem(67).map((p) => p.id)).toEqual(['C-M16E']);
+    expect(proceduresForItem(28).map((p) => p.id)).toEqual(['C-M16E']);
+    expect(proceduresForItem(71, 'Generators and motors for essential equipment').map((p) => p.id)).toEqual(['C-E01E', 'C-E02E']);
+    expect(proceduresForItem(73, 'Main switchboards').map((p) => p.id)).toEqual(['C-E03E']);
+  });
+  it('M14: uji pabrik steering gear di Vol.III Sec. 14 A.6 (bukan A.5 dari ITS)', () => {
+    for (const name of ['Uji tekan dan kekedapan', 'Final inspection dan uji operasional']) {
+      const r = procedureById('C-M14E')!.tests.find((t) => t.name.startsWith(name))!.refs[0];
+      expect(r.text).toContain('A.6');
+      expect(r.status).toBe('diperbarui');
+    }
+  });
+  it('M08, M12, E01 sampai E03 memakai jalur ACS berbasis Type Approval atau MPA yang sesuai', () => {
+    for (const id of ['C-M08E', 'C-M12E', 'C-M14E', 'C-E01E', 'C-E02E']) expect(procedureById(id)!.acsSteps !== undefined, id).toBe(true);
   });
 });
 

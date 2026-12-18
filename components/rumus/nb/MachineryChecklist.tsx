@@ -4,9 +4,13 @@ import React, { useState } from 'react';
 import { airVesselClass, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
 import type { PipeClass } from '../../../lib/materialProcedures';
 import { CHAIN } from './LoadCheck';
+import { SHORT_CIRCUIT_CRITERION, SWITCHBOARD_INSULATION, electricalTests, machineHvTest, machineInsulation, overloadCriterion, overspeedCriterion, switchboardHvTest } from '../../../lib/electricalTests';
+import type { Circuit, GenDrive, MachineKind, MotorType, TestScope } from '../../../lib/electricalTests';
+import { BEARING_LABEL, STERN_TUBE_TEST_BAR, STERN_TUBE_TEST_HOLD_MIN, bearingLimit, sternTubeBearing } from '../../../lib/sternTube';
+import type { BearingKind } from '../../../lib/sternTube';
 
 /** Checklist uji komponen permesinan, BKI Vol.III (Machinery). Template sama dengan material. */
-export const MACHINERY_IDS = ['C-M01E', 'C-M05E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M06E', 'C-M07E', 'C-M15E', 'C-M17E', 'C-M18E'];
+export const MACHINERY_IDS = ['C-M01E', 'C-M05E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M06E', 'C-M07E', 'C-M15E', 'C-M17E', 'C-M18E', 'C-E01E', 'C-E02E', 'C-E03E'];
 
 const TD = 'border border-slate-200 px-2 py-1 align-top';
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
@@ -107,27 +111,71 @@ export default function MachineryChecklist({ id }: { id: string }) {
       ['Sea trial: semua kecepatan maju dan mundur', 'Halus; suhu bearing dan kebersihan oli baik', 'Sec. 5 F.2.2'],
       ['Contact pattern setelah sea trial (diberi dye sebelumnya)', 'Sesuai Tabel 5.6', 'Sec. 5 F.2.2'],
     ];
+  } else if (id === 'C-E01E' || id === 'C-E02E') {
+    const kind: MachineKind = id === 'C-E01E' ? 'generator' : 'motor';
+    const scope = (v.scope || 'type') as TestScope;
+    const motor = (v.mt || 'induction') as MotorType;
+    const hv = machineHvTest(n('un'), n('kw'));
+    const ins = machineInsulation(n('un'));
+    inputs = [
+      sel('scope', 'Jenis uji', [['type', 'Type test (seri pertama)'], ['routine', 'Routine test (sudah type approved)']]),
+      inp('kw', 'Daya (kW atau kVA)'),
+      inp('un', 'Tegangan nominal Un (V)'),
+      sel('ess', 'Essential services > 100 kW?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
+      ...(kind === 'generator'
+        ? [sel('drive', 'Penggerak generator', [['own', 'Penggerak sendiri'], ['propulsion', 'Dari penggerak utama, tidak di main shafting'], ['shaft', 'Shaft generator di main shafting']])]
+        : [
+            sel('mt', 'Jenis motor', [['induction', 'Induksi AC'], ['dc', 'DC (shunt/terpisah)'], ['dc_series', 'DC seri'], ['syn_salient', 'Sinkron kutub menonjol'], ['syn_cyl', 'Sinkron rotor silinder/belitan'], ['windlass', 'Motor windlass']]),
+            sel('sq', 'Motor sangkar tupai?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
+            sel('vs', 'Kecepatan variabel?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
+          ]),
+    ];
+    const crit: Record<number, string> = {
+      5: overloadCriterion(kind, motor) + (scope === 'routine' ? ' (uji rutin: overcurrent, boleh pada kecepatan rendah untuk motor atau hubung singkat untuk generator)' : ''),
+      7: overspeedCriterion(kind, { drive: (v.drive || 'own') as GenDrive, motor, variableSpeed: v.vs === 'ya' }),
+      6: SHORT_CIRCUIT_CRITERION,
+      8: n('un') === null || n('kw') === null ? 'isi daya dan Un' : hv ? `${hv.volts} V AC, 1 menit; ulangan uji ${hv.repeatVolts} V (80 %). ${hv.basis}` : 'di luar Tabel 3.26 butir 1 sampai 3',
+      9: n('un') === null ? 'isi Un' : ins ? `ukur DC ${ins.measureV} V, minimal ${Number(ins.minMohm.toFixed(2))} MΩ, di akhir urutan uji. ${ins.basis}` : 'di luar Tabel 3.27 (Un ≤ 15.000 V)',
+      4: 'Heat run sampai keseimbangan termal; kenaikan suhu tidak melebihi Tabel 3.25 (referensi minimal 10 % lebih rendah)',
+    };
+    rows = electricalTests(kind, scope, { essentialOver100: v.ess === 'ya', squirrelCage: v.sq === 'ya' }).map((t) => [`${t.no}. ${t.name}${t.note ? ` — ${t.note}` : ''}`, crit[t.no] ?? 'Dilaksanakan menurut Vol.W Sec. 3 T.3.13', `Vol.IV Sec. 20 A Tabel 20.1; Vol.W Sec. 3 T.3.13.${t.no}`] as Row);
+  } else if (id === 'C-E03E') {
+    const circuit = (v.circuit || 'main') as Circuit;
+    const hv = switchboardHvTest(n('ui'), circuit, v.dc === 'ya');
+    inputs = [
+      inp('ui', 'Tegangan isolasi rating Ui (V)'),
+      sel('circuit', 'Sirkuit', [['main', 'Sirkuit utama'], ['aux', 'Sirkuit bantu']]),
+      sel('dc', 'Sistem DC?', [['ya', 'DC'], ['tidak', 'AC']]),
+      sel('ta', 'Switchgear type-approved (uji rutin)?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
+    ];
+    const hvText = n('ui') === null ? 'isi data' : hv ? `${hv.volts} V AC, 1 menit${v.ta === 'ya' ? ` (rutin type-approved boleh 85 %: ${hv.routineTypeApproved} V)` : ''}` : 'di luar Tabel 5.4 (di atas 1000 V hanya DC sampai 1500 V)';
+    rows = [
+      ['Komponen utama punya Type Approval', 'Breaker, load switch, disconnect switch, fuse ke busbar utama; pelindung generator', 'Vol.IV Sec. 5 H.1'],
+      ['Visual dan dimensi', 'Sesuai gambar disetujui; komponen dan material sesuai Rules', 'Vol.IV Sec. 5 H.2.3.1'],
+      ['Uji fungsi menurut test plan', 'Berfungsi', 'Vol.IV Sec. 5 H.2.3.2'],
+      ['Uji tegangan tinggi', hvText, `Vol.IV ${hv?.basis ?? 'Sec. 5 H.2.3.3'}`],
+      ['Tahanan isolasi, tiap seksi uji', `≥ ${SWITCHBOARD_INSULATION.minMohm} MΩ, diukur DC ≥ ${SWITCHBOARD_INSULATION.testVoltageDcMin} V setelah uji tegangan`, 'Vol.IV Sec. 5 H.2.3.4'],
+    ];
   } else {
     const da = n('da'), load = n('q');
-    const lub = v.lub ?? '';
-    const k: Record<string, [number, number]> = { wm: [2, 0.8], syn: [2, 0.8], water: [4, 1.5], grease: [2.5, 1] };
-    const limit = lub === 'wm' ? 0.8 : lub === 'syn' ? 0.6 : null;
-    const reduced = limit !== null && load !== null && load < limit;
-    const len = (f: number) => (da && lub ? `± ${Math.round(f * da)} mm (${f} × da)` : 'isi data');
+    const lub = (v.lub || null) as BearingKind | null;
+    const limit = bearingLimit(lub);
+    const bl = sternTubeBearing(lub, da, load);
+    const len = (mm: number | undefined, f: string) => (bl && mm !== undefined ? `± ${mm} mm (${f} × da)` : 'isi data');
     const oil = lub === 'wm' || lub === 'syn';
     inputs = [
-      sel('lub', 'Jenis bearing', [['wm', 'Oli, white metal'], ['syn', 'Oli, sintetis'], ['water', 'Air (lignum vitae, karet, plastik)'], ['grease', 'Grease, besi cor kelabu']]),
+      sel('lub', 'Jenis bearing', (Object.keys(BEARING_LABEL) as BearingKind[]).map((k) => [k, BEARING_LABEL[k]] as [string, string])),
       inp('da', 'Diameter poros da (mm)'),
       ...(limit !== null ? [inp('q', 'Beban kontak (MPa)')] : []),
     ];
     rows = [
       ['Visual dan dimensi', 'Sesuai gambar stern tube yang disetujui', 'Vol.V Sec. 7 A.10.3 / Sec. 6 B.5.3'],
-      ['NDT sambungan las (UT), bila fabrikasi las', 'Kriteria menunggu Vol.VI', 'Vol.VI Sec. 12'],
-      ['Stern tube cor: kekedapan sebelum dipasang', '2 bar, kondisi finish machined', 'Vol.III Sec. 4 E.2'],
+      ['NDT sambungan las, bila fabrikasi las', 'Lingkup per kasus; coran dilas: MT dan UT atau RT sesuai gambar; UT menurut ISO 17640 dan ISO 11666', 'Vol.VI Sec. 12 I.6.13; Vol.V Sec. 7 B.5.3.2'],
+      ['Stern tube cor: kekedapan sebelum dipasang', `${STERN_TUBE_TEST_BAR} bar, ditahan min. ${STERN_TUBE_TEST_HOLD_MIN} menit, kondisi finish machined`, 'Vol.III Sec. 4 E.2'],
       ['Stern tube cor: kekedapan setelah dipasang', 'Tidak bocor', 'Vol.III Sec. 4 E.2'],
       ['Stern tube pelat las: kekedapan', 'Saat uji tekan ruang lambung yang dilewati', 'Vol.III Sec. 4 E.2'],
-      ['Panjang bearing belakang', `${len(k[lub]?.[0] ?? 0)}${reduced && da ? `; boleh ${Math.round(1.5 * da)} mm (1,5 × da)` : ''}`, 'Vol.III Sec. 4 D.5.2'],
-      ['Panjang bearing depan', `${len(k[lub]?.[1] ?? 0)}; boleh ditiadakan pada stern tube pendek`, 'Vol.III Sec. 4 D.5.2'],
+      ['Panjang bearing belakang', `${len(bl?.aftMm, lub === 'water' ? '4' : lub === 'grease' ? '2,5' : '2')}${bl?.reducedAftMm ? `; boleh ${bl.reducedAftMm} mm (1,5 × da)` : ''}`, 'Vol.III Sec. 4 D.5.2'],
+      ['Panjang bearing depan', `${len(bl?.foreMm, lub === 'water' ? '1,5' : lub === 'grease' ? '1' : '0,8')}; boleh ditiadakan pada stern tube pendek`, 'Vol.III Sec. 4 D.5.2'],
       ...(lub === 'syn' || lub === 'water' ? [['Bearing sintetis', 'Type Approved', 'Vol.III Sec. 4 D.5.2'] as Row] : []),
       ...(oil ? [
         ['Header tank di atas garis muat, isi dapat dicek', 'Terpasang', 'Vol.III Sec. 4 D.5.4'] as Row,

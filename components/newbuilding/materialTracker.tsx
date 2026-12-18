@@ -11,7 +11,7 @@ import { STATUSES, STATUS_LABEL, itemKey, progressOf, trackerItems } from '../..
 import type { MatStatus, MatStatusRow } from '../../lib/materialTracker';
 import { INPUT } from './fields';
 import { ProcedureView } from '../rumus/nb/MaterialProcedures';
-import { proceduresForItem } from '../../lib/materialProcedures';
+import { relatedProcedures } from '../../lib/materialCatalog';
 import type { Procedure } from '../../lib/materialProcedures';
 
 const TD = 'px-1 py-1.5 align-top';
@@ -302,7 +302,7 @@ export default function MaterialTracker({ projectId, projectName, tipe, vesselTy
             <tbody>
               {shown.map((it) => {
                 const key = itemKey(it);
-                return <Row key={key} it={it} tipe={tipe} status={rows.get(key)?.status ?? 'belum'} busy={busyKey === key} onStatus={save} procs={proceduresForItem(it.no, it.kind)} open={openProc === key} onToggle={() => setOpenProc(openProc === key ? '' : key)} />;
+                return <Row key={key} it={it} tipe={tipe} status={rows.get(key)?.status ?? 'belum'} busy={busyKey === key} onStatus={save} procs={(() => { const r = relatedProcedures(it.no, it.kind); return [...r.direct, ...r.base]; })()} open={openProc === key} onToggle={() => setOpenProc(openProc === key ? '' : key)} />;
               })}
             </tbody>
           </table>
