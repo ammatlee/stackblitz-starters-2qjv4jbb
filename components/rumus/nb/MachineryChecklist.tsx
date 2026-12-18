@@ -4,8 +4,8 @@ import React, { useState } from 'react';
 import { airVesselClass, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
 import type { PipeClass } from '../../../lib/materialProcedures';
 import { CHAIN } from './LoadCheck';
-import { SHORT_CIRCUIT_CRITERION, SWITCHBOARD_INSULATION, electricalTests, machineHvTest, machineInsulation, overloadCriterion, overspeedCriterion, switchboardHvTest } from '../../../lib/electricalTests';
-import type { Circuit, GenDrive, MachineKind, MotorType, TestScope } from '../../../lib/electricalTests';
+import { INSULATION_CLASSES, SHORT_CIRCUIT_CRITERION, TEMP_RISE, SWITCHBOARD_INSULATION, electricalTests, machineHvTest, machineInsulation, overloadCriterion, overspeedCriterion, switchboardHvTest, temperatureRise } from '../../../lib/electricalTests';
+import type { Circuit, GenDrive, InsulationClass, MachineKind, MotorType, TestScope } from '../../../lib/electricalTests';
 import { BEARING_LABEL, STERN_TUBE_TEST_BAR, STERN_TUBE_TEST_HOLD_MIN, bearingLimit, sternTubeBearing } from '../../../lib/sternTube';
 import type { BearingKind } from '../../../lib/sternTube';
 
@@ -117,11 +117,14 @@ export default function MachineryChecklist({ id }: { id: string }) {
     const motor = (v.mt || 'induction') as MotorType;
     const hv = machineHvTest(n('un'), n('kw'));
     const ins = machineInsulation(n('un'));
+    const heatRun = v.ic && v.hc ? temperatureRise(v.hc, v.ic as InsulationClass) : null;
     inputs = [
       sel('scope', 'Jenis uji', [['type', 'Type test (seri pertama)'], ['routine', 'Routine test (sudah type approved)']]),
       inp('kw', 'Daya (kW atau kVA)'),
       inp('un', 'Tegangan nominal Un (V)'),
       sel('ess', 'Essential services > 100 kW?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
+      sel('ic', 'Kelas isolasi (heat run)', INSULATION_CLASSES.map((c) => [c, c] as [string, string])),
+      sel('hc', 'Komponen (heat run)', TEMP_RISE.map((r) => [r.key, r.name] as [string, string])),
       ...(kind === 'generator'
         ? [sel('drive', 'Penggerak generator', [['own', 'Penggerak sendiri'], ['propulsion', 'Dari penggerak utama, tidak di main shafting'], ['shaft', 'Shaft generator di main shafting']])]
         : [
@@ -136,7 +139,9 @@ export default function MachineryChecklist({ id }: { id: string }) {
       6: SHORT_CIRCUIT_CRITERION,
       8: n('un') === null || n('kw') === null ? 'isi daya dan Un' : hv ? `${hv.volts} V AC, 1 menit; ulangan uji ${hv.repeatVolts} V (80 %). ${hv.basis}` : 'di luar Tabel 3.26 butir 1 sampai 3',
       9: n('un') === null ? 'isi Un' : ins ? `ukur DC ${ins.measureV} V, minimal ${Number(ins.minMohm.toFixed(2))} MΩ, di akhir urutan uji. ${ins.basis}` : 'di luar Tabel 3.27 (Un ≤ 15.000 V)',
-      4: 'Heat run sampai keseimbangan termal; kenaikan suhu tidak melebihi Tabel 3.25 (referensi minimal 10 % lebih rendah)',
+      4: heatRun
+        ? `Kenaikan suhu ${heatRun.name}: maks. ${heatRun.limitK} K pada ambient 45 °C (metode ${heatRun.method}); acuan ${heatRun.referenceK} K (10 % lebih rendah). Vol.W Tabel 3.25`
+        : v.ic && v.hc ? 'Kombinasi komponen dan kelas isolasi tidak ada di Tabel 3.25' : 'Heat run sampai keseimbangan termal; kenaikan suhu tidak melebihi Tabel 3.25 (acuan minimal 10 % lebih rendah). Pilih kelas isolasi dan komponen untuk melihat angkanya',
     };
     rows = electricalTests(kind, scope, { essentialOver100: v.ess === 'ya', squirrelCage: v.sq === 'ya' }).map((t) => [`${t.no}. ${t.name}${t.note ? ` — ${t.note}` : ''}`, crit[t.no] ?? 'Dilaksanakan menurut Vol.W Sec. 3 T.3.13', `Vol.IV Sec. 20 A Tabel 20.1; Vol.W Sec. 3 T.3.13.${t.no}`] as Row);
   } else if (id === 'C-E03E') {

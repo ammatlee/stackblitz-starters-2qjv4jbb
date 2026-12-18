@@ -754,7 +754,7 @@ export const PROCEDURES: Procedure[] = [
       NDT_NOTE,
     ],
     tests: [
-      { name: 'Uji material casing (kelas I dan II)', refs: [v('Sec. 7 (baja cor), Sec. 8 (besi cor), atau Sec. 11 (paduan tembaga)')] },
+      { name: 'Uji material casing (kelas I dan II)', refs: [v('Sec. 7 (baja cor), Sec. 8 B dan C (besi nodular dan kelabu, Tabel 8.1–8.5), atau Sec. 11 B (paduan tembaga cor, Tabel 11.10–11.11)', 'Angka batas ada di tab Checklist.')] },
       { name: 'Uji tekan', refs: [rw('Guidance for Design, Construction and Testing Pump Sec. 3.B', 'dokumen pedoman pompa; ITS menulisnya "Pt.1, Vol.V", yang kemungkinan salah ketik')] },
       { name: 'NDT', refs: [rw('Guidance for Design, Construction and Testing Pump Sec. 3.A', 'dokumen pedoman pompa; ITS menulisnya "Pt.1, Vol.V", yang kemungkinan salah ketik')] },
     ],
@@ -801,7 +801,7 @@ export const PROCEDURES: Procedure[] = [
       'Material casing valve kelas I dan II diuji menurut Vol.V Sec. 7, 8, atau 11 (sesuai bahan). Kelas III: cukup sertifikat atau laporan uji dari manufaktur.',
     ],
     tests: [
-      { name: 'Uji material casing (kelas I dan II)', refs: [v('Sec. 7 (baja cor), Sec. 8 (besi cor), atau Sec. 11 (paduan tembaga)')] },
+      { name: 'Uji material casing (kelas I dan II)', refs: [v('Sec. 7 (baja cor), Sec. 8 B dan C (besi nodular dan kelabu, Tabel 8.1–8.5), atau Sec. 11 B (paduan tembaga cor, Tabel 11.10–11.11)', 'Angka batas ada di tab Checklist.')] },
       {
         name: 'Uji tekan di hadapan surveyor',
         refs: [v3('Sec. 11 B.4.4', 'Valve pipa kelas I dan II diuji hidrolik 1,5 × PR; valve di sisi kapal minimum 5,0 bar. Shut-off device diuji juga kekedapannya pada tekanan nominal.')],

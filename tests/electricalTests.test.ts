@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SWITCHBOARD_INSULATION, electricalTests, switchboardHvTest } from '../lib/electricalTests';
+import { SWITCHBOARD_INSULATION, electricalTests, switchboardHvTest, temperatureRise } from '../lib/electricalTests';
 import { procedureById } from '../lib/materialProcedures';
 import { STERN_TUBE_TEST_HOLD_MIN } from '../lib/sternTube';
 
@@ -100,3 +100,18 @@ describe('kriteria mesin listrik (Vol.W Sec. 3 T.3.13)', () => {
 });
 
 function expectBasis(un: number): string { return machineInsulation(un)!.basis; }
+
+describe('Tabel 3.25 kenaikan suhu', () => {
+  it('belitan AC kelas F 100 K, acuan 90 K; kelas B 75 K', () => {
+    expect(temperatureRise('ac', 'F')).toMatchObject({ limitK: 100, referenceK: 90, method: 'R' });
+    expect(temperatureRise('ac', 'B')!.limitK).toBe(75);
+  });
+  it('belitan medan rotor silinder tidak ada untuk kelas A dan E', () => {
+    expect(temperatureRise('cyl', 'A')).toBeNull();
+    expect(temperatureRise('cyl', 'H')!.limitK).toBe(125);
+  });
+  it('komutator kelas A 55 K dan lapis tunggal kelas A 60 K', () => {
+    expect(temperatureRise('slip', 'A')!.limitK).toBe(55);
+    expect(temperatureRise('single', 'A')!.limitK).toBe(60);
+  });
+});
