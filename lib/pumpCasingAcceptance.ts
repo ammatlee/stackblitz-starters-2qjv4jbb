@@ -101,12 +101,11 @@ function grey(rm: number): AccGrade {
 
 const copper = LINER[0].grades.filter((g) => g.family === 'Paduan tembaga cor');
 const copperInput = (LINER[0].inputs ?? []).filter((i) => i.key === 'kondisi');
-const inputs: AccCtxInput[] = [
-  ...(CAST_SET.inputs ?? []),
+const ownInputs: AccCtxInput[] = [
   { key: 't', kind: 'number', label: 'Tebal dinding relevan t', unit: 'mm', hint: 'Menentukan tabel besi nodular (8.1 atau 8.2), impak, dan batas sampel cor-on besi kelabu.', forFamilies: ['Besi nodular (Tabel 8.1–8.4)', 'Besi kelabu (Tabel 8.5)'] },
   { key: 'sample', kind: 'select', label: 'Jenis sampel uji', defaultValue: 'type2', options: [{ value: 'type2', label: 'Sampel terpisah Type II' }, { value: 'caston', label: 'Sampel cor-on (cast-on)' }], forFamilies: ['Besi kelabu (Tabel 8.5)'] },
-  ...copperInput,
-].filter((i, idx, a) => a.findIndex((j) => j.key === i.key) === idx);
+];
+const inputs: AccCtxInput[] = [...(CAST_SET.inputs ?? []), ...ownInputs, ...copperInput].filter((i, idx, a) => a.findIndex((j) => j.key === i.key) === idx);
 
 export const PUMP_CASING: AcceptanceSet[] = [
   {
