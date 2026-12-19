@@ -199,6 +199,8 @@ export const ACCEPTANCE: AcceptanceSet[] = [
       'Manufaktur menyimpan catatan analisis kimia tiap cor produksi dan menyediakannya untuk surveyor.',
       'Vol.III Sec. 6 B.1: material propeller tahan air laut dengan Rm minimum 440 N/mm². Sec. 6 B.4: tetap diuji menurut Vol.V pada propulsi utama di bawah 300 kW dan thruster di bawah 500 kW.',
       'Cw (Vol.III Sec. 6 Tabel 6.1, N/mm²): Cu1 440, Cu2 440, Cu3 590, Cu4 630; Fe1 440, Fe2 440, Fe3 dan Fe4 (martensitik) 600, Fe5 (ferit-austenit 24/8) 600, Fe6 (austenitik 18/8-11) 500. CU1 sampai CU4 sama dengan Cu 1 sampai Cu 4; padanan 12Cr1Ni, 13Cr4Ni, 16Cr5Ni, 19Cr11Ni ke Fe3 sampai Fe6 perlu Anda konfirmasi.',
+      'Kapal kelas es (Vol.III Sec. 13 C.4.1): komponen yang terpapar air laut (daun propeller, hub, badan thruster) wajib elongasi minimal 15 %. Charpy V untuk material selain perunggu dan baja austenitik: rata-rata 20 J dari tiga uji pada −10 °C. Komponen pada suhu air laut seperti baut daun, mekanisme CP, baut poros (C.4.2): material ulet, Charpy V rata-rata 20 J pada −10 °C, kecuali komponen dengan pengerasan permukaan.',
+      'σexp untuk kelas es (Vol.III Sec. 13 Tabel 13.24): CU1 72, CU2 72, CU3 110, CU4 80 MPa; martensitik 12Cr1Ni 95, 13Cr1Ni dan 13Cr6Ni 120, 16Cr5Ni 131, austenitik 19Cr10Ni 105 MPa.',
     ],
   },
 ];
