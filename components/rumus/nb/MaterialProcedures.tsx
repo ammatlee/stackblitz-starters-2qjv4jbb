@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Chip, Notice } from '../../Controls';
 import { num } from '../../../lib/classValidity/dateUtils';
 import { MATERIAL_ITEMS } from '../../../lib/materialRules';
@@ -9,6 +9,8 @@ import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../
 import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
 import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
 import { COMPONENT_MATERIALS, MATERIAL_KIND, baseProcedures, catalogRows } from '../../../lib/materialCatalog';
+import { clearChecklistDraft, hasEntries, loadChecklistDraft, saveChecklistDraft } from '../../../lib/checklistDraft';
+import { fmtDraftTime } from '../../../lib/draft';
 import { NumField, Out } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
@@ -388,7 +390,7 @@ function SectionBox({ title, summary, defaultOpen = true, children }: { title: s
 }
 
 /** Checklist surveyor satu tabel, template sama dengan pipa baja. */
-function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
+function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /** Komponen yang memakai material ini; kosong bila prosedur dibuka sendiri. */ scope?: string }) {
   const [gid, setGid] = useState(set.grades[0].id);
   const [ctx, setCtxState] = useState<AccCtx>(() => Object.fromEntries((set.inputs ?? []).flatMap((i) => (i.kind === 'select' ? [[i.key, i.defaultValue]] : []))));
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -396,9 +398,35 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
   const res = resolveGrade(grade, ctx);
   const sampling = SPECIMENS[p.id];
   const clear = () => setVals({});
+
+  // Isian disimpan di perangkat supaya tidak hilang saat pindah tab. Dibaca sekali setelah tampil (bukan saat render awal,
+  // supaya sama dengan hasil render server), dan baru disimpan setelah pembacaan selesai agar tidak menimpa draft.
+  const draftKey = `${scope ?? 'self'}|${p.id}`;
+  const [ready, setReady] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  useEffect(() => {
+    const d = loadChecklistDraft(draftKey);
+    if (d && set.grades.some((g) => g.id === d.gid)) {
+      setGid(d.gid);
+      setCtxState((o) => ({ ...o, ...d.ctx }));
+      setVals(d.vals);
+      setRestoredAt(d.savedAt);
+    }
+    setReady(true);
+  }, [draftKey, set]);
+  useEffect(() => {
+    if (ready) saveChecklistDraft(draftKey, { gid, ctx, vals });
+  }, [ready, draftKey, gid, ctx, vals]);
+  const emptyAll = () => {
+    clear();
+    clearChecklistDraft(draftKey);
+    setRestoredAt(null);
+  };
+
   const pick = (id: string) => {
     setGid(id);
     clear();
+    setRestoredAt(null);
   };
   const families = Array.from(new Set(set.grades.map((g) => g.family)));
   const inFamily = set.grades.filter((g) => g.family === grade.family);
@@ -478,6 +506,12 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
       <CtxInputs set={set} ctx={ctx} setCtx={(k, v) => setCtxState((o) => ({ ...o, [k]: v }))} gradeId={grade.id} family={grade.family} />
       {res.warnings?.map((w) => <Notice key={w} tone="info" size="xs" className="mt-2">{w}</Notice>)}
       <p className={`mt-2 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
+      {(hasEntries(vals) || restoredAt !== null) && (
+        <p className="mt-1 text-[11px] text-slate-500">
+          Isian tersimpan otomatis di perangkat ini{restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.{' '}
+          <button type="button" className="font-semibold underline" onClick={emptyAll}>Kosongkan isian</button>
+        </p>
+      )}
       {numeric('Komposisi kimia', res.chemistry, chemEv)}
       {numeric('Sifat mekanik', res.mechanical, mechEv)}
       {others.length > 0 && (
@@ -531,7 +565,7 @@ function ComponentMaterial({ id }: { id: string }) {
         {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
       </select>
       {kind === 'pipe' && <PipeChecklist />}
-      {src && set && <GradeChecklist key={src.id} p={src} set={set} />}
+      {src && set && <GradeChecklist key={src.id} p={src} set={set} scope={id} />}
     </div>
   );
 }
