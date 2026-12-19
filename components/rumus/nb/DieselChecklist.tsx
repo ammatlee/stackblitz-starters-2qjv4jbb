@@ -110,6 +110,15 @@ export default function DieselChecklist() {
       <p className="mb-2 rounded bg-amber-50 p-1">Bagian 2 dan 3 memakai ketentuan yang <b>berlaku mulai 1 Januari 2027</b>.</p>
       {table('2. Factory acceptance test', ['Pengujian', 'Batas'], [...FAT[v.app][1], ['Alat pengaman: overspeed, tekanan LO rendah, oil mist', 'trip/alarm bekerja'], ['Proteksi kebakaran: jacket pipa BBM HP, screening, isolasi panas', 'terpasang'], ['Integration test sub-system', 'lingkup disetujui BKI'], ...(v.app === 'prop' ? [['Surge margin turbocharger', '4-tak: tanpa surging; 2-tak: ≥ 10 % atau metode B/C']] : [])])}
       {table('3. Sea trial', ['Pengujian', 'Batas'], [['Kapasitas start', 'jumlah start sesuai Sec. 2 H'], ['Monitoring dan alarm', 'berfungsi penuh'], ...(v.app === 'aux' ? [] : SEA[v.app === 'elec' ? 'elec' : 'prop']), ['Uji bahan bakar yang akan dipakai', 'mesin sesuai']])}
+      {table('4. Turbocharger gas buang (Vol.III Sec. 3, catatan 5 Tabel 2.6)', ['Pengujian', 'Batas'], [
+        ['Sertifikat material', 'Poros, rotor kompresor dan turbin, dan blade: BKI Material Certificate. Casing: Manufacturer Test Report (Tabel 3.4)'],
+        ['NDT roda, blade, dan sambungan las bagian berputar', 'Oleh pabrik, hasil dan metode didokumentasikan dalam sertifikat'],
+        ['Uji hidrostatik ruang air pendingin dan sistem LO darurat casing gas masuk dan keluar', `pp = 4 bar, tidak kurang dari 1,5 × pc${p ? ` (dari tekanan yang diisi: ${Math.max(4, 1.5 * p)} bar)` : ''}`],
+        ['Uji overspeed roda kompresor dan turbin', '3 menit pada 120 % kecepatan operasi maks. (suhu ruang) atau 110 % kecepatan izin maks. pada suhu kerja maks.; tidak perlu bila tiap roda diperiksa NDT yang disetujui BKI'],
+        ['Balancing dinamis', 'Tiap poros, roda berbilah, dan rakitan lengkap sesuai prosedur mutu yang disetujui (acuan DIN ISO 1940)'],
+        ['Bench test, disaksikan surveyor', '20 menit pada 110 % daya terpasang mesin, atau unit terpisah 20 menit pada kecepatan dan suhu kerja maks.; bongkar hanya bila ada getaran, bunyi, atau parameter menyimpang'],
+        ['Containment test (kategori B dan C)', 'Kompresor ≥ 120 % dan turbin ≥ 140 % kecepatan izin maks. (atau kecepatan pecah alami, mana yang lebih rendah), pada suhu tidak kurang dari suhu izin maks.; boleh diganti simulasi FEM yang tervalidasi (7.7)'],
+      ])}
       <p className={`font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus</p>
     </div>
   );
