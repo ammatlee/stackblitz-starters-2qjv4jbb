@@ -325,12 +325,12 @@ const SPECIMENS: Record<string, string[][]> = {
   'C-H05E': [['Pipa', 'Batch 100 pipa (OD ≤ 500 mm) atau 50 pipa (OD > 500 mm): 2 pipa dari tiap 2 batch pertama, lalu 1 pipa per batch; kiriman ≤ 10 pipa: 1 pipa', 'Lihat pasal', 'Sec. 5 A.8.2']],
 };
 
-function SpecimenTable({ id }: { id: string }) {
+function SpecimenTable({ id, bare }: { id: string; bare?: boolean }) {
   const rows = SPECIMENS[id];
   if (!rows) return <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>;
   return (
     <div className="mt-3 overflow-x-auto">
-      <p className="text-xs font-bold text-slate-800">Jumlah test piece</p>
+      {!bare && <p className="text-xs font-bold text-slate-800">Jumlah test piece</p>}
       <table className="mt-1 w-full border-collapse text-xs">
         <thead><tr><th className={TH}>Jenis</th><th className={TH}>Uji tarik</th><th className={TH}>Uji impak</th></tr></thead>
         <tbody>
@@ -371,6 +371,22 @@ function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   );
 }
 
+/** Baris parameter: bertumpuk di HP (nama + batas, lalu isian + hasil), kolom sejajar seperti tabel di layar lebar. */
+const GRID = 'md:grid md:grid-cols-[1fr_7rem_6rem_3rem] md:items-center md:gap-2';
+
+/** Bagian yang bisa dilipat, dengan ringkasan satu baris di judulnya. */
+function SectionBox({ title, summary, defaultOpen = true, children }: { title: string; summary: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={defaultOpen} className="mt-2 rounded-lg border border-slate-200 bg-white">
+      <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-xs font-bold text-slate-800">
+        <span>{title}</span>
+        <span className="text-[11px] font-normal text-slate-500">{summary}</span>
+      </summary>
+      <div className="divide-y divide-slate-100 border-t border-slate-200">{children}</div>
+    </details>
+  );
+}
+
 /** Checklist surveyor satu tabel, template sama dengan pipa baja. */
 function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
   const [gid, setGid] = useState(set.grades[0].id);
@@ -380,73 +396,122 @@ function GradeChecklist({ p, set }: { p: Procedure; set: AcceptanceSet }) {
   const res = resolveGrade(grade, ctx);
   const sampling = SPECIMENS[p.id];
   const clear = () => setVals({});
-  const head = (text: string) => <tr key={text}><th colSpan={4} className={`${TD} bg-teal-50 text-left`}>{text}</th></tr>;
-  let failed = 0;
-  let empty = 0;
+  const pick = (id: string) => {
+    setGid(id);
+    clear();
+  };
+  const families = Array.from(new Set(set.grades.map((g) => g.family)));
+  const inFamily = set.grades.filter((g) => g.family === grade.family);
 
-  const numeric = (title: string, params: AccParam[]) => {
-    if (params.length === 0) return null;
+  const evalSection = (params: AccParam[]) => {
     const raw = Object.fromEntries(params.filter((x) => !x.derive).map((x) => [x.key, nOrNull(vals[x.key] ?? '')]));
-    const { rows, summary } = evaluate(params, raw);
-    failed += summary.tidak;
-    empty += summary.kurang;
+    return evaluate(params, raw);
+  };
+  const chemEv = evalSection(res.chemistry);
+  const mechEv = evalSection(res.mechanical);
+  const others = p.tests.filter((t) => !/komposisi|mekanik|tarik|impak|kekerasan/i.test(t.name));
+  const otherKey = (t: (typeof others)[number]) => `x|${t.group ?? ''}|${t.name}`;
+  const otherFailed = others.filter((t) => vals[otherKey(t)] === 'TL').length;
+  const otherEmpty = others.filter((t) => !vals[otherKey(t)]).length;
+  const failed = chemEv.summary.tidak + mechEv.summary.tidak + otherFailed;
+  const empty = chemEv.summary.kurang + mechEv.summary.kurang + otherEmpty;
+
+  const numeric = (title: string, params: AccParam[], ev: ReturnType<typeof evaluate>) => {
+    if (params.length === 0) return null;
+    const { rows, summary } = ev;
     return (
-      <tbody>
-        {head(title)}
+      <SectionBox title={title} summary={`${summary.lulus} lulus · ${summary.tidak} tidak · ${summary.kurang} belum`}>
+        <div className={`hidden bg-slate-50 px-2 py-1 text-[10px] font-bold uppercase text-slate-500 ${GRID}`}>
+          <span>Parameter</span>
+          <span>Batas terima</span>
+          <span>Hasil</span>
+          <span>L/TL</span>
+        </div>
         {rows.map(({ param: x, value, verdict }) => (
-          <tr key={x.key}>
-            <td className={`${TD} font-semibold`}>{x.label}{x.unit ? ` (${x.unit})` : ''}{x.note && <span className="block text-[10px] font-normal text-slate-500">{x.note}</span>}</td>
-            <td className={TD}>{x.info ? '—' : formatReq(x.req)}</td>
-            <td className={TD}>
-              {x.derive ? fmtVal(value) : <input inputMode="decimal" aria-label={`Hasil ${x.label}`} className="w-16 rounded border border-slate-300 bg-yellow-50 px-1 py-1" value={vals[x.key] ?? ''} onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))} />}
-            </td>
-            <td className={`${TD} ${VERDICT_CLS[verdict]}`}>{verdict === 'lulus' ? 'L' : verdict === 'tidak' ? 'TL' : '—'}</td>
-          </tr>
+          <div key={x.key} className={`px-2 py-1.5 ${GRID}`}>
+            <div className="flex items-baseline justify-between gap-2 md:contents">
+              <span className="text-xs font-semibold text-slate-800">{x.label}{x.unit ? ` (${x.unit})` : ''}</span>
+              <span className="shrink-0 text-xs text-slate-600">{x.info ? '—' : formatReq(x.req)}</span>
+            </div>
+            <div className="mt-1 flex items-center gap-2 md:mt-0 md:contents">
+              {x.derive ? (
+                <span className="w-full rounded bg-slate-100 px-2 py-1.5 text-sm text-slate-700">{fmtVal(value)}</span>
+              ) : (
+                <input
+                  inputMode="decimal"
+                  aria-label={`Hasil ${x.label}`}
+                  placeholder="hasil"
+                  className="w-full min-w-0 rounded border border-slate-300 bg-yellow-50 px-2 py-1.5 text-sm"
+                  value={vals[x.key] ?? ''}
+                  onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))}
+                />
+              )}
+              <span className={`w-8 shrink-0 text-right text-xs font-semibold ${VERDICT_CLS[verdict]}`}>{verdict === 'lulus' ? 'L' : verdict === 'tidak' ? 'TL' : '—'}</span>
+            </div>
+            {x.note && <p className="mt-0.5 text-[10px] text-slate-500 md:col-span-4">{x.note}</p>}
+          </div>
         ))}
-      </tbody>
+      </SectionBox>
     );
   };
-  const chem = numeric('Komposisi kimia', res.chemistry);
-  const mech = numeric('Sifat mekanik', res.mechanical);
-  const others = p.tests.filter((t) => !/komposisi|mekanik|tarik|impak|kekerasan/i.test(t.name));
 
   return (
     <div>
-      <select aria-label="Grade" className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={gid} onChange={(e) => { setGid(e.target.value); clear(); }}>
-        {Array.from(new Set(set.grades.map((g) => g.family))).map((f) => (
-          <optgroup key={f} label={f}>{set.grades.filter((g) => g.family === f).map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</optgroup>
-        ))}
-      </select>
+      <div className="grid gap-1.5 md:grid-cols-2">
+        {families.length > 1 && (
+          <select
+            aria-label="Kelompok grade"
+            className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs"
+            value={grade.family}
+            onChange={(e) => {
+              const first = set.grades.find((g) => g.family === e.target.value);
+              if (first) pick(first.id);
+            }}
+          >
+            {families.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        )}
+        <select aria-label="Grade" className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={grade.id} onChange={(e) => pick(e.target.value)}>
+          {inFamily.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+        </select>
+      </div>
       <CtxInputs set={set} ctx={ctx} setCtx={(k, v) => setCtxState((o) => ({ ...o, [k]: v }))} gradeId={grade.id} family={grade.family} />
       {res.warnings?.map((w) => <Notice key={w} tone="info" size="xs" className="mt-2">{w}</Notice>)}
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-xs">
-          <thead><tr>{['Pengujian', 'Batas terima', 'Hasil', 'L/TL'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
-          {chem}
-          {mech}
-          <tbody>
-            {head('Pemeriksaan')}
-            {others.map((t) => {
-              const k = `x|${t.group ?? ''}|${t.name}`;
-              if (vals[k] === 'TL') failed += 1;
-              if (!vals[k]) empty += 1;
-              return (
-                <tr key={k}>
-                  <td className={`${TD} font-semibold`}>{t.name}{t.group && <span className="block text-[10px] font-normal text-slate-500">{t.group}</span>}</td>
-                  <td className={TD} colSpan={2}>{t.refs.map((r) => r.text).join('; ')}</td>
-                  <td className={TD}>
-                    <select aria-label={`Status ${t.name}`} value={vals[k] ?? ''} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))}>
-                      <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
-                    </select>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className={`mt-1 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
-      {sampling ? <SpecimenTable id={p.id} /> : <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>}
+      <p className={`mt-2 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
+      {numeric('Komposisi kimia', res.chemistry, chemEv)}
+      {numeric('Sifat mekanik', res.mechanical, mechEv)}
+      {others.length > 0 && (
+        <SectionBox title="Pemeriksaan" summary={`${otherFailed} tidak · ${otherEmpty} belum`} defaultOpen={false}>
+          {others.map((t) => {
+            const k = otherKey(t);
+            return (
+              <div key={k} className="flex items-start justify-between gap-2 px-2 py-1.5">
+                <div className="min-w-0 text-xs">
+                  <span className="font-semibold text-slate-800">{t.name}</span>
+                  {t.group && <span className="block text-[10px] text-slate-500">{t.group}</span>}
+                  <span className="block text-[11px] text-slate-600">{t.refs.map((r) => r.text).join('; ')}</span>
+                </div>
+                <select
+                  aria-label={`Status ${t.name}`}
+                  className="shrink-0 rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs"
+                  value={vals[k] ?? ''}
+                  onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))}
+                >
+                  <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
+                </select>
+              </div>
+            );
+          })}
+        </SectionBox>
+      )}
+      {sampling ? (
+        <details className="mt-2 rounded-lg border border-slate-200 bg-white">
+          <summary className="cursor-pointer px-2 py-1.5 text-xs font-bold text-slate-800">Jumlah test piece</summary>
+          <div className="border-t border-slate-200 px-2 pb-2"><SpecimenTable id={p.id} bare /></div>
+        </details>
+      ) : (
+        <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>
+      )}
       {res.notes?.map((n) => <p key={n} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
       <p className="mt-1 text-[11px] text-slate-500">Sumber: {set.source}.</p>
     </div>
@@ -460,7 +525,7 @@ function ComponentMaterial({ id }: { id: string }) {
   return (
     <div className="mb-3">
       <p className="text-xs font-bold text-slate-800">Material komponen</p>
-      <p className="text-[11px] text-slate-500">Parameter material mengacu ke prosedur material dasar (satu sumber dengan Round Bar, Baja Cor, Pipa, dan Pelat). Pilih bahan yang dipakai komponen ini.</p>
+      <p className="text-[11px] text-slate-500">Pilih bahan komponen ini; batasnya mengikuti prosedur material dasar.</p>
       <select aria-label="Material komponen" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
         <option value="">Pilih material</option>
         {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
