@@ -36,12 +36,18 @@ describe('baja high strength: daftar dan ketersediaan', () => {
     expect(HS_EFFECTIVE).toBe('2027-01-01');
     expect(warn('KI-D420', { t: '40' })).toContain('1 Januari 2027');
   });
-  it('isian kondisi suplai dan produk hanya untuk family high strength; specimen tidak', () => {
+  it('isian kondisi suplai dan produk hanya untuk family high strength; specimen untuk semua family pelat', () => {
     const d = set.inputs!.find((i) => i.key === 'delivery')!;
+    const pr = set.inputs!.find((i) => i.key === 'product')!;
     const sp = set.inputs!.find((i) => i.key === 'specimen')!;
     expect(d.forFamilies).toContain('High strength 420');
     expect(d.forFamilies).not.toContain('Normal strength');
-    expect(sp.forFamilies).not.toContain('High strength 420');
+    expect(pr.forFamilies).toContain('High strength 420');
+    expect(pr.forFamilies).not.toContain('Normal strength');
+    // Tabel 4.15 (elongasi A200) berlaku untuk high strength 420 sampai 690, jadi specimen tampil juga di sana
+    expect(sp.forFamilies).toContain('High strength 420');
+    expect(sp.forFamilies).toContain('Normal strength');
+    expect(sp.forFamilies).toContain('Higher strength');
   });
 });
 

@@ -507,7 +507,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           <div>
             {acc && <AcceptancePanel set={acc} />}
             {p.id === 'C-H05E' && <><PipeParams /><PipeWallThickness /></>}
-            {COMPONENT_MATERIALS[p.id] && <ComponentMaterial key={`k-${p.id}`} id={p.id} />}
+            {COMPONENT_MATERIALS[p.id] && <p className="mb-2 text-[11px] text-slate-500">Pilih material dasar komponen ini di tab Checklist.</p>}
             {p.id === 'C-M18E' && <p className="mt-2 text-[11px] text-slate-500">Cek khas stern tube (kekedapan 2,0 bar, panjang bearing dari diameter poros) ada di tab Checklist.</p>}
             {!acc && p.id !== 'C-H05E' && !COMPONENT_MATERIALS[p.id] && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
             {hasCalc && <CalcTable only={p.id} />}
