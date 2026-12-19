@@ -23,6 +23,7 @@ const forge = (family: string, type: string, chemistry: AccParam[], temp: string
         mechanical: [mn('Rm', rm, 'N/mm²'), mn('ReH', re, 'N/mm²'), mn('A5', tang ? at : al, '%'), mn('Z', tang ? zt : zl, '%'), mn('KV', tang ? 18 : 27, 'J', `KV rata-rata, ${temp}`)],
         notes: [
           ...(type === 'C/C-Mn' ? ['C boleh di atas 0,23 bila Ceq ≤ 0,41 %; tempaan bukan untuk las maks. 0,65 %.'] : []),
+          ...(family === MC ? ['Poros baling-baling dan baut poros kapal berklas es ES1 sampai ES4 (kontak air laut): uji impak KV semua tipe pada −10 °C, rata-rata min. 20 J, longitudinal; satu nilai boleh di bawah rata-rata asal ≥ 70 % (Tabel 6.4 catatan 2).'] : []),
           hb ? `Kekerasan acuan ${hb} HB (informasi); nilai di gambar atau spesifikasi yang mengikat.` : 'Kekerasan mengikuti gambar atau spesifikasi yang disetujui.',
         ],
       };
@@ -42,6 +43,10 @@ const chain = (id: string, c: number, si: [number, number], mnP: AccParam, ps: n
   mechanical: mech,
 });
 
+/** KI-K3: unsur residu maksimum (Tabel 13.1 catatan 3). */
+const K3_RESIDUALS: AccParam[] = [mx('Nb', 0.05), mx('V', 0.1), mx('N', 0.015), mx('Cr', 0.25), mx('Cu', 0.35), mx('Ni', 0.4), mx('Mo', 0.08)];
+const withResiduals = (g: AccGrade): AccGrade => ({ ...g, chemistry: [...g.chemistry, ...K3_RESIDUALS] });
+
 export const FORGING_CHAIN: AcceptanceSet[] = [
   {
     procedureId: 'C-H04E',
@@ -60,7 +65,7 @@ export const FORGING_CHAIN: AcceptanceSet[] = [
     grades: [
       chain('KI-K1', 0.2, [0.15, 0.35], mn('Mn', 0.4), 0.04, null, [{ key: 'Rm', label: 'Rm', unit: 'N/mm²', req: { min: 370, max: 490 } }, mn('A', 25)]),
       chain('KI-K2', 0.24, [0.15, 0.55], mx('Mn', 1.6), 0.035, 0.02, [mn('ReH', 295, 'N/mm²'), { key: 'Rm', label: 'Rm', unit: 'N/mm²', req: { min: 490, max: 690 } }, mn('A', 22), { ...mn('KV', 27, 'J', 'KV 0 °C'), note: 'Boleh ditiadakan bila rantai disuplai dalam kondisi heat treated.' }]),
-      chain('KI-K3', 0.33, [0.15, 0.35], mx('Mn', 1.9), 0.04, 0.065, [mn('ReH', 410, 'N/mm²'), mn('Rm', 690, 'N/mm²'), mn('A', 17), mn('Z', 40), { ...mn('KV', 60, 'J', 'KV 0 °C'), note: 'Alternatif: 35 J pada -20 °C.' }]),
+      withResiduals(chain('KI-K3', 0.33, [0.15, 0.35], mx('Mn', 1.9), 0.04, 0.065, [mn('ReH', 410, 'N/mm²'), mn('Rm', 690, 'N/mm²'), mn('A', 17), mn('Z', 40), { ...mn('KV', 60, 'J', 'KV 0 °C'), note: 'Alternatif: 35 J pada -20 °C.' }])),
     ],
     notes: ['Hanya batang rolled (bahan rantai). Forged dan cast steel, proof load, dan breaking load dicek terpisah.'],
   },

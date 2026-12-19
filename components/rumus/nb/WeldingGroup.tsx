@@ -9,7 +9,7 @@ import { todayIso } from '../../../lib/todayIso';
 import {
   WELDING_CRITERIA, HEAT_COND_LABEL, MANDREL_LABEL, REVAL_LABEL, SHIP_KIND_LABEL, FRAME_LABEL,
   welderThickness, welderPipeDiameter, mandrelDiameter, welderDates, wpsTestPiece, wpsThickness, throatRangeSingle,
-  heatInputLimit, charpyReduced, testPositions, cruciformShear, CRUCIFORM_GRADE_LABEL,
+  heatInputLimit, HHI_NOT_FOR_550_PLUS, WELDING_AMENDMENT_NOTE, charpyReduced, testPositions, cruciformShear, CRUCIFORM_GRADE_LABEL,
   TEST_JOINT_LABEL, HHI_LABEL, wpsPositionRange, WPS_TEST_POSITIONS, WELD_POSITIONS,
   DOMESTIC_JOINT_LABEL, domesticTestPiece, domesticThickness, domesticDepositMax, domesticTestPositions,
 } from '../../../lib/weldingRules';
@@ -121,10 +121,11 @@ function WpsSeagoing() {
   const trN = num(tr);
   const thick = wpsThickness(trN, run, joint, hhi);
   const heat = heatInputLimit(num(hi), cond);
-  const heatWhy = heat === null ? '' : heat.by === 'high' ? 'High heat input: hanya 10% di atas heat input uji.' : heat.by === 'pct' ? '25% di atas heat input uji.' : `Dibatasi ${cond === 'hsQT' ? '38,5' : '55'} kJ/cm.`;
+  const heatWhy = heat === null ? '' : heat.by === 'ultra' ? 'Baja 890 dan 960: batas atas dan bawah masing-masing 10% dari heat input uji (9.10.4).' : heat.by === 'high' ? 'High heat input: hanya 10% di atas heat input uji.' : heat.by === 'pct' ? '25% di atas heat input uji.' : `Dibatasi ${cond === 'hsQT' ? '38,5' : '55'} kJ/cm.`;
 
   return (
     <>
+      <Note>{WELDING_AMENDMENT_NOTE}</Note>
       <Block title="Test piece uji prosedur" formula="Butt: lebar 2a · T-joint: lebar a · cruciform: angka tetap dari gambar (12.F.4.2.1 dan 12.F.4.3.1)">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(TEST_JOINT_LABEL) as TestJoint[]).map((k) => (
@@ -199,7 +200,7 @@ function WpsSeagoing() {
         <Note>Throat 0,75a sampai 1,5a hanya untuk fillet single-run; multi-run tanpa batasan (12.F.9.5.2). High heat input (catatan 2 dan 8): butt single-run 0,7t sampai 1,0t atau 1,2t; fillet single-run pelat tanpa notasi 0,7t sampai 1,0t; batas atas throat 1,0a atau 1,2a. Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas. Fillet yang dikualifikasi lewat uji butt: rentang throat dari tebal deposit.</Note>
       </Block>
 
-      <Block title="Batas atas heat input yang disetujui" formula="25% di atas heat input uji atau 55 kJ/cm (QT: 38,5), mana lebih kecil · high heat input: 10% (12.F.9.10)">
+      <Block title="Batas atas heat input yang disetujui" formula="Atas: 25% di atas heat input uji atau 55 kJ/cm (QT: 38,5), mana lebih kecil · high heat input: 10% · bawah: 25% di bawah · 890/960: ±10% (12.F.9.10)">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(HEAT_COND_LABEL) as HeatCond[]).map((k) => (
             <Chip key={k} selected={cond === k} onClick={() => setCond(k)}>
@@ -210,8 +211,10 @@ function WpsSeagoing() {
         <div className="mt-2 grid grid-cols-2 gap-2">
           <NumField label="Heat input saat uji" unit="kJ/cm" value={hi} onChange={setHi} />
           <Out label="Batas atas disetujui" value={nf(heat?.limit ?? null)} unit="kJ/cm" tone={heat ? 'ok' : 'idle'} />
+          <Out label="Batas bawah disetujui" value={nf(heat?.lower ?? null)} unit="kJ/cm" tone={heat ? 'ok' : 'idle'} />
         </div>
         {heat && <p className="mt-2 text-xs text-slate-600">{heatWhy}</p>}
+        {heat && heat.high && cond !== 'normal' && <p className="mt-2 text-xs font-semibold text-amber-800">{HHI_NOT_FOR_550_PLUS}</p>}
         <Note>High heat input: di atas 50 kJ/cm, atau di atas 35 kJ/cm untuk kondisi QT kekuatan 420 N/mm² ke atas. Pada pelat bernotasi high heat input, nilai di atas tidak boleh melebihi notasi pelat yang dipakai di produksi. Merk consumable tidak boleh diganti pada high heat input.</Note>
       </Block>
 

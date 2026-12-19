@@ -1,7 +1,7 @@
 /**
  * Kriteria penerimaan pelat baja kapal (ITS C-H01E): normal strength, higher strength, dan high strength.
  * Sumber: Rules for Materials (Pt.1, Vol.V) edisi Juli 2026, Sec. 4 Tabel 4.2, 4.3, 4.7, 4.8 dan Sec. 4 B.6.3, B.6.4 (normal dan higher strength);
- * Tabel 4.11, 4.12, 4.13, 4.14 dan D.3.2, D.4.8.2 (high strength, yield 420 sampai 960 N/mm²).
+ * Tabel 4.4 (Ceq baja higher strength TM-rolled), Tabel 4.11, 4.12, 4.13, 4.14, 4.15 dan D.3.2, D.4.8.2 (high strength, yield 420 sampai 960 N/mm²).
  * Tabel 4.11, 4.12, dan 4.14 direvisi dan baru berlaku untuk kapal yang dikontrak, atau permohonan sertifikasi produk bajanya,
  * pada atau setelah 1 Januari 2027. Angka yang tampil adalah edisi Juli 2026; edisi sebelumnya belum ada di tangan.
  */
@@ -47,6 +47,25 @@ const KV_HIGHER: Record<string, [number, number][]> = {
   '40': [[39, 26], [46, 31], [55, 37]],
 };
 const TEMP_HIGHER: Record<string, number> = { A: 0, D: -20, E: -40, F: -60 };
+
+/** Tabel 4.4: Ceq maksimum baja higher strength TM-rolled sampai tebal 100 mm: [t ≤ 50, 50 < t ≤ 100]. */
+export const CEQ_TM_HIGHER: Record<'32' | '36' | '40', [number, number]> = { '32': [0.36, 0.38], '36': [0.38, 0.4], '40': [0.4, 0.42] };
+
+/** Tabel 4.15: elongasi A200 (specimen 25 mm lebar, L0 = 200 mm, arah transversal) baja high strength 420 sampai 690. Batas atas tebal: 10, 15, 20, 25, 40, 50, 70 mm. */
+export const A200_HS_UPPER = [10, 15, 20, 25, 40, 50, 70];
+export const A200_HS: Record<number, number[]> = {
+  420: [11, 13, 14, 15, 16, 17, 18],
+  460: [11, 12, 13, 14, 15, 16, 17],
+  500: [10, 11, 12, 13, 14, 15, 16],
+  550: [10, 11, 12, 13, 14, 15, 16],
+  620: [9, 11, 12, 12, 13, 14, 15],
+  690: [9, 10, 11, 11, 12, 13, 14],
+};
+export function a200HsFor(strength: number, t: number): number | null {
+  const row = A200_HS[strength];
+  if (!row || !(t > 0) || t > 70) return null;
+  return row[A200_HS_UPPER.findIndex((u) => t <= u)];
+}
 
 const KV_NOTE = 'Rata-rata satu set 3 uji, specimen standar 10 × 10 mm. Specimen 10 × 7,5: 5/6 nilai tabel; 10 × 5: 2/3 nilai tabel (Sec. 4 B.6.3).';
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -154,14 +173,23 @@ function higherGrade(id: string, label: string): AccGrade {
       C('Mo', 'Mo', { max: 0.08 }),
     ];
     if (isF) chemistry.push(C('N', 'N', { max: 0.009 }, { note: 'Maks. 0,012 % bila ada Al.' }));
+    const tm = ctx.tmRolled === 'true';
+    let ceqMax: number | null = null;
+    if (tm) {
+      if (t === null) warnings.push('Isi tebal pelat untuk melihat batas Ceq baja TM-rolled (Tabel 4.4).');
+      else if (t > 100) warnings.push('Tabel 4.4 hanya mencakup tebal sampai 100 mm.');
+      else ceqMax = CEQ_TM_HIGHER[str][t <= 50 ? 0 : 1];
+    }
     chemistry.push({
       key: 'Ceq',
       label: 'Ceq = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15',
       unit: '%',
-      req: {},
-      info: true,
+      req: ceqMax === null ? {} : { max: ceqMax },
+      info: ceqMax === null,
       derive: { from: ['C', 'Mn', 'Cr', 'Mo', 'V', 'Ni', 'Cu'], fn: ([c, mn, cr, mo, v, ni, cu]) => c + mn / 6 + (cr + mo + v) / 5 + (ni + cu) / 15 },
-      note: 'Bila diminta: dihitung dari analisis ladle; isi 0 untuk unsur yang tidak ada. Rules tidak memberi batas Ceq di tabel ini; hanya gambaran mampu las baja karbon-mangan.',
+      note: ceqMax === null
+        ? 'Bila diminta: dihitung dari analisis ladle; isi 0 untuk unsur yang tidak ada. Baja TM-rolled punya batas Ceq di Tabel 4.4: centang "TM-rolled" di atas. Untuk baja lain Rules tidak memberi batas di tabel ini.'
+        : 'Tabel 4.4 (baja TM-rolled sampai 100 mm), dari analisis ladle; isi 0 untuk unsur yang tidak ada. Pabrik dan galangan boleh menyepakati nilai lebih rendah (catatan 1).',
     });
     const reh = str === '32' ? 315 : str === '36' ? 355 : 390;
     const rm: Req = str === '32' ? { min: 440, max: 570 } : str === '36' ? { min: 490, max: 630 } : { min: 510, max: 660 };
@@ -263,6 +291,9 @@ export const HS_MAXT: Record<'N' | 'TM' | 'QT', Record<'plate' | 'section' | 'ba
 
 const DELIVERY_LABEL: Record<string, string> = { N: 'N/NR', TM: 'TM', QT: 'QT' };
 
+/** Tabel 4.13, baris NR: pelat maks. 150 mm; profil, batang, dan tubular menurut kebijakan BKI. Kimia, Ceq, dan mekanik NR sama dengan N (kolom N/NR). */
+export const HS_MAXT_NR: Record<'plate' | 'section' | 'bar' | 'tubular', number | 'bki'> = { plate: 150, section: 'bki', bar: 'bki', tubular: 'bki' };
+
 function hsChemistry(delivery: 'N' | 'TM' | 'QT', letter: string, strength: number, product: string): AccParam[] {
   const right = letter === 'E' || letter === 'F' || (strength >= 890 && (letter === 'D' || letter === 'E'));
   const i = right ? 1 : 0;
@@ -353,12 +384,15 @@ function hsCarbonEquivalents(delivery: 'N' | 'TM' | 'QT', strength: number, prod
 function hsGrade(strength: number, letter: string): AccGrade {
   const id = `KI-${letter}${strength}`;
   const build = (ctx: AccCtx): Resolved => {
-    const delivery = (ctx.delivery ?? 'TM') as 'N' | 'TM' | 'QT';
+    const rawDelivery = ctx.delivery ?? 'TM';
+    const isNR = rawDelivery === 'NR';
+    const DELLBL = rawDelivery === 'NR' ? 'NR' : DELIVERY_LABEL[rawDelivery] ?? rawDelivery;
+    const delivery = (isNR ? 'N' : rawDelivery) as 'N' | 'TM' | 'QT';
     const product = ctx.product ?? 'plate';
     const t = tOf(ctx);
     const warnings: string[] = [`Angka Tabel 4.11, 4.12, dan 4.14 edisi Juli 2026. Revisi tabel-tabel ini baru berlaku untuk kapal yang dikontrak, atau permohonan sertifikasi produk bajanya, pada atau setelah 1 Januari 2027. Untuk yang lebih awal, edisi Rules sebelumnya yang berlaku dan angkanya bisa berbeda.`];
     if (!hsAvailable(delivery, letter, strength)) {
-      return { chemistry: [], mechanical: [], warnings: [...warnings, `${id} tidak tersedia dalam kondisi suplai ${DELIVERY_LABEL[delivery]} di Tabel 4.11. Kondisi yang tersedia: ${(['N', 'TM', 'QT'] as const).filter((d) => hsAvailable(d, letter, strength)).map((d) => DELIVERY_LABEL[d]).join(', ') || 'tidak ada'}.`], notes: [] };
+      return { chemistry: [], mechanical: [], warnings: [...warnings, `${id} tidak tersedia dalam kondisi suplai ${DELLBL} di Tabel 4.11. Kondisi yang tersedia: ${(['N', 'TM', 'QT'] as const).filter((d) => hsAvailable(d, letter, strength)).map((d) => DELIVERY_LABEL[d]).join(', ') || 'tidak ada'}.`], notes: [] };
     }
     const chemistry = hsChemistry(delivery, letter, strength, product);
     const ce = hsCarbonEquivalents(delivery, strength, product, t);
@@ -380,17 +414,25 @@ function hsGrade(strength: number, letter: string): AccGrade {
       }
     }
     const trans = ctx.orient === 'trans';
-    mechanical.push({ key: 'A5', label: `Elongasi A5 (L0 = 5,65·√S0), arah ${trans ? 'transversal' : 'longitudinal'}`, unit: '%', req: { min: trans ? m.a[1] : m.a[0] }, note: 'Specimen paralel dengan arah rol akhir: pakai nilai longitudinal (catatan 3).' });
+    if ((ctx.specimen ?? 'A5') === 'A200') {
+      if (strength >= 890) warnings.push('Grade 890 dan 960: specimen harus proporsional (A5), Tabel 4.15 tidak mencakupnya.');
+      else if (t === null) warnings.push('Isi tebal pelat untuk melihat batas elongasi A200 (Tabel 4.15).');
+      else {
+        const a200 = a200HsFor(strength, t);
+        if (a200 === null) warnings.push('Tabel 4.15 hanya mencakup tebal sampai 70 mm; di atas itu pakai specimen proporsional (A5).');
+        else mechanical.push({ key: 'A200', label: 'Elongasi A200 (specimen pelat datar, L0 = 200 mm, lebar 25 mm), arah transversal', unit: '%', req: { min: a200 }, note: `Untuk tebal ${t} mm (Tabel 4.15). ${strength === 690 && t <= 20 ? 'Pelat 690 tebal ≤ 20 mm boleh memakai specimen bulat menurut Sec. 2 (catatan 2).' : ''}`.trim() });
+      }
+    } else mechanical.push({ key: 'A5', label: `Elongasi A5 (L0 = 5,65·√S0), arah ${trans ? 'transversal' : 'longitudinal'}`, unit: '%', req: { min: trans ? m.a[1] : m.a[0] }, note: 'Specimen paralel dengan arah rol akhir: pakai nilai longitudinal (catatan 3).' });
     const kv = trans ? m.kv[1] : m.kv[0];
     const temp = HS_TEMP[letter];
     const tt = `${temp > 0 ? '+' : temp < 0 ? '−' : ''}${Math.abs(temp)} °C`;
     mechanical.push({ key: 'KV', label: `KV rata-rata 3 uji, ${trans ? 'transversal' : 'longitudinal'}, uji ${tt}`, unit: 'J', req: { min: kv }, note: 'Satu set tiga specimen Charpy V.' });
     mechanical.push({ key: 'KVi', label: 'KV individu terendah', unit: 'J', req: { min: Math.round(kv * 0.7 * 10) / 10 }, note: 'Retest bila lebih dari satu nilai di bawah rata-rata yang disyaratkan atau satu nilai di bawah 70 % darinya (D.4.8.2).' });
-    const maxT = HS_MAXT[delivery][product as 'plate' | 'section' | 'bar' | 'tubular'];
-    const notes: string[] = [`Kondisi suplai ${DELIVERY_LABEL[delivery]}. Baja dikirim menurut proses yang disetujui BKI; dibuat killed dan fine grain treated (D.3.1.1).`];
-    if (maxT === null) warnings.push(`Kondisi ${DELIVERY_LABEL[delivery]} tidak berlaku untuk produk ini (Tabel 4.13).`);
+    const maxT = isNR ? HS_MAXT_NR[product as 'plate' | 'section' | 'bar' | 'tubular'] : HS_MAXT[delivery][product as 'plate' | 'section' | 'bar' | 'tubular'];
+    const notes: string[] = [`Kondisi suplai ${DELLBL}. Baja dikirim menurut proses yang disetujui BKI; dibuat killed dan fine grain treated (D.3.1.1).`];
+    if (maxT === null) warnings.push(`Kondisi ${DELLBL} tidak berlaku untuk produk ini (Tabel 4.13).`);
     else if (maxT === 'bki') notes.push('Tebal maksimum persetujuan untuk produk ini ditentukan kebijakan BKI (Tabel 4.13).');
-    else if (t !== null && t > maxT) warnings.push(`Tebal ${String(t).replace('.', ',')} mm melebihi tebal maksimum persetujuan ${maxT} mm untuk kondisi ${DELIVERY_LABEL[delivery]} (Tabel 4.13); tebal lebih besar perlu pertimbangan khusus BKI.`);
+    else if (t !== null && t > maxT) warnings.push(`Tebal ${String(t).replace('.', ',')} mm melebihi tebal maksimum persetujuan ${maxT} mm untuk kondisi ${DELLBL} (Tabel 4.13); tebal lebih besar perlu pertimbangan khusus BKI.`);
     if (strength >= 690) notes.push('Vacuum degassing wajib untuk grade 690, 890, dan 960 (D.3.1.2).');
     notes.push('Untuk aplikasi yang menuntut sifat tarik terjaga di sepanjang tebal (mis. rak pada anjungan lepas pantai), penurunan nilai minimum tidak diizinkan seiring bertambahnya tebal (catatan 4 Tabel 4.14).');
     return { chemistry, mechanical, notes, warnings };
@@ -415,8 +457,9 @@ export const PLATE_SET: AcceptanceSet = {
         { value: 'A5', label: 'Proporsional (A5)' },
         { value: 'A200', label: 'Pelat datar (A200)' },
       ],
-      forFamilies: ['Normal strength', 'Higher strength'],
+      forFamilies: ['Normal strength', 'Higher strength', ...HS_FAMILIES],
     },
+    { key: 'tmRolled', kind: 'check', label: 'Baja TM-rolled (batas Ceq Tabel 4.4)', forFamilies: ['Higher strength'] },
     {
       key: 'orient',
       kind: 'select',
@@ -434,7 +477,8 @@ export const PLATE_SET: AcceptanceSet = {
       label: 'Kondisi suplai',
       defaultValue: 'TM',
       options: [
-        { value: 'N', label: 'N/NR' },
+        { value: 'N', label: 'N (normalized)' },
+        { value: 'NR', label: 'NR (normalized rolled)' },
         { value: 'TM', label: 'TM' },
         { value: 'QT', label: 'QT' },
       ],

@@ -13,7 +13,7 @@ const chem = (s: string): AccParam[] =>
 const COND = ['Sand cast', 'Permanent mould', 'Centrifugal', 'Continuous'];
 /** Per kondisi suplai: [Rp0,2, Rm, A, HB]; null = tidak ada di Tabel 11.11. */
 type M = ([number, number, number, number] | null)[];
-const cu = (id: string, c: string, m: M): AccGrade => ({
+const cu = (id: string, c: string, m: M, extra?: string): AccGrade => ({
   id, label: id, family: 'Paduan tembaga cor', chemistry: chem(c), mechanical: [],
   build: (ctx) => {
     const i = Number(ctx.kondisi ?? 0);
@@ -22,7 +22,7 @@ const cu = (id: string, c: string, m: M): AccGrade => ({
       chemistry: chem(c),
       mechanical: v ? [p('Rp0,2', { min: v[0] }, 'N/mm²'), p('Rm', { min: v[1] }, 'N/mm²'), p('A', { min: v[2] }), p('HB', { min: v[3] }, '')] : [],
       warnings: v ? [] : [`${id} tidak memiliki nilai untuk kondisi ${COND[i]} di Tabel 11.11.`],
-      notes: ['Uji kekedapan shaft liner: minimum 2 bar, disaksikan surveyor (Sec. 11 B.9.4).'],
+      notes: ['Uji kekedapan shaft liner: minimum 2 bar, disaksikan surveyor (Sec. 11 B.9.4).', ...(extra ? [extra] : [])],
     };
   },
 });
@@ -45,7 +45,8 @@ export const LINER: AcceptanceSet[] = [
       cu('G-CuSn7ZnPb', 'Al:-0.01 Cu:81-85 Fe:-0.2 Ni:-2 P:-0.1 Pb:5-8 S:-0.1 Sb:-0.3 Si:-0.01 Sn:6-8 Zn:2-5', [[120, 240, 15, 65], [120, 230, 12, 60], [130, 270, 13, 75], [130, 270, 16, 70]]),
       cu('G-CuAl10Ni', 'Al:8.5-10.5 Bi:-0.01 Cr:-0.05 Cu:76-83 Fe:4-5.5 Mg:-0.05 Mn:-3 Ni:4-6 Pb:-0.03 Si:-0.1 Sn:-0.1 Zn:-0.5', [[270, 600, 13, 140], [300, 650, 10, 150], [300, 700, 13, 160], [300, 700, 13, 160]]),
       cu('G-CuAl11Ni', 'Al:10-12 Cu:72-78 Fe:4-7 Mg:-0.05 Mn:-2.5 Ni:4-7.5 Pb:-0.05 Si:-0.1 Sn:-0.2 Zn:-0.5', [[320, 680, 5, 170], [400, 750, 5, 200], [400, 750, 5, 185], null]),
-      cu('G-CuNi10', 'Al:-0.01 C:-0.1 Cu:84.5- Fe:1-1.8 Mg:-0.05 Mn:-2.5 Ni:4-7.5 Pb:-0.05 Si:-0.1 Sn:-0.2 Zn:-0.5', [[150, 310, 20, 100], null, [100, 280, 25, 70], [100, 280, 25, 70]]),
+      cu('G-CuNi10', 'Al:-0.01 C:-0.1 Cu:84.5- Fe:1-1.8 Mg:-0.05 Mn:-2.5 Ni:4-7.5 Pb:-0.05 Si:-0.1 Sn:-0.2 Zn:-0.5', [[150, 310, 20, 100], null, [100, 280, 25, 70], [100, 280, 25, 70]],
+        'Periksa kandungan Ni: Tabel 11.10 Rules mencetak Ni 4,0 sampai 7,5 %, tidak cocok dengan sebutan CuNi10 (standar EN 1982 biasanya sekitar 9 sampai 11 %). Kemungkinan salah cetak; konfirmasi ke BKI atau pakai spesifikasi yang disetujui.'),
       cu('G-CuNi30', 'Al:-0.01 B:-0.01 Bi:-0.01 C:-0.03 Cd:-0.02 Fe:0.5-1.5 Mg:-0.01 Mn:0.6-1.2 Nb:0.5-1 Ni:29-31 P:-0.01 Pb:-0.01 S:-0.01 Se:-0.01 Si:0.3-0.7 Te:-0.01 Zn:-0.5', [[230, 440, 18, 115], null, null, null]),
       ss('1.4309', 'C:-0.03 Si:-1.5 Mn:-2 P:-0.035 S:-0.025 Cr:18-20 Ni:9-12 N:-0.2', 210, [440, 640], 30, 80),
       ss('1.4308', 'C:-0.07 Si:-1.5 Mn:-1.5 P:-0.04 S:-0.03 Cr:18-20 Ni:8-11', 200, [440, 640], 30, 60),

@@ -141,29 +141,46 @@
     */
    export const throatRangeSingle = (a: number | null, hhi: HhiKind = 'none'): Range | null =>
      a !== null && a > 0 ? { lo: 0.75 * a, hi: (hhi === 'noNotation' ? 1.0 : hhi === 'notation' ? 1.2 : 1.5) * a } : null;
-   export type HeatCond = 'normal' | 'hs' | 'hsQT';
+   export type HeatCond = 'normal' | 'hs' | 'hsQT' | 'hs9';
    export const HEAT_COND_LABEL: Record<HeatCond, string> = {
      normal: 'Baja normal dan kekuatan tinggi (Sec.4.B)',
      hs: 'Baja kekuatan sangat tinggi (Sec.4.D)',
      hsQT: 'Baja kekuatan sangat tinggi, kondisi QT',
+   hs9: 'Baja 890 dan 960 N/mm²',
    };
    
    /** High heat input: > 50 kJ/cm, atau > 35 kJ/cm untuk kondisi QT kekuatan ≥ 420 N/mm² (12.F.3.1.5, hlm. 12-8). */
    export const isHighHeatInput = (hi: number, cond: HeatCond): boolean => hi > 50 || (cond === 'hsQT' && hi > 35);
    
    /**
-    * Batas atas heat input yang disetujui (12.F.9.10, hlm. 12-33): 25% di atas heat input uji atau 55 kJ/cm (38,5 untuk QT),
-    * mana yang lebih kecil. Untuk high heat input: 10% di atas heat input uji. Bila pelat punya notasi high heat input,
-    * nilainya tidak boleh melebihi notasi pelat yang dipakai di produksi (tidak dihitung di sini).
+    * Rentang heat input yang disetujui (12.F.9.10, hlm. 12-33).
+    * Batas atas: 25% di atas heat input uji atau 55 kJ/cm (38,5 untuk QT), mana yang lebih kecil. Untuk high heat input: 10% di atas.
+    * Batas bawah (9.10.3): 25% di bawah heat input uji. Baja 890 dan 960 N/mm² (9.10.4): batas atas dan bawah masing-masing 10%.
+    * Bila pelat punya notasi high heat input, nilainya tidak boleh melebihi notasi pelat yang dipakai di produksi (tidak dihitung di sini).
+    * Proses high heat input tidak berlaku untuk baja 550 sampai 960 N/mm² (9.10.2 (ii)); lihat HHI_NOT_FOR_550_PLUS.
     */
    export function heatInputLimit(hi: number | null, cond: HeatCond) {
      if (hi === null || !(hi > 0)) return null;
+     if (cond === 'hs9') return { limit: 1.1 * hi, lower: 0.9 * hi, high: isHighHeatInput(hi, 'hs'), by: 'ultra' as const };
      const high = isHighHeatInput(hi, cond);
-     if (high) return { limit: 1.1 * hi, high, by: 'high' as const };
+     const lower = 0.75 * hi;
+     if (high) return { limit: 1.1 * hi, lower, high, by: 'high' as const };
      const cap = cond === 'hsQT' ? 38.5 : 55;
      const pct = 1.25 * hi;
-     return pct <= cap ? { limit: pct, high, by: 'pct' as const } : { limit: cap, high, by: 'cap' as const };
+     return pct <= cap ? { limit: pct, lower, high, by: 'pct' as const } : { limit: cap, lower, high, by: 'cap' as const };
    }
+   
+   /** 9.10.2 (ii): proses high heat input tidak berlaku untuk baja kekuatan 550 sampai 960 N/mm². */
+   export const HHI_NOT_FOR_550_PLUS = 'Proses high heat input tidak berlaku untuk baja 550 sampai 960 N/mm² (12.F.9.10.2 (ii)).';
+   
+   /**
+    * Amendemen Rules for Welding (Tabel 12.6, definisi high heat input 3.1.5, 9.10, 9.5.2, 9.6.2, dll.) berlaku untuk
+    * kapal yang dikontrak mulai tanggal ini (Rules Amendment Notice edisi Juli 2026). Sebelumnya berlaku edisi lama,
+    * yang angkanya bisa berbeda.
+    */
+   export const WELDING_AMENDMENT_EFFECTIVE = '2027-01-01';
+   export const WELDING_AMENDMENT_NOTE =
+     'Angka Tabel 12.6, definisi high heat input, batas heat input, dan rentang throat mengikuti Rules for Welding edisi Juli 2026. Amendemennya berlaku untuk kapal yang dikontrak pada atau setelah 1 Januari 2027. Untuk kontrak sebelum tanggal itu, edisi Rules sebelumnya yang berlaku dan angkanya bisa berbeda.';
    
    /** Energi Charpy minimum untuk specimen berlebar kurang dari 10 mm (Tabel 12.3, hlm. 12-14). Lebar 10 = nilai penuh. */
    export function charpyReduced(required: number | null, width: 10 | 7.5 | 5): number | null {
@@ -171,7 +188,7 @@
      return width === 10 ? required : width === 7.5 ? (required * 5) / 6 : (required * 2) / 3;
    }
    
-   /** Kekerasan maksimum hasil uji prosedur butt (12.F.4.2.2.7, hlm. 12-15): 350 HV10, atau 380 HV10 untuk baja BCA. */
+   /** Kekerasan maksimum hasil uji prosedur butt (12.F.4.2.2.7 dan 4.3.3.5): 350 HV10 hanya untuk baja kekuatan tinggi, coran, dan tempa dengan ReH ≤ 400 N/mm² serta YP47; 380 HV10 untuk baja BCA. Untuk ReH di atas 400 klausul ini tidak memberi angka. */
    export const HARDNESS_MAX = { standard: 350, bca: 380 } as const;
    
    /* ------------------------------------------------------------------ Inspeksi (Sec. 12.I) */
