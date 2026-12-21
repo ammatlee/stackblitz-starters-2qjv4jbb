@@ -11,6 +11,8 @@ import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/mat
 import { COMPONENT_MATERIALS, MATERIAL_KIND, baseProcedures, catalogRows } from '../../../lib/materialCatalog';
 import { clearChecklistDraft, hasEntries, loadChecklistDraft, saveChecklistDraft } from '../../../lib/checklistDraft';
 import { fmtDraftTime } from '../../../lib/draft';
+import { buildChecklistReport, inspectionKey, inspectionTests, safeFileName } from '../../../lib/checklistReport';
+import { todayIso } from '../../../lib/todayIso';
 import { NumField, Out } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
@@ -423,6 +425,31 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
     setRestoredAt(null);
   };
 
+  const [exporting, setExporting] = useState(false);
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
+  const download = async () => {
+    setExporting(true);
+    setExportMsg(null);
+    try {
+      const { checklistDocxBlob } = await import('../../../lib/checklistDocx');
+      const dateIso = todayIso();
+      const report = buildChecklistReport({ procedure: p, set, gradeId: grade.id, ctx, vals, component: scope ?? null });
+      const blob = await checklistDocxBlob(report, { dateIso });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Checklist-${safeFileName(p.id)}-${safeFileName(grade.label)}-${dateIso}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      setExportMsg(`Gagal membuat file Word: ${e instanceof Error ? e.message : 'galat tidak diketahui'}`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const pick = (id: string) => {
     setGid(id);
     clear();
@@ -437,8 +464,8 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
   };
   const chemEv = evalSection(res.chemistry);
   const mechEv = evalSection(res.mechanical);
-  const others = p.tests.filter((t) => !/komposisi|mekanik|tarik|impak|kekerasan/i.test(t.name));
-  const otherKey = (t: (typeof others)[number]) => `x|${t.group ?? ''}|${t.name}`;
+  const others = inspectionTests(p);
+  const otherKey = inspectionKey;
   const otherFailed = others.filter((t) => vals[otherKey(t)] === 'TL').length;
   const otherEmpty = others.filter((t) => !vals[otherKey(t)]).length;
   const failed = chemEv.summary.tidak + mechEv.summary.tidak + otherFailed;
@@ -506,12 +533,18 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
       <CtxInputs set={set} ctx={ctx} setCtx={(k, v) => setCtxState((o) => ({ ...o, [k]: v }))} gradeId={grade.id} family={grade.family} />
       {res.warnings?.map((w) => <Notice key={w} tone="info" size="xs" className="mt-2">{w}</Notice>)}
       <p className={`mt-2 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
-      {(hasEntries(vals) || restoredAt !== null) && (
-        <p className="mt-1 text-[11px] text-slate-500">
-          Isian tersimpan otomatis di perangkat ini{restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.{' '}
-          <button type="button" className="font-semibold underline" onClick={emptyAll}>Kosongkan isian</button>
-        </p>
-      )}
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+        {(hasEntries(vals) || restoredAt !== null) && (
+          <span>
+            Isian tersimpan otomatis di perangkat ini{restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.{' '}
+            <button type="button" className="font-semibold underline" onClick={emptyAll}>Kosongkan isian</button>
+          </span>
+        )}
+        <button type="button" className="font-semibold text-teal-700 underline disabled:opacity-50" onClick={download} disabled={exporting}>
+          {exporting ? 'Membuat file…' : 'Unduh Word'}
+        </button>
+      </div>
+      {exportMsg && <p className="mt-1 text-[11px] text-red-700">{exportMsg}</p>}
       {numeric('Komposisi kimia', res.chemistry, chemEv)}
       {numeric('Sifat mekanik', res.mechanical, mechEv)}
       {others.length > 0 && (

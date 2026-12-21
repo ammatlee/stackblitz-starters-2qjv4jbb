@@ -51,6 +51,7 @@ CI (`.github/workflows/ci.yml`) menjalankan tes, tipe, lint, dan build pada seti
 - `lib/offlineQueue.ts`, `lib/offlineQueueStore.ts` — mesin antrean perubahan offline (tambah dengan id buatan klien, ubah dengan version dasar, hapus; peleburan per baris; konflik tidak pernah menimpa). **Belum disambungkan ke layar mana pun**: lihat bagian "Antrean offline" di bawah. Dites di `tests/offlineQueue.test.ts`.
 - `supabase/functions/approval-mail/`, `supabase/functions/_shared/approvalMail.ts`, `lib/approvalRun.ts`, `lib/sendMail.ts`, `scripts/send-approvals.ts`, `.github/workflows/approvals.yml`, `sql/approval_notify.sql`, `components/admin/ApprovalMailSwitch.tsx` — email akun disetujui (lihat bagian "Email akun disetujui").
 - `lib/checklistDraft.ts` — isian hasil uji di checklist material (Rumus dan pelacak Material) disimpan di perangkat (localStorage) per prosedur dan per komponen, dipulihkan otomatis saat tab dibuka lagi, dan dibuang setelah 7 hari tanpa perubahan. Tidak masuk database dan tidak terikat kapal. Dites di `tests/checklistDraft.test.ts`.
+- `lib/checklistReport.ts` dan `lib/checklistDocx.ts` — susunan laporan dari checklist material (logika murni) dan ekspornya ke Word (A4 tegak, kepala kapal/lokasi/surveyor untuk diisi tangan). Tombol "Unduh Word" ada di checklist material; checklist kosong juga bisa diunduh sebagai formulir cetak. Dites di `tests/checklistReport.test.ts`.
 - `lib/dateFmt.ts` — satu-satunya pemformat tanggal DD/MM/YYYY untuk tampilan pelacak.
 
 ## Cadangan dan pemulihan
