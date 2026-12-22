@@ -15,6 +15,7 @@ import MaterialTracker from '../../components/newbuilding/materialTracker';
 import StageTracker from '../../components/newbuilding/StageTracker';
 import SeaTrialTracker from '../../components/newbuilding/SeaTrialTracker';
 import IncliningTracker from '../../components/newbuilding/IncliningTracker';
+import BatteryTracker from '../../components/newbuilding/BatteryTracker';
 import DrawingTracker from '../../components/newbuilding/DrawingTracker';
 import TankTestTracker from '../../components/newbuilding/TankTestTracker';
 import FindingTracker from '../../components/newbuilding/FindingTracker';
@@ -454,6 +455,9 @@ function Inner() {
 
   if (project && route.view === 'inclining')
     return <IncliningTracker projectId={project.id} projectName={project.name} onBack={() => go({ projectId: project.id, view: 'stage' })} />;
+
+  if (project && route.view === 'battery')
+    return <BatteryTracker projectId={project.id} projectName={project.name} onBack={() => go({ projectId: project.id, view: 'stage' })} />;
 
   if (project && route.view === 'docs')
     return (
