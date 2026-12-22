@@ -13,13 +13,15 @@ import {
   auxSteeringTrialSpeed, cableLifterMaterial, compressorCrankDiameter, compressorEquivalentBore, couplingMaterialCheck, effectiveClass, gearMaterialCheck, hydraulicComponentTestPressure, peripheralSpeed,
   pressureVesselClass, steeringCastCheck, steeringNeedsTwoPowerUnits, valveCertificate, valveMaterialCheck,
 } from '../../../lib/vol3Materials';
+import { liftingProofLoad, looseGearProofLoad, cargoGearTestAngle } from '../../../lib/liftingRules';
+import type { LooseGear } from '../../../lib/liftingRules';
 import { DraftBar, useMachineryDraft } from './checklistPersist';
 import { buildMachineryReport } from '../../../lib/machineryReport';
 import type { MachField } from '../../../lib/machineryReport';
 import type { CouplingKind, CouplingMaterial, GearMaterial, MatVerdict, PvMedium, ValveMaterial } from '../../../lib/vol3Materials';
 
 /** Checklist uji komponen permesinan, BKI Vol.III (Machinery). Template sama dengan material. */
-export const MACHINERY_IDS = ['C-M01E', 'C-M05E', 'C-M12E', 'C-M14E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M06E', 'C-M07E', 'C-M15E', 'C-M17E', 'C-M18E', 'C-E01E', 'C-E02E', 'C-E03E'];
+export const MACHINERY_IDS = ['C-M01E', 'C-M05E', 'C-M08E', 'C-M16E', 'C-M12E', 'C-M14E', 'C-M09E', 'C-M10E', 'C-M11E', 'C-M06E', 'C-M07E', 'C-M15E', 'C-M17E', 'C-M18E', 'C-E01E', 'C-E02E', 'C-E03E'];
 
 const TD = 'border border-slate-200 px-2 py-1 align-top';
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
@@ -82,6 +84,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Performance test di pabrik + final inspection', 'Disaksikan BKI', 'Sec. 2 M.5.2'],
       ['Material crankshaft dan batang penghubung', 'Baja, baja cor, atau besi nodular; paduan besi cor khusus dengan persetujuan BKI', 'Sec. 2 M.2.1'],
       ['Diameter pin dan journal minimum dk', dk === null ? 'isi data' : `≥ ${dk} mm${n('pr') && (n('pr') as number) > 40 ? '; PR di atas 40 bar di luar rumus' : ''}`, 'Sec. 2 M.3.1'],
+      ['Type test kompresor (skema sertifikasi alternatif, produksi massal)', 'Satu unit per tipe: leakage dan uji tekan, running terus-menerus 1 jam, uji kinerja, uji alat pengaman, bongkar dan periksa komponen utama. Uji tiap unit setelahnya: construction instruction, uji tekan, alat pengaman', 'Vol.W Sec. 3 M.2 dan M.3'],
       ['Uji material crankshaft', dk === null ? 'isi dk' : dk > 50 ? 'Uji material disaksikan BKI (dk > 50 mm)' : 'Cukup Manufacturer Inspection Certificate (dk ≤ 50 mm)', 'Sec. 2 M.2.2'],
     ];
   } else if (id === 'C-M07E') {
@@ -119,6 +122,38 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Material casing diterima', mv(mat), 'Sec. 11 Tabel 11.2, B.2'],
       ['Sertifikat material casing', cert ? `${cert.cert ? CERT_LABEL[cert.cert] : 'Tidak berlaku'}. ${cert.basis}${eff !== cls ? ' Dihitung kelas II karena di sisi kapal.' : ''}` : 'isi kelas, material, suhu, PB, dan DN', 'Sec. 11 Tabel 11.3'],
     ];
+  } else if (id === 'C-M08E') {
+    const swl = n('swl');
+    const pl = liftingProofLoad(swl);
+    inputs = [inp('swl', 'Beban kerja aman SWL (ton)')];
+    rows = [
+      ['Inspeksi visual dan dimensi', 'Sesuai gambar capstan yang disetujui', 'Gambar yang disetujui'],
+      ['Uji beban (proof load)', pl ? `${pl.tonnes} ton. ${pl.basis}` : 'isi SWL', 'Pt.7 Vol.I Sec. 2 E.2.1 Tabel 2.12'],
+      ['Penahan dan penahan beban', 'Sarana untuk menghentikan dan menahan beban di posisi apa pun harus dibuktikan; rem elektromagnetik yang efektif menggantikan rem mekanik manual', 'Pt.7 Vol.I Sec. 3 C.3.4'],
+      ['Mesin diuji pada proof load', 'Winch dan mesin lain diuji sampai proof load', 'Pt.7 Vol.I Sec. 2 F.3'],
+      ['Proteksi motor', 'Motor running protection disetel antara 100 % dan 125 % arus nominal motor', 'Pt.7 Vol.I Sec. 2 F.4'],
+      ['Motor > 100 kW', 'Disertifikasi menurut C-E02E', 'Prasyarat prosedur'],
+    ];
+  } else if (id === 'C-M16E') {
+    const swl = n('swl');
+    const pl = liftingProofLoad(swl);
+    const lg = looseGearProofLoad((v.lg || '') as LooseGear | '', n('lsw'));
+    const ang = cargoGearTestAngle(swl);
+    inputs = [
+      inp('swl', 'SWL gear lengkap (ton)'),
+      sel('lg', 'Loose gear', [['chain', 'Rantai, ring, hook, link, shackle, swivel'], ['single_block', 'Single sheave block'], ['multi_block', 'Multiple sheave block']]),
+      inp('lsw', 'SWL loose gear (ton)'),
+    ];
+    rows = [
+      ['Winch cargo handling, ramp door, hoisting gear: proof load gear lengkap', pl ? `${pl.tonnes} ton. ${pl.basis} Sudut boom ≤ ${ang}° dari horizontal (cargo gear).` : 'isi SWL', 'Pt.7 Vol.I Sec. 3 C.3.1 Tabel 3.5; Sec. 2 Tabel 2.12 (crane)'],
+      ['Loose gear: proof load', lg ? `${lg.tonnes} ton. ${lg.basis}` : 'pilih jenis dan isi SWL loose gear', 'Pt.7 Vol.I Sec. 3 Tabel 3.3; Sec. 2 Tabel 2.11'],
+      ['Pemeriksaan setelah uji', 'Semua gear dan aksesorinya diperiksa; tidak ada bagian rusak atau berubah bentuk permanen; sheave dan pin dilepas untuk pemeriksaan', 'Pt.7 Vol.I Sec. 3 C.1.2, C.3.2'],
+      ['Kemampuan menahan beban', 'Winch harus punya sarana efektif menghentikan dan menahan beban di posisi apa pun, dan harus didemonstrasikan', 'Pt.7 Vol.I Sec. 3 C.3.4'],
+      ['Towing winch: uji beban', 'Menurut Rules for Hull Pt.1 Vol.II Sec. 27 (belum ada di web ini)', 'Vol.II Sec. 27'],
+      ['Lifeboat winch: uji beban', 'Menurut Regulations for LSA Launching Appliances Pt.6 Vol.III Sec. 8.2.5 (belum ada di web ini)', 'Pt.6 Vol.III Sec. 8.2.5'],
+      ['Cargo handling: Tabel 13-1', 'Rujukan prosedur: Pt.6 Vol.IV Sec. 13 Tabel 13-1 (belum ada di web ini); angka di atas dari Pt.7 Vol.I', 'Pt.6 Vol.IV Sec. 13'],
+      ['Motor > 100 kW dan NDT', 'Motor disertifikasi menurut C-E02E; NDT sesuai catatan prosedur', 'Prasyarat prosedur'],
+    ];
   } else if (id === 'C-M14E') {
     const pc = n('pc'), tp = hydraulicComponentTestPressure(pc);
     const cast = steeringCastCheck(n('rm'), n('a'));
@@ -154,6 +189,8 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Type test pompa power unit steering', 'Min. 100 jam, bergantian idling dan beban maksimum pada tekanan kerja maksimum; tanpa pemanasan abnormal atau getaran berlebih; bongkar dan periksa setelahnya', 'Sec. 14 A.6.1.4'],
       ['Material dinding bertekanan pompa dan motor', 'Mengikuti Sec. 11 B (lihat checklist valve untuk material dan sertifikat)', 'Sec. 14 F.2.1.3'],
       ['Material komponen penerus daya', 'Baja atau baja cor menurut Vol.V; material lain dengan persetujuan khusus BKI', 'Sec. 14 F.2.1.1'],
+      ['Type test (skema sertifikasi alternatif, produksi massal; tipe gear, screw, vane, piston)', 'Satu unit acak per tipe: construction instruction, uji tekan, uji kinerja, running terus-menerus, getaran, kenaikan suhu, relief valve; lalu bongkar dan periksa komponen utama', 'Vol.W Sec. 3 L.1 dan L.2'],
+      ['Uji tiap unit setelah tipe disetujui', 'Construction instruction, uji tekan, dan uji kinerja alat pengaman; bongkar bila ada bunyi atau getaran', 'Vol.W Sec. 3 L.3'],
     ];
   } else if (id === 'C-M17E') {
     const row = CHAIN.find((r) => String(r[0]) === v.d);
@@ -211,6 +248,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       inp('cd', 'Diameter clamp atau mangkuk (mm)'), inp('cn', 'Putaran (rpm)'),
     ];
     rows = [
+      ['Kopling fleksibel: type approval', 'Uji torsi rata-rata yang diizinkan, torsi transien maks., torsi bolak-balik (dengan torsi rata-rata), kekakuan torsi; pada defleksi maks. bila mengontrol defleksi', 'Vol.W Sec. 3 N Tabel 3.13'],
       ['Material kopling', mv(couplingMaterialCheck({ kind: (v.ck || '') as CouplingKind | '', material: (v.cmat || '') as CouplingMaterial | '', speed: cm, externalLight: v.ext === 'ya' })), 'Sec. 5 B.1.2, B.1.4'],
       ['Crack detection (MT/PT) zona hardened dan shrinkage', 'Tanpa retak; Manufacturer Inspection Certificate', 'Sec. 5 (tooth coupling 1.4; clutch 4.4.1)'],
       ['Final inspection (propulsi, genset, thruster)', 'Diserahkan ke BKI', 'Sec. 5 (1.4; 4.4.1)'],
@@ -313,6 +351,8 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ] : []),
       ...(lub === 'water' ? [['Flushing line di depan bearing depan', 'Terpasang', 'Vol.III Sec. 4 D.5.5'] as Row] : []),
       ['Alignment bearing sebelum poros dipasang', 'Sudah diperiksa', 'Vol.III Sec. 4 D'],
+      ['Stern tube sealing device: type approval', 'Uji kinerja minimal 1.000 jam; suhu maks. 55 °C; konsumsi oli maks. 2 liter per hari (sistem oli); bongkar dan periksa dimensi, keausan, korosi', 'Vol.W Sec. 3 N Tabel 3.13'],
+      ['Bearing belakang poros propeller: type approval', 'Uji karakteristik material, abrasi, beban kritis seizure, running test dengan tekanan bearing minimal 0,8 MPa (oli) atau 0,2 MPa (air)', 'Vol.W Sec. 3 N Tabel 3.13'],
     ];
   }
   const failed = rows.filter(([name]) => res[name] === 'TL').length;
@@ -325,7 +365,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
         <tbody>
           {rows.map(([name, req, ref]) => (
             <tr key={name}>
-              <td className={`${TD} font-semibold`}>{name}<span className="block text-[10px] font-normal text-slate-500">{ref.startsWith('Vol.') ? ref : `Vol.III ${ref}`}</span></td>
+              <td className={`${TD} font-semibold`}>{name}<span className="block text-[10px] font-normal text-slate-500">{/^Sec\./.test(ref) ? `Vol.III ${ref}` : ref}</span></td>
               <td className={TD}>{req}</td>
               <td className={TD}>
                 <select aria-label={`Status ${name}`} value={res[name] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [name]: e.target.value }))}>

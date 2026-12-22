@@ -51,7 +51,7 @@ export function buildMachineryReport(o: {
     if (s === 'TL') tidak += 1;
     if (s === '') belum += 1;
     const status: ReportStatus = (STATUS as string[]).includes(s) ? (s as ReportStatus) : '—';
-    return { label: `${name} (${ref.startsWith('Vol.') ? ref : `Vol.III ${ref}`})`, req, result: '', status };
+    return { label: `${name} (${/^Sec\./.test(ref) ? `Vol.III ${ref}` : ref})`, req, result: '', status };
   });
   return {
     procedureTitle: o.procedureTitle,
