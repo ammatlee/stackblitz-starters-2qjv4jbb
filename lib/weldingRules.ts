@@ -196,6 +196,15 @@
     * ReH 420: 350 HV10 (sampai 380 HV10 untuk fillet single-pass dengan pertimbangan khusus BKI); 420 < ReH ≤ 690: 420 HV10;
     * 890 ≤ ReH ≤ 960: 450 HV10. Di luar itu (mis. 691 sampai 889) Rules tidak memberi angka: null.
     */
+   export type JointType = 'A' | 'B' | 'C' | 'D';
+   /** Tabel 12.8 (12.F.9.13): jenis sambungan butt uji dan jenis yang tercakup. A satu sisi dengan backing, B satu sisi tanpa backing, C dua sisi dengan gouging, D dua sisi tanpa gouging. */
+   export const JOINT_APPROVAL: Record<JointType, { steel: JointType[]; al: JointType[] }> = {
+     A: { steel: ['A', 'C'], al: ['A', 'C'] },
+     B: { steel: ['A', 'B', 'C', 'D'], al: ['A', 'B', 'C', 'D'] },
+     C: { steel: ['C'], al: ['C'] },
+     D: { steel: ['C', 'D'], al: ['A', 'C', 'D'] },
+   };
+   
    export function hardnessLimitHS(reH: number): number | null {
      if (reH === 420) return 350;
      if (reH > 420 && reH <= 690) return 420;
@@ -437,7 +446,7 @@
            { param: 'Spesimen', value: 'Tarik transversal 2, tarik longitudinal 1 (bila consumable belum disetujui BKI atau pengaruh pada weld metal besar), bend transversal 4 (tebal 12 mm ke atas boleh 4 side bend), Charpy V, makro 1, kekerasan.', ref: 'Welding Sec. 12 F.4.2.2, hlm. 12-10' },
            { param: 'Bend', value: 'Mandrel 4 kali tebal spesimen, sudut 180°. Pori kecil sampai 3 mm ditoleransi. Elongasi bend harus tercapai sebelum retak pertama muncul.', ref: 'Welding Sec. 12 F.4.2.2.4, hlm. 12-12' },
            { param: 'Charpy', value: 'Rata-rata tiga spesimen per lokasi notch (weld metal, fusion line, HAZ). Tebal di bawah 10 mm boleh specimen lebih kecil dengan energi direduksi: 10×7,5 menjadi 5/6, 10×5 menjadi 2/3. Tebal di bawah 5 mm umumnya tanpa Charpy.', ref: 'Welding Sec. 12 F.4.2.2.5, hlm. 12-12 dan 12-14' },
-           { param: 'Kekerasan', value: 'Wajib untuk baja dengan ReH 355 N/mm² ke atas dan umumnya coran dan tempa. Vickers HV10. Maksimum 350 HV10 (baja kekuatan tinggi, coran, tempa ReH ≤ 400, YP47); 380 HV10 untuk baja BCA.', ref: 'Welding Sec. 12 F.4.2.2.7, hlm. 12-14 dan 12-15' },
+           { param: 'Kekerasan', value: 'Wajib untuk baja dengan ReH 355 N/mm² ke atas dan umumnya coran dan tempa. Vickers HV10, jarak antar indentasi 1 mm, dua baris uji. Tambahan: dua indentasi di GCHAZ (satu di atas dan satu di bawah baris uji); YP47 termasuk titik di tengah tebal. Maksimum 350 HV10 (baja kekuatan tinggi, coran, tempa ReH ≤ 400, YP47); 380 HV10 untuk baja BCA.', ref: 'Welding Sec. 12 F.4.2.2.7, hlm. 12-14 dan 12-15' },
            { param: 'Baja HS dan Q&T (ReH 420 sampai 960)', value: 'Uji prosedur mengikuti 12.F.5. Mandrel bend: 5 kali tebal untuk 420 sampai 500 N/mm², 6 kali untuk di atas 500 sampai 690. Kekerasan maks.: 350 HV10 (ReH 420; sampai 380 untuk fillet single-pass dengan pertimbangan khusus BKI), 420 HV10 (di atas 420 sampai 690), 450 HV10 (890 dan 960). Fillet pada ReH di atas 460: wajib uji cruciform terpisah; bila patah di las, kuat geser tarik rata-rata minimal 80% kekuatan tarik logam induk. Impak: sama dengan logam induk.', ref: 'Welding Sec. 12 F.5.4 sampai F.5.7, hlm. 12-23' },
            { param: 'Tambahan', value: 'CTOD dapat diminta untuk baja YP47 (ISO 15653, SENB). Satu set tiap lokasi notch: GCHAZ dan weld metal. Uji pada −10 °C atau suhu desain, mana yang lebih rendah. Nilai tunggal minimum 0,18 mm, rata-rata tiga spesimen minimum 0,20 mm.', ref: 'Welding Sec. 12 F.4.2.2.8, hlm. 12-15' },
          ],
@@ -452,7 +461,7 @@
            { param: 'T-joint', value: 'Visual 100%, uji retak permukaan 100%, makro 2 spesimen, kekerasan, fracture test.', ref: 'Welding Sec. 12 F.4.3.3.1, hlm. 12-18' },
            { param: 'Cruciform (satu set)', value: 'Visual 100%, uji retak permukaan 100%, tarik cruciform 3 spesimen, makro 2, kekerasan, fracture test dari sisa test piece di sisi bergantian.', ref: 'Welding Sec. 12 F.4.3.3.2, hlm. 12-18' },
            { param: 'Penilaian fillet', value: 'ISO 5817 level B, kecuali excess convexity dan excess throat: level C. Makro: minimal 2 penampang (satu di stop-restart untuk single-run), difoto skala 1:1 sampai 1:3.', ref: 'Welding Sec. 12 F.4.3.3.3 dan F.4.3.3.4, hlm. 12-18 dan 12-19' },
-           { param: 'Kekerasan fillet', value: 'Untuk ReH ≥ 355 N/mm², coran, dan tempa. HV10, dua baris, minimal 3 titik di weld metal, HAZ kedua sisi, dan logam induk. Maks. 350 HV10; fillet single-pass sampai 380 HV10 dengan pertimbangan khusus BKI.', ref: 'Welding Sec. 12 F.4.3.3.5, hlm. 12-19' },
+           { param: 'Kekerasan fillet', value: 'Untuk ReH ≥ 355 N/mm², coran, dan tempa. HV10, dua baris, minimal 3 titik di weld metal, HAZ kedua sisi, dan logam induk, ditambah dua indentasi di GCHAZ (satu di atas dan satu di bawah baris uji), jarak 1 mm. Maks. 350 HV10 (ReH ≤ 400); fillet single-pass sampai 380 HV10 dengan pertimbangan khusus BKI.', ref: 'Welding Sec. 12 F.4.3.3.5, hlm. 12-19' },
            { param: 'Fracture test', value: 'Pelat tegak dilipat ke pelat dasar. Nilai retak, pori, inklusi, lack of fusion, dan penetrasi akar menurut ISO 5817 level B.', ref: 'Welding Sec. 12 F.4.3.3.6, hlm. 12-21' },
            { param: 'Tarik cruciform', value: 'Gunakan kalkulator di atas. Min. 350 (A sampai E), 430 (A32 sampai F36), 450 N/mm² (A40 sampai F40).', ref: 'Welding Sec. 12 F.4.3.3.7, Tabel 12.4, hlm. 12-21' },
          ],
@@ -489,6 +498,8 @@
            { param: 'Consumable', value: 'Heat input sampai 50 kJ/cm (35 kJ/cm untuk kekuatan 420 N/mm² ke atas kondisi QT): boleh ganti merk ke consumable BKI dengan grade mark sama, hidrogen sama atau lebih rendah, dan semua suffix Sec. 5.B sampai F sama. Baja 890 dan 960 N/mm²: merk tidak boleh diganti. Suhu desain di bawah −20 °C: ada syarat tambahan untuk SMAW dan FCAW (grade 3Y ke atas), lihat F.9.8.1 b). Di atas batas heat input itu (high heat input) merk juga tidak boleh diganti.', ref: 'Welding Sec. 12 F.9.8, hlm. 12-32' },
            { param: 'Jenis arus', value: 'Ganti jenis arus (AC, DC, pulsa) atau polaritas perlu kualifikasi baru. Proses 111 (SMAW): AC mencakup DC bila tanpa uji impact.', ref: 'Welding Sec. 12 F.9.9, hlm. 12-32' },
            { param: 'Heat input', value: 'Gunakan kalkulator di atas.', ref: 'Welding Sec. 12 F.9.10, hlm. 12-33' },
+           { param: 'Baja Q&T dengan ReH di atas 400', value: 'Satu level kekuatan berlaku untuk level yang sama dan satu level di bawahnya per grade toughness; uji di 960 mencakup 960 dan 890, uji di 890 hanya 890. Grade toughness yang sama atau lebih rendah dari yang diuji. Approval baja Q&T tidak mencakup baja TM dan sebaliknya. High heat input: pelat tanpa notasi hanya untuk grade toughness dan level kekuatan yang diuji; tidak berlaku untuk 550 sampai 960 N/mm².', ref: 'Welding Sec. 12 F.9.4.3, hlm. 12-30' },
+           { param: 'Jenis sambungan butt', value: 'Uji di satu sisi dengan backing (A): berlaku A dan C (baja dan aluminium). Satu sisi tanpa backing (B): A, B, C, D. Dua sisi dengan gouging (C): hanya C. Dua sisi tanpa gouging (D): baja C dan D; aluminium A, C, dan D. Butt mencakup sambungan penetrasi penuh dan sebagian termasuk T-joint (BKI dapat meminta uji T-joint tambahan). Butt tanpa shop primer yang dilas-timpa juga mencakup fillet dalam rentang tebal fillet (9.5.2).', ref: 'Welding Sec. 12 F.9.13, Tabel 12.8, hlm. 12-34' },
            { param: 'Grup aluminium', value: 'Grup A: 5754. Grup B: 5059, 5083, 5086, 5383, 5456. Grup C: 6005A, 6061, 6082. Uji satu paduan mencakup paduan grup yang sama dengan kekuatan tarik sama atau lebih rendah. Grup B mencakup grup A.', ref: 'Welding Sec. 12 F.9.4.6, hlm. 12-29 dan 12-30' },
          ],
        },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heatInputLimit, HHI_NOT_FOR_550_PLUS, WELDING_AMENDMENT_EFFECTIVE, hardnessLimitHS, wpsBendMandrelHS } from '../lib/weldingRules';
+import { heatInputLimit, HHI_NOT_FOR_550_PLUS, WELDING_AMENDMENT_EFFECTIVE, hardnessLimitHS, wpsBendMandrelHS, JOINT_APPROVAL, WELDING_CRITERIA } from '../lib/weldingRules';
 import { PLATE_SET, a200HsFor, CEQ_TM_HIGHER, HS_MAXT_NR } from '../lib/steelPlateAcceptance';
 import { resolveGrade } from '../lib/materialAcceptance';
 import { FORGING_CHAIN } from '../lib/forgingChainAcceptance';
@@ -100,5 +100,21 @@ describe('Vol.VI 12.F.5: baja high strength dan Q&T', () => {
     expect(wpsBendMandrelHS(550)).toBe(6);
     expect(wpsBendMandrelHS(690)).toBe(6);
     expect(wpsBendMandrelHS(890)).toBeNull();
+  });
+});
+
+describe('Vol.VI Tabel 12.8 dan 9.4.3', () => {
+  it('rentang approval jenis sambungan butt', () => {
+    expect(JOINT_APPROVAL.A.steel).toEqual(['A', 'C']);
+    expect(JOINT_APPROVAL.B.steel).toEqual(['A', 'B', 'C', 'D']);
+    expect(JOINT_APPROVAL.C.al).toEqual(['C']);
+    expect(JOINT_APPROVAL.D.steel).toEqual(['C', 'D']);
+    expect(JOINT_APPROVAL.D.al).toEqual(['A', 'C', 'D']);
+  });
+  it('baris kriteria untuk Q&T dan jenis sambungan ada, kekerasan memuat GCHAZ', () => {
+    const all = JSON.stringify(WELDING_CRITERIA);
+    expect(all).toContain('Baja Q&T dengan ReH di atas 400');
+    expect(all).toContain('Tabel 12.8');
+    expect(all).toContain('GCHAZ');
   });
 });
