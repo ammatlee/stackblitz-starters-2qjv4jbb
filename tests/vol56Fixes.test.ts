@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heatInputLimit, HHI_NOT_FOR_550_PLUS, WELDING_AMENDMENT_EFFECTIVE } from '../lib/weldingRules';
+import { heatInputLimit, HHI_NOT_FOR_550_PLUS, WELDING_AMENDMENT_EFFECTIVE, hardnessLimitHS, wpsBendMandrelHS } from '../lib/weldingRules';
 import { PLATE_SET, a200HsFor, CEQ_TM_HIGHER, HS_MAXT_NR } from '../lib/steelPlateAcceptance';
 import { resolveGrade } from '../lib/materialAcceptance';
 import { FORGING_CHAIN } from '../lib/forgingChainAcceptance';
@@ -82,5 +82,23 @@ describe('Vol.V Sec. 5: Tabel 5.2 ring expanding', () => {
     expect(ringExpandMin('1Cr0.5Mo', 'C', 60, 3)).toBe(6);
     expect(ringExpandMin('KI-R 3.5 Ni', 'D', 60, 15)).toBe(30);
     expect(ringExpandMin('KI 304TP', 'E', 60, 3)).toBe(30);
+  });
+});
+
+describe('Vol.VI 12.F.5: baja high strength dan Q&T', () => {
+  it('batas kekerasan per ReH (5.6)', () => {
+    expect(hardnessLimitHS(420)).toBe(350);
+    expect(hardnessLimitHS(460)).toBe(420);
+    expect(hardnessLimitHS(690)).toBe(420);
+    expect(hardnessLimitHS(890)).toBe(450);
+    expect(hardnessLimitHS(960)).toBe(450);
+    expect(hardnessLimitHS(800)).toBeNull();
+  });
+  it('mandrel bend prosedur (5.4)', () => {
+    expect(wpsBendMandrelHS(420)).toBe(5);
+    expect(wpsBendMandrelHS(500)).toBe(5);
+    expect(wpsBendMandrelHS(550)).toBe(6);
+    expect(wpsBendMandrelHS(690)).toBe(6);
+    expect(wpsBendMandrelHS(890)).toBeNull();
   });
 });

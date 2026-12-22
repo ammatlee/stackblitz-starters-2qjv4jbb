@@ -188,8 +188,27 @@
      return width === 10 ? required : width === 7.5 ? (required * 5) / 6 : (required * 2) / 3;
    }
    
-   /** Kekerasan maksimum hasil uji prosedur butt (12.F.4.2.2.7 dan 4.3.3.5): 350 HV10 hanya untuk baja kekuatan tinggi, coran, dan tempa dengan ReH ≤ 400 N/mm² serta YP47; 380 HV10 untuk baja BCA. Untuk ReH di atas 400 klausul ini tidak memberi angka. */
+   /** Kekerasan maksimum hasil uji prosedur butt (12.F.4.2.2.7 dan 4.3.3.5): 350 HV10 hanya untuk baja kekuatan tinggi, coran, dan tempa dengan ReH ≤ 400 N/mm² serta YP47; 380 HV10 untuk baja BCA. Baja high strength dan Q&T dengan ReH 420 sampai 960 N/mm² punya batas sendiri di 12.F.5.6: lihat hardnessLimitHS. */
    export const HARDNESS_MAX = { standard: 350, bca: 380 } as const;
+   
+   /**
+    * Batas kekerasan hasil uji prosedur baja high strength dan quenched and tempered (12.F.5.6, hlm. 12-23):
+    * ReH 420: 350 HV10 (sampai 380 HV10 untuk fillet single-pass dengan pertimbangan khusus BKI); 420 < ReH ≤ 690: 420 HV10;
+    * 890 ≤ ReH ≤ 960: 450 HV10. Di luar itu (mis. 691 sampai 889) Rules tidak memberi angka: null.
+    */
+   export function hardnessLimitHS(reH: number): number | null {
+     if (reH === 420) return 350;
+     if (reH > 420 && reH <= 690) return 420;
+     if (reH >= 890 && reH <= 960) return 450;
+     return null;
+   }
+   
+   /** Diameter mandrel bend test prosedur baja HS dan Q&T, kelipatan tebal specimen (12.F.5.4): 420 sampai 500 N/mm² → 5, di atas 500 sampai 690 → 6. */
+   export function wpsBendMandrelHS(reH: number): number | null {
+     if (reH >= 420 && reH <= 500) return 5;
+     if (reH > 500 && reH <= 690) return 6;
+     return null;
+   }
    
    /* ------------------------------------------------------------------ Inspeksi (Sec. 12.I) */
    
@@ -419,6 +438,7 @@
            { param: 'Bend', value: 'Mandrel 4 kali tebal spesimen, sudut 180°. Pori kecil sampai 3 mm ditoleransi. Elongasi bend harus tercapai sebelum retak pertama muncul.', ref: 'Welding Sec. 12 F.4.2.2.4, hlm. 12-12' },
            { param: 'Charpy', value: 'Rata-rata tiga spesimen per lokasi notch (weld metal, fusion line, HAZ). Tebal di bawah 10 mm boleh specimen lebih kecil dengan energi direduksi: 10×7,5 menjadi 5/6, 10×5 menjadi 2/3. Tebal di bawah 5 mm umumnya tanpa Charpy.', ref: 'Welding Sec. 12 F.4.2.2.5, hlm. 12-12 dan 12-14' },
            { param: 'Kekerasan', value: 'Wajib untuk baja dengan ReH 355 N/mm² ke atas dan umumnya coran dan tempa. Vickers HV10. Maksimum 350 HV10 (baja kekuatan tinggi, coran, tempa ReH ≤ 400, YP47); 380 HV10 untuk baja BCA.', ref: 'Welding Sec. 12 F.4.2.2.7, hlm. 12-14 dan 12-15' },
+           { param: 'Baja HS dan Q&T (ReH 420 sampai 960)', value: 'Uji prosedur mengikuti 12.F.5. Mandrel bend: 5 kali tebal untuk 420 sampai 500 N/mm², 6 kali untuk di atas 500 sampai 690. Kekerasan maks.: 350 HV10 (ReH 420; sampai 380 untuk fillet single-pass dengan pertimbangan khusus BKI), 420 HV10 (di atas 420 sampai 690), 450 HV10 (890 dan 960). Fillet pada ReH di atas 460: wajib uji cruciform terpisah; bila patah di las, kuat geser tarik rata-rata minimal 80% kekuatan tarik logam induk. Impak: sama dengan logam induk.', ref: 'Welding Sec. 12 F.5.4 sampai F.5.7, hlm. 12-23' },
            { param: 'Tambahan', value: 'CTOD dapat diminta untuk baja YP47 (ISO 15653, SENB). Satu set tiap lokasi notch: GCHAZ dan weld metal. Uji pada −10 °C atau suhu desain, mana yang lebih rendah. Nilai tunggal minimum 0,18 mm, rata-rata tiga spesimen minimum 0,20 mm.', ref: 'Welding Sec. 12 F.4.2.2.8, hlm. 12-15' },
          ],
        },
