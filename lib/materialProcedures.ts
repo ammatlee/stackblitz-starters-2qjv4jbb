@@ -928,15 +928,15 @@ export const PROCEDURES: Procedure[] = [
     acsSteps: ACS_TYPE_APPROVAL,
     notes: [
       'Daftar uji per jenis (type test dan routine test) ada di tab Checklist, mengikuti Vol.IV Tabel 20.1.',
-      'ITS menyebut ambang ≥ 100 kVA; Vol.IV Sec. 20 A.4.1 menyebut 100 kW. Cek satuan mana yang dipakai untuk mesin yang diperiksa.',
+      'Ambang generator: Vol.IV Sec. 1 Tabel 1.3 menulis ≥ 100 kVA (sama dengan ITS), sedangkan Sec. 20 A.4.1 menulis 100 kW ke atas. Untuk mesin di sekitar ambang, konfirmasi ke BKI Kantor Pusat.',
       'Isian form: tipe, nomor type approval (bila ada), nomor seri, daya, arus, tegangan, rpm, frekuensi, cos phi, IP, kelas isolasi.',
     ],
   },
   {
     id: 'C-E02E',
-    title: 'Electric Motor (≥ 100 kVA)',
+    title: 'Electric Motor (≥ 100 kW)',
     items: [{ no: 71, kind: 'Generators and motors for electric propulsion plants' }, { no: 71, kind: 'Generators and motors for essential equipment' }],
-    scope: 'Motor listrik dengan daya ≥ 100 kVA.',
+    scope: 'Motor listrik dengan daya ≥ 100 kW.',
     prerequisites: [
       'Gambar motor sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.',
       'Motor untuk instalasi penggerak listrik: poros diuji menurut C-M01E; tidak perlu bila bersertifikat BKI.',
@@ -955,7 +955,7 @@ export const PROCEDURES: Procedure[] = [
     acsSteps: ACS_TYPE_APPROVAL,
     notes: [
       'Daftar uji per jenis (type test dan routine test) ada di tab Checklist, mengikuti Vol.IV Tabel 20.1.',
-      'ITS menyebut ambang ≥ 100 kVA; Vol.IV Sec. 20 A.4.1 menyebut 100 kW. Cek satuan mana yang dipakai untuk mesin yang diperiksa.',
+      'Ambang motor: ≥ 100 kW (Vol.IV Sec. 1 Tabel 1.3 dan Sec. 20 A.4.1). ITS menulis 100 kVA.',
       'ITS menulis "generator" di beberapa butir C-E02E (sisa salinan C-E01E); yang dimaksud motor listrik.',
     ],
   },

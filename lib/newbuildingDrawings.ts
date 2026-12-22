@@ -93,6 +93,18 @@ export function drawingsFor(col: DrawingCol): Drawing[] {
   return list;
 }
 
+/** Dokumen yang oleh Vol.IV ditentukan dari daya, bukan jenis kapal (Sec. 1 Tabel 1.2). */
+const POWER_BASED_DOCS: { no: string; text: string }[] = [
+  { no: '48', text: 'Perhitungan hubung singkat: wajib bila total output generator > 500 kVA (Vol.IV Sec. 1 Tabel 1.2 butir 2.4).' },
+  { no: '45', text: 'Studi koordinasi proteksi: Vol.IV Sec. 1 Tabel 1.2 butir 2.6, ambang > 3000 kVA.' },
+];
+
+/** Peringatan untuk dokumen berbasis daya yang tidak ada di daftar Rev.03 kolom ini. Daftar dan progress tidak diubah. */
+export function powerDocWarnings(col: DrawingCol): string[] {
+  const have = new Set(drawingsFor(col).map((d) => d.no));
+  return POWER_BASED_DOCS.filter((d) => !have.has(d.no)).map((d) => d.text);
+}
+
 /** Daftar satu kelompok (urutan nomor tetap). */
 export const drawingsInGroup = (list: Drawing[], g: DrawingGroup): Drawing[] => list.filter((d) => d.group === g);
 

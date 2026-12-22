@@ -22,6 +22,7 @@ import {
   drawingsInGroup,
   groupsOf,
   openRequired,
+  powerDocWarnings,
   resolveDrawingCol,
   statusOf,
 } from '../../lib/newbuildingDrawings';
@@ -316,6 +317,17 @@ export default function DrawingTracker({ projectId, projectName, vesselType, pro
           <p className="mt-1 text-xs text-slate-500">
             {stillOpen === 0 ? 'Semua gambar yang dihitung sudah closed.' : `${stillOpen} gambar yang dihitung masih open.`} Gambar &quot;jika ada&quot; tidak dihitung ke progress.
           </p>
+
+          {powerDocWarnings(col).length > 0 && (
+            <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-bold">Cek daya generator: dokumen ini tidak ada di daftar {DRAWING_LIST_REV} untuk jenis kapal ini</p>
+              <ul className="mt-1 list-disc pl-4">
+                {powerDocWarnings(col).map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="mt-3">
             <Button size="sm" onClick={doExport}>Ekspor CSV (Excel)</Button>

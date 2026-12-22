@@ -394,7 +394,7 @@
        ref: 'Pt.1 Vol.IV Sect.3 B.5.2.4; SOLAS Ch.II Reg.42',
        measure: { label: 'Daya pulih setelah black-out', unit: 's', op: '<=', limit: 45 },
        criteria: [
-         acc('Daya standby / darurat', 'Tersedia otomatis maksimal 45 detik setelah kehilangan daya, lalu alat esensial start ulang berurutan', 'IACS UR M31.2; SOLAS II-1/42.3 dan 43.3', 'Dua hal berbeda dengan angka sama: standby generator ke main switchboard (UR M31) dan sumber darurat ke emergency switchboard (SOLAS). Pasal Vol.IV Sect.3 B.5.2.4 belum saya baca.'),
+         acc('Daya standby / darurat', 'Generator start dan tersambung otomatis, sebaiknya dalam 30 detik, maksimal 45 detik setelah black-out, lalu alat esensial start ulang berurutan', 'Pt.1 Vol.IV Sect.3 B.5.2.4; IACS UR M31.2; SOLAS II-1/42.3 dan 43.3', 'Dua hal berbeda dengan angka sama: standby generator ke main switchboard (UR M31) dan sumber darurat ke emergency switchboard (SOLAS). Diesel dengan waktu start lebih lama boleh melebihi batas dengan persetujuan BKI (Vol.IV Sect.3 B.5.2.4).'),
          met('Urutan dicatat', 'Kondisi sebelum black-out, trip, standby DG start, DG tersambung, daya pulih (waktu dalam detik), lalu start ulang berurutan: steering gear, pompa, kompresor, fan ruang mesin', 'Annex A, hlm. A-24'),
        ],
      },
@@ -405,10 +405,11 @@
        group: 'mach',
        req: ['statutory', 'class'],
        app: NB_ES,
-       ref: 'Pt.1 Vol.III Sect.1 D.6; SOLAS Ch.II Reg.42',
+       ref: 'Pt.1 Vol.III Sect.1 D.6; Pt.1 Vol.IV Sect.3 B.1.9 sampai B.1.11; SOLAS Ch.II Reg.42',
        notes: [
          'Annex A tidak punya formulir untuk item ini. Ikuti Rules dan sea trial program.',
-         'Angka 30 menit belum terkonfirmasi sebagai syarat BKI atau SOLAS untuk kapal kargo biasa. Yang saya temukan: HSC Code 9.1.5 (MSC.1/Circ.1177, pemulihan dalam 30 menit), regulasi Inggris (pemulihan propulsi 30 menit setelah blackout), dan SOLAS II-1/44 (3 start tambahan dalam 30 menit untuk generator darurat). Cek BKI Vol.III Sec.1 D.6 sebelum dijadikan kriteria.',
+         'Vol.IV Sect.3 B.1.9: instalasi mesin harus bisa dioperasikan dari kondisi dead ship (B.1.10: generator darurat boleh dipakai bila suplai darurat tetap terjamin). Pasal B.1.9 tidak menyebut batas waktu.',
+         'Angka 30 menit di Vol.IV Sect.3 C.1.4 adalah syarat kapasitas sumber darurat untuk memulihkan propulsi setelah black-out (kapal yang butuh listrik untuk itu), bukan kriteria lulus uji dead ship. Cek juga BKI Vol.III Sec.1 D.6.',
        ],
      },
      {
