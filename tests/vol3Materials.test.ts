@@ -25,6 +25,10 @@ import {
   steeringNeedsTwoPowerUnits,
   valveCertificate,
   valveMaterialCheck,
+  airPipeMinThickness,
+  fuelPipeDesignPressure,
+  heatingCoilTestPressure,
+  pipeHydroTestPressure,
 } from '../lib/vol3Materials';
 
 describe('sertifikat material pipa dan valve (Sec. 11 Tabel 11.3)', () => {
@@ -316,5 +320,45 @@ describe('kelas pipa dan korosi (Sec. 11 Tabel 11.1, 11.11)', () => {
     expect(toleranceAllowance(2, 12.5)).toBeCloseTo(2.286, 3);
     expect(toleranceAllowance(2, null)).toBeNull();
     expect(CORROSION_ALLOWANCE.find((x) => x.key === 'sw')?.c).toBe(3);
+  });
+});
+
+
+describe('pipa BBM, pipa udara, dan uji tekan (Sec. 11 Tabel 11.4, 11.22b, B.4)', () => {
+  it('tekanan desain pipa BBM (Tabel 11.4)', () => {
+    expect(fuelPipeDesignPressure(2, 50)).toBe(3);
+    expect(fuelPipeDesignPressure(5, 90)).toBe(5);
+    expect(fuelPipeDesignPressure(7, 90)).toBe(7);
+    expect(fuelPipeDesignPressure(10, 50)).toBe(14);
+    expect(fuelPipeDesignPressure(20, 50)).toBe(20);
+    expect(fuelPipeDesignPressure(10, 80)).toBe(10);
+    expect(fuelPipeDesignPressure(null, 50)).toBeNull();
+  });
+
+  it('tebal minimum pipa udara, overflow, sounding (Tabel 11.22b)', () => {
+    expect(airPipeMinThickness(60.3, 'A')).toBe(4.5);
+    expect(airPipeMinThickness(60.3, 'B')).toBe(7.1);
+    expect(airPipeMinThickness(88.9, 'B')).toBe(8);
+    expect(airPipeMinThickness(114.3, 'C')).toBe(7.1);
+    expect(airPipeMinThickness(159, 'A')).toBe(5);
+    expect(airPipeMinThickness(219.1, 'B')).toBe(12.5);
+    expect(airPipeMinThickness(300, 'C')).toBe(8.8);
+    expect(airPipeMinThickness(30, 'A')).toBeNull();
+    expect(airPipeMinThickness(500, 'A')).toBeNull();
+    expect(airPipeMinThickness(100, '')).toBeNull();
+  });
+
+  it('tekanan uji hidrolik pipa', () => {
+    expect(pipeHydroTestPressure({ pc: 20 })?.bar).toBe(30);
+    expect(pipeHydroTestPressure({ pc: 20, steel: true, tempC: 400, sigma100: 140, sigmaT: 100 })?.bar).toBe(40);
+    expect(pipeHydroTestPressure({ pc: 20, steel: true, tempC: 350, sigma100: 140, sigmaT: 120 })?.bar).toBe(35);
+    expect(pipeHydroTestPressure({ pc: 20, steel: true, tempC: 400 })).toBeNull();
+    expect(pipeHydroTestPressure({ pc: null })).toBeNull();
+  });
+
+  it('koil pemanas: minimal 4 bar', () => {
+    expect(heatingCoilTestPressure(2)).toBe(4);
+    expect(heatingCoilTestPressure(6)).toBe(9);
+    expect(heatingCoilTestPressure(null)).toBeNull();
   });
 });

@@ -613,3 +613,42 @@ export const CORROSION_ALLOWANCE: { key: string; label: string; c: number }[] = 
 
 /** C.2.7 (3): tolerance allowance t = s0 / (1 − |a|/100), a toleransi negatif tebal (%). */
 export const toleranceAllowance = (s0: number | null, aPct: number | null): number | null => (ok(s0, aPct) && (s0 as number) > 0 && Math.abs(aPct as number) < 100 ? round((s0 as number) / (1 - Math.abs(aPct as number) / 100), 3) : null);
+
+// ───────────────────────────── Pipa BBM, pipa udara, dan uji tekan pipa (Sec. 11 B.4, Q) ─────────────────────────────
+
+/** Tabel 11.4: tekanan desain pipa BBM. PB ≤ 7 bar: terbesar dari 3 bar dan PB. PB > 7 bar: suhu ≤ 60 °C terbesar dari 14 bar dan PB; suhu > 60 °C sama dengan PB. */
+export function fuelPipeDesignPressure(pb: number | null, tC: number | null): number | null {
+  if (!ok(pb, tC) || (pb as number) <= 0) return null;
+  const p = pb as number;
+  if (p <= 7) return Math.max(3, p);
+  return (tC as number) <= 60 ? Math.max(14, p) : p;
+}
+
+export type AirPipeGroup = 'A' | 'B' | 'C';
+/** Tabel 11.22b: [da sampai (mm), A, B, C]. Diameter di sela baris memakai baris berikutnya. */
+const T1122B: [number, number, number, number][] = [
+  [82.5, 4.5, 7.1, 6.3], [88.9, 4.5, 8, 6.3], [114.3, 4.5, 8, 7.1], [139.7, 4.5, 8.8, 8], [152.4, 4.5, 10, 8.8],
+  [177.8, 5, 10, 8.8], [193.7, 5.4, 12.5, 8.8], [219.1, 5.9, 12.5, 8.8], [457.2, 6.3, 12.5, 8.8],
+];
+/** Tebal minimum pipa udara, overflow, sounding, dan sanitary menurut kelompok A, B, C (kelompok dipilih dari Tabel 11.22a). null bila da di luar 38 sampai 457,2 mm. */
+export function airPipeMinThickness(da: number | null, group: AirPipeGroup | ''): number | null {
+  if (!group || !ok(da) || (da as number) < 38) return null;
+  const row = T1122B.find(([to]) => (da as number) <= to);
+  return row ? row[group === 'A' ? 1 : group === 'B' ? 2 : 3] : null;
+}
+
+/** B.4.2.1: pp = 1,5 · pc. Baja di atas 300 °C: pp = 1,5 · pc · σperm(100 °C) / σperm(t), tidak lebih dari 2 · pc. Berlaku kelas I dan II serta uap, air umpan, udara tekan, dan BBM dengan PR > 3,5 bar. */
+export function pipeHydroTestPressure(i: { pc: number | null; sigma100?: number | null; sigmaT?: number | null; tempC?: number | null; steel?: boolean }): { bar: number; basis: string } | null {
+  if (!ok(i.pc) || (i.pc as number) <= 0) return null;
+  const pc = i.pc as number;
+  if (i.steel && i.tempC !== null && i.tempC !== undefined && i.tempC > 300) {
+    if (!ok(i.sigma100, i.sigmaT) || (i.sigmaT as number) <= 0) return null;
+    const raw = 1.5 * pc * ((i.sigma100 as number) / (i.sigmaT as number));
+    const bar = Math.min(raw, 2 * pc);
+    return { bar: round(bar), basis: `Suhu > 300 °C: 1,5 · pc · σperm(100)/σperm(t) = ${round(raw)} bar, dibatasi 2 · pc${raw > 2 * pc ? ' (batas berlaku)' : ''}; boleh 1,5 · pc dengan persetujuan BKI untuk bend dan T-piece.` };
+  }
+  return { bar: round(1.5 * pc), basis: 'pp = 1,5 · pc.' };
+}
+
+/** B.4.3.2: koil pemanas di tangki dan pipa BBM diuji tidak kurang dari 1,5 · PR dan tidak kurang dari 4 bar. */
+export const heatingCoilTestPressure = (pr: number | null): number | null => (ok(pr) && (pr as number) > 0 ? round(Math.max(1.5 * (pr as number), 4)) : null);

@@ -13,6 +13,9 @@ import {
   auxSteeringTrialSpeed, cableLifterMaterial, compressorCrankDiameter, compressorEquivalentBore, couplingMaterialCheck, effectiveClass, gearMaterialCheck, hydraulicComponentTestPressure, peripheralSpeed,
   pressureVesselClass, steeringCastCheck, steeringNeedsTwoPowerUnits, valveCertificate, valveMaterialCheck,
 } from '../../../lib/vol3Materials';
+import { DraftBar, useMachineryDraft } from './checklistPersist';
+import { buildMachineryReport } from '../../../lib/machineryReport';
+import type { MachField } from '../../../lib/machineryReport';
 import type { CouplingKind, CouplingMaterial, GearMaterial, MatVerdict, PvMedium, ValveMaterial } from '../../../lib/vol3Materials';
 
 /** Checklist uji komponen permesinan, BKI Vol.III (Machinery). Template sama dengan material. */
@@ -26,21 +29,29 @@ type Row = [string, string, string];
 const LEVEL_TEXT = { ok: 'Memenuhi', syarat: 'Dengan syarat', tidak: 'Tidak memenuhi' } as const;
 const mv = (m: MatVerdict | null) => (m ? `${LEVEL_TEXT[m.level]}. ${m.notes.join(' ')}` : 'isi data');
 
-export default function MachineryChecklist({ id }: { id: string }) {
+export default function MachineryChecklist({ id, title }: { id: string; title?: string }) {
   const [v, setV] = useState<Record<string, string>>({});
   const [res, setRes] = useState<Record<string, string>>({});
+  const draft = useMachineryDraft(`mach|${id}`, v, res, setV, setRes);
+  const fields: MachField[] = [];
   const n = (k: string) => {
     const x = Number((v[k] ?? '').replace(',', '.'));
     return v[k] && x > 0 ? x : null;
   };
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
-  const inp = (k: string, label: string) => <input key={k} inputMode="decimal" aria-label={label} placeholder={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />;
-  const sel = (k: string, label: string, options: [string, string][]) => (
+  const inp = (k: string, label: string) => {
+    fields.push({ key: k, label });
+    return <input key={k} inputMode="decimal" aria-label={label} placeholder={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />;
+  };
+  const sel = (k: string, label: string, options: [string, string][]) => {
+    fields.push({ key: k, label, options });
+    return (
     <select key={k} aria-label={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)}>
       <option value="">{label}</option>
       {options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
     </select>
-  );
+    );
+  };
 
   let inputs: React.ReactNode[] = [];
   let rows: Row[] = [];
@@ -326,6 +337,13 @@ export default function MachineryChecklist({ id }: { id: string }) {
         </tbody>
       </table>
       <p className={`mt-1 font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus</p>
+      <DraftBar
+        restoredAt={draft.restoredAt}
+        hasData={draft.hasData}
+        onClear={draft.clearAll}
+        fileBase={id}
+        report={() => buildMachineryReport({ procedureTitle: title ?? id, heading: 'Vol.III Juli 2026', fields, v, rows, res, source: 'Rules for Machinery Installations (Pt.1, Vol.III), BKI edisi Juli 2026, dan volume yang dirujuk pada tiap baris' })}
+      />
     </div>
   );
 }
