@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CHECKLIST_DRAFT_TTL_MS, clearChecklistDraft, hasEntries, loadChecklistDraft, saveChecklistDraft } from '../lib/checklistDraft';
+import { CHECKLIST_DRAFT_TTL_MS, clearChecklistDraft, hasEntries, loadChecklistDraft, loadMaterialKind, saveChecklistDraft, saveMaterialKind } from '../lib/checklistDraft';
 
 const mem = new Map<string, string>();
 beforeEach(() => {
@@ -62,3 +62,27 @@ describe('draft isian checklist material di perangkat', () => {
     expect(hasEntries({ a: '0' })).toBe(true);
   });
 });
+
+describe('pilihan material komponen di perangkat', () => {
+  it('menyimpan dan membaca kembali per komponen', () => {
+    saveMaterialKind('C-M18E', 'cast', 1000);
+    expect(loadMaterialKind('C-M18E', 2000)).toBe('cast');
+    expect(loadMaterialKind('C-M19E', 2000)).toBeNull();
+  });
+  it('memilih kosong menghapus, dan lebih dari 7 hari dibuang', () => {
+    saveMaterialKind('C-M18E', 'bar', 1000);
+    saveMaterialKind('C-M18E', '', 1100);
+    expect(loadMaterialKind('C-M18E', 1200)).toBeNull();
+    saveMaterialKind('C-M18E', 'bar', 1000);
+    expect(loadMaterialKind('C-M18E', 1001 + CHECKLIST_DRAFT_TTL_MS)).toBeNull();
+    expect(mem.size).toBe(0);
+  });
+  it('data rusak diabaikan; tanpa localStorage tidak melempar galat', () => {
+    mem.set('checklist-draft:v1:kind|X', '{oops');
+    expect(loadMaterialKind('X', 2)).toBeNull();
+    (globalThis as unknown as { window: unknown }).window = undefined;
+    expect(() => saveMaterialKind('X', 'cast')).not.toThrow();
+    expect(loadMaterialKind('X')).toBeNull();
+  });
+});
+

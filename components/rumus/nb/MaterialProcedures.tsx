@@ -9,7 +9,7 @@ import type { PipeClass, Procedure, RefStatus, RuleRef, Scheme } from '../../../
 import { acceptanceFor, evaluate, formatReq, resolveGrade } from '../../../lib/materialAcceptance';
 import type { AccCtx, AccGrade, AccParam, AcceptanceSet } from '../../../lib/materialAcceptance';
 import { COMPONENT_MATERIALS, MATERIAL_KIND, baseProcedures, catalogRows } from '../../../lib/materialCatalog';
-import { clearChecklistDraft, hasEntries, loadChecklistDraft, saveChecklistDraft } from '../../../lib/checklistDraft';
+import { clearChecklistDraft, hasEntries, loadChecklistDraft, loadMaterialKind, saveChecklistDraft, saveMaterialKind } from '../../../lib/checklistDraft';
 import { fmtDraftTime } from '../../../lib/draft';
 import { buildChecklistReport, inspectionKey, inspectionTests, safeFileName } from '../../../lib/checklistReport';
 import { todayIso } from '../../../lib/todayIso';
@@ -587,6 +587,17 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
 
 function ComponentMaterial({ id }: { id: string }) {
   const [kind, setKind] = useState('');
+  // Pilihan material diingat di perangkat (dibaca setelah tampil agar sama dengan render server), supaya tidak kembali ke
+  // "Pilih material" setiap pindah tab.
+  const [kindReady, setKindReady] = useState(false);
+  useEffect(() => {
+    const k = loadMaterialKind(id);
+    if (k && COMPONENT_MATERIALS[id]?.includes(k)) setKind(k);
+    setKindReady(true);
+  }, [id]);
+  useEffect(() => {
+    if (kindReady) saveMaterialKind(id, kind);
+  }, [kindReady, id, kind]);
   const src = PROCEDURES.find((x) => x.id === MATERIAL_KIND[kind]?.[1]);
   const set = src && acceptanceFor(src.id);
   return (
@@ -646,8 +657,8 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
-        {tab === 'checklist' && COMPONENT_MATERIALS[p.id] && <ComponentMaterial key={p.id} id={p.id} />}
-        {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist key={p.id} id={p.id} />}
+        {tab === 'checklist' && COMPONENT_MATERIALS[p.id] && <ComponentMaterial id={p.id} />}
+        {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist id={p.id} />}
         {tab === 'checklist' && p.id === 'C-M04E' && <DieselChecklist />}
         {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
         {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}

@@ -79,3 +79,35 @@ export function clearChecklistDraft(key: string): void {
     /* abaikan */
   }
 }
+
+/** Pilihan material komponen (mis. Baja cor untuk stern tube) ikut diingat agar tab Checklist tampil sama seperti terakhir. */
+const KIND_PREFIX = PREFIX + 'kind|';
+
+export function saveMaterialKind(id: string, kind: string, now = Date.now()): void {
+  const s = store();
+  if (!s) return;
+  try {
+    if (kind === '') s.removeItem(KIND_PREFIX + id);
+    else s.setItem(KIND_PREFIX + id, JSON.stringify({ kind, savedAt: now }));
+  } catch {
+    /* abaikan: penyimpanan penuh atau diblokir */
+  }
+}
+
+export function loadMaterialKind(id: string, now = Date.now()): string | null {
+  const s = store();
+  if (!s) return null;
+  try {
+    const raw = s.getItem(KIND_PREFIX + id);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as { kind?: unknown; savedAt?: unknown } | null;
+    if (!d || typeof d.kind !== 'string' || typeof d.savedAt !== 'number' || d.kind === '') return null;
+    if (now - d.savedAt > CHECKLIST_DRAFT_TTL_MS) {
+      s.removeItem(KIND_PREFIX + id);
+      return null;
+    }
+    return d.kind;
+  } catch {
+    return null;
+  }
+}
