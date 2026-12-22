@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { airVesselClass, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
 import type { PipeClass } from '../../../lib/materialProcedures';
 import { CHAIN } from './LoadCheck';
-import { INSULATION_CLASSES, SHORT_CIRCUIT_CRITERION, TEMP_RISE, SWITCHBOARD_INSULATION, electricalTests, machineHvTest, machineInsulation, overloadCriterion, overspeedCriterion, switchboardHvTest, temperatureRise } from '../../../lib/electricalTests';
+import { INSULATION_CLASSES, SHORT_CIRCUIT_CRITERION, TEMP_RISE, SWITCHBOARD_INSULATION, electricalTests, machineHvTest, machineInsulation, overloadCriterion, overspeedCriterion, switchboardHvTest, switchboardOutOfRangeText, temperatureRise } from '../../../lib/electricalTests';
 import type { Circuit, GenDrive, InsulationClass, MachineKind, MotorType, TestScope } from '../../../lib/electricalTests';
 import { BEARING_LABEL, STERN_TUBE_TEST_BAR, STERN_TUBE_TEST_HOLD_MIN, bearingLimit, sternTubeBearing } from '../../../lib/sternTube';
 import type { BearingKind } from '../../../lib/sternTube';
@@ -315,12 +315,12 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       sel('dc', 'Sistem DC?', [['ya', 'DC'], ['tidak', 'AC']]),
       sel('ta', 'Switchgear type-approved (uji rutin)?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
     ];
-    const hvText = n('ui') === null ? 'isi data' : hv ? `${hv.volts} V AC, 1 menit${v.ta === 'ya' ? ` (rutin type-approved boleh 85 %: ${hv.routineTypeApproved} V)` : ''}` : 'di luar Tabel 5.4 (di atas 1000 V hanya DC sampai 1500 V)';
+    const hvText = n('ui') === null ? 'isi data' : hv ? `${hv.volts} V AC, 1 menit${v.ta === 'ya' ? ` (rutin type-approved boleh 85 %: ${hv.routineTypeApproved} V)` : ''}` : switchboardOutOfRangeText(n('ui') as number, v.dc === 'ya');
     rows = [
       ['Komponen utama punya Type Approval', 'Breaker, load switch, disconnect switch, fuse ke busbar utama; pelindung generator', 'Vol.IV Sec. 5 H.1'],
       ['Visual dan dimensi', 'Sesuai gambar disetujui; komponen dan material sesuai Rules', 'Vol.IV Sec. 5 H.2.3.1'],
       ['Uji fungsi menurut test plan', 'Berfungsi', 'Vol.IV Sec. 5 H.2.3.2'],
-      ['Uji tegangan tinggi', hvText, `Vol.IV ${hv?.basis ?? 'Sec. 5 H.2.3.3'}`],
+      ['Uji tegangan tinggi', hvText, `Vol.IV ${hv?.basis ?? ((n('ui') ?? 0) > 1000 && v.dc !== 'ya' ? 'Sec. 8 D.2.3' : 'Sec. 5 H.2.3.3')}`],
       ['Tahanan isolasi, tiap seksi uji', `≥ ${SWITCHBOARD_INSULATION.minMohm} MΩ, diukur DC ≥ ${SWITCHBOARD_INSULATION.testVoltageDcMin} V setelah uji tegangan`, 'Vol.IV Sec. 5 H.2.3.4'],
     ];
   } else {

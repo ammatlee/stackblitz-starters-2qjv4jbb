@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { switchboardOutOfRangeText } from '../lib/electricalTests';
 import { procedureById } from '../lib/materialProcedures';
 import { powerDocWarnings } from '../lib/newbuildingDrawings';
 import { SEATRIAL_ITEMS } from '../lib/newbuildingSeaTrial';
@@ -24,5 +25,20 @@ describe('penyesuaian dengan Vol.IV edisi Juli 2026', () => {
   it('tug mendapat peringatan hubung singkat dan koordinasi proteksi; oil tanker tidak', () => {
     expect(powerDocWarnings('TUG').length).toBe(2);
     expect(powerDocWarnings('OIL_TANKER')).toEqual([]);
+  });
+});
+
+describe('item sea trial dari Vol.IV dan switchboard tegangan menengah', () => {
+  it('tiga item baru hanya untuk bangunan baru dan bisa N/A', () => {
+    for (const k of ['steering_altpower', 'emergency_source', 'generator_parallel']) {
+      expect(item(k).app).toEqual(['NB']);
+      expect(item(k).ifAny).toBe(true);
+    }
+    expect(item('steering_altpower').measure!.limit).toBe(45);
+    expect(item('emergency_source').measure!.limit).toBe(45);
+  });
+  it('di atas 1000 V AC diarahkan ke Sec. 8', () => {
+    expect(switchboardOutOfRangeText(6600)).toContain('Sec. 8 D.2.3');
+    expect(switchboardOutOfRangeText(1600, true)).toBe('di luar Tabel 5.4');
   });
 });

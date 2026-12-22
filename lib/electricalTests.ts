@@ -76,6 +76,12 @@ export function switchboardHvTest(uiV: number | null, circuit: Circuit, dc = fal
   return { volts, basis, routineTypeApproved: Math.round(volts * 0.85) };
 }
 
+/** Penjelasan bila Tabel 5.4 tidak berlaku. Di atas 1000 V AC adalah switchgear tegangan menengah (Sec. 8). */
+export function switchboardOutOfRangeText(uiV: number, dc = false): string {
+  if (uiV > 1000 && !dc) return 'Tegangan menengah: routine test IEC 62271-200 di pabrik, disaksikan surveyor, termasuk uji tegangan power-frequency dan uji fungsi interlock, proteksi, sinkronisasi (Vol.IV Sec. 8 D.2.3)';
+  return 'di luar Tabel 5.4';
+}
+
 /** Tahanan isolasi switchboard: ukur dengan DC minimal 500 V; tiap seksi uji minimal 1 MΩ (Sec. 5 H.2.3.4). */
 export const SWITCHBOARD_INSULATION = { testVoltageDcMin: 500, minMohm: 1 } as const;
 
