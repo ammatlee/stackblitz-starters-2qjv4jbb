@@ -29,7 +29,13 @@ const cu = (id: string, c: string, m: M, extra?: string): AccGrade => ({
 const ss = (id: string, c: string, rp: number, rm: [number, number], a: number, kv: number): AccGrade => ({
   id, label: id, family: 'Baja cor stainless', chemistry: chem(c),
   mechanical: [p('Rp', { min: rp }, 'N/mm²'), p('Rm', { min: rm[0], max: rm[1] }, 'N/mm²'), p('A5', { min: a }), p('KV', { min: kv }, 'J', 'KV suhu ruang')],
-  notes: ['Tebal maksimum 150 mm. Uji kekedapan shaft liner: minimum 2 bar.'],
+  notes: [
+    'Tebal maksimum 150 mm. Uji kekedapan shaft liner: minimum 2 bar.',
+    'Perlakuan panas semua grade: solution annealing dan quench air (Tabel 7.13 catatan 1). KV suhu ruang: nilai individual tidak kurang dari 70 % (catatan 6).',
+    ...(['1.4309', '1.4308', '1.4552', '1.4409', '1.4408', '1.4581', '1.4458'].includes(id) ? ['Rp1,0 pada tabel; Rp0,2 dapat diperkirakan dengan mengurangi 25 N/mm² (catatan 4).'] : ['Nilai Rp pada tabel adalah Rp0,2 (catatan 5).']),
+    ...(id === '1.4552' || id === '1.4581' ? ['Nb: min. 8 × C dan maks. 1,00 (Tabel 7.12); hanya batas maksimum yang diperiksa di sini.'] : []),
+    ...(id === '1.4469' ? ['Nilai pitting factor Pf = Cr + 3,3·Mo + 16·N ≥ 40 dapat diminta (Tabel 7.12 catatan 2).'] : []),
+  ],
 });
 
 export const LINER: AcceptanceSet[] = [

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { ringExpandMin } from '../../../lib/pipeRules';
 
 /** Pipa baja: seluruh kelompok di Vol.V Juli 2026 Sec. 5 (B umum, C suhu tinggi, D suhu rendah, E austenitik). */
 type Cat = 'B' | 'C' | 'D' | 'E';
@@ -93,7 +94,7 @@ export default function PipeChecklist() {
   const ringNeeded = cat !== 'B' || type !== 'seamless' || g.id === 'KI-R 490';
   const ringReq = !ring ? 'isi OD dan tebal'
     : ring === 'Flattening' ? `H = ${(((1 + g.c) * t) / (g.c + t / od)).toFixed(1)} mm, tanpa cacat`
-    : ring === 'Expanding' ? (cat === 'E' || g.c === 0.1 ? 'ekspansi min. 30 %' : 'ekspansi min. sesuai Tabel 5.2')
+    : ring === 'Expanding' ? `ekspansi min. ${ringExpandMin(g.id, cat, od, t) ?? '—'} % (Tabel 5.2, rasio ID/OD ${(((od - 2 * t) / od)).toFixed(2).replace('.', ',')})`
     : 'deformasi sesuai A.8.5';
   const trans = od >= 200;
   const kvOn = cat === 'B' ? !(t <= 10) : cat === 'D' ? !(t < 6) : cat === 'C';

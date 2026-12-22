@@ -3,6 +3,8 @@ import { heatInputLimit, HHI_NOT_FOR_550_PLUS, WELDING_AMENDMENT_EFFECTIVE } fro
 import { PLATE_SET, a200HsFor, CEQ_TM_HIGHER, HS_MAXT_NR } from '../lib/steelPlateAcceptance';
 import { resolveGrade } from '../lib/materialAcceptance';
 import { FORGING_CHAIN } from '../lib/forgingChainAcceptance';
+import { ACCEPTANCE, zincEquivalent } from '../lib/materialAcceptance';
+import { ringExpandMin } from '../lib/pipeRules';
 
 describe('Vol.VI 12.F.9.10: rentang heat input', () => {
   it('batas bawah 25% di bawah heat input uji', () => {
@@ -50,5 +52,35 @@ describe('Vol.V Sec. 13: residu KI-K3', () => {
     const k3 = chain.grades.find((g) => g.id === 'KI-K3')!;
     const keys = resolveGrade(k3, {}).chemistry.map((p) => p.key);
     for (const k of ['Nb', 'V', 'N', 'Cr', 'Cu', 'Ni', 'Mo']) expect(keys).toContain(k);
+  });
+});
+
+describe('Vol.V Sec. 16: zinc equivalent propeller CU1 dan CU2', () => {
+  it('rumus: 100 − 100·Cu/(100 + A)', () => {
+    // CU1: Cu 58, Sn 0, Al 1, Mn 2, Fe 1, Ni 0,5 → A = 5 − 1 − 0,1 − 1,15 = 2,75
+    expect(zincEquivalent(58, 0, 1, 2, 1, 0.5)).toBeCloseTo(100 - (100 * 58) / 102.75, 6);
+  });
+  it('CU1 dan CU2 punya parameter ZnEq maks. 45, CU3 tidak', () => {
+    const grades = ACCEPTANCE.find((a) => a.procedureId === 'C-M03E')!.grades;
+    const keys = (id: string) => resolveGrade(grades.find((g) => g.id === id)!, {}).chemistry.map((p) => p.key);
+    expect(keys('CU1')).toContain('ZnEq');
+    expect(keys('CU2')).toContain('ZnEq');
+    expect(keys('CU3')).not.toContain('ZnEq');
+    const p = resolveGrade(grades.find((g) => g.id === 'CU1')!, {}).chemistry.find((x) => x.key === 'ZnEq')!;
+    expect(p.req).toEqual({ max: 45 });
+  });
+});
+
+describe('Vol.V Sec. 5: Tabel 5.2 ring expanding', () => {
+  it('baja C dan C-Mn menurut rasio ID/OD', () => {
+    expect(ringExpandMin('KI-R 360', 'B', 60, 3)).toBe(8); // ID/OD 0,9
+    expect(ringExpandMin('KI-R 360', 'B', 60, 6)).toBe(10); // 0,8
+    expect(ringExpandMin('KI-R 360', 'B', 60, 12)).toBe(20); // 0,6
+    expect(ringExpandMin('KI-R 360', 'B', 60, 25)).toBe(30); // < 0,5
+  });
+  it('baja paduan dan austenitik', () => {
+    expect(ringExpandMin('1Cr0.5Mo', 'C', 60, 3)).toBe(6);
+    expect(ringExpandMin('KI-R 3.5 Ni', 'D', 60, 15)).toBe(30);
+    expect(ringExpandMin('KI 304TP', 'E', 60, 3)).toBe(30);
   });
 });

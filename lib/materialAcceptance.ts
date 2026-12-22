@@ -114,6 +114,17 @@ export const summarize = (params: AccParam[], values: Record<string, number | nu
 
 const chem = (key: string, label: string, req: Req, note?: string): AccParam => ({ key, label, unit: '%', req, note });
 
+/** Vol.V Sec. 16 F.2 (IACS UR W24 6.2): zinc equivalent CU1 dan CU2 maks. 45 %. A = Sn + 5·Al − 0,5·Mn − 0,1·Fe − 2,3·Ni. */
+export const zincEquivalent = (cu: number, sn: number, al: number, mn: number, fe: number, ni: number): number => 100 - (100 * cu) / (100 + (sn + 5 * al - 0.5 * mn - 0.1 * fe - 2.3 * ni));
+const ZN_EQUIVALENT: AccParam = {
+  key: 'ZnEq',
+  label: 'Zinc equivalent = 100 − 100·Cu/(100 + A)',
+  unit: '%',
+  req: { max: 45 },
+  derive: { from: ['Cu', 'Sn', 'Al', 'Mn', 'Fe', 'Ni'], fn: ([c, sn, al, mn, fe, ni]) => zincEquivalent(c, sn, al, mn, fe, ni) },
+  note: 'A = Sn + 5·Al − 0,5·Mn − 0,1·Fe − 2,3·Ni. Terpisah dari ini, fase alpha CU1 dan CU2 minimal 25 %, dibuktikan pabrik pada sample bar (rata-rata 5 hitungan, satu specimen tiap heat).',
+};
+
 const cu = (
   id: string,
   label: string,
@@ -132,6 +143,7 @@ const cu = (
     chem('Ni', 'Ni', c[5]),
     chem('Sn', 'Sn', c[6]),
     chem('Pb', 'Pb', c[7]),
+    ...(id === 'CU1' || id === 'CU2' ? [ZN_EQUIVALENT] : []),
   ],
   mechanical: [
     { key: 'Rp02', label: 'Proof stress Rp0,2', unit: 'N/mm²', req: { min: mech[0] } },
