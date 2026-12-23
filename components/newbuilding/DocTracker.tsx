@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CollapseButton, CompactRow, useRowCollapse } from './CollapsibleRow';
+import BatteryTracker from './BatteryTracker';
 import { fmtDateId } from '../../lib/dateFmt';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
@@ -298,6 +299,7 @@ function DocItemRow({
 }
 
 export default function DocTracker({ projectId, projectName, vesselType, propelled, tipe, loadLine, onBack, onOpenMaterial, onSetLoadLine }: Props) {
+  const [showBattery, setShowBattery] = useState(false);
   const [rows, setRows] = useState<Map<string, DocRow>>(new Map());
   const [matRows, setMatRows] = useState<Map<string, { status: MatStatus }> | null>(null);
   const [interimDone, setInterimDone] = useState(false);
@@ -558,6 +560,8 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
     }
   };
 
+  if (showBattery) return <BatteryTracker projectId={projectId} projectName={projectName} onBack={() => setShowBattery(false)} />;
+
   return (
     <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
       <div className="print:hidden">
@@ -568,6 +572,9 @@ export default function DocTracker({ projectId, projectName, vesselType, propell
       <p className="mt-1 text-sm text-slate-600">
         Centang sekali: dokumen Interim otomatis ikut terhitung di Permanent. Yang tidak berlaku untuk kapal ini ditandai N/A.
       </p>
+      <button type="button" className="mt-2 text-xs font-semibold text-teal-700 underline print:hidden" onClick={() => setShowBattery(true)}>
+        Daftar baterai (hanya bila ada baterai untuk layanan esensial atau darurat)
+      </button>
 
       {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
 

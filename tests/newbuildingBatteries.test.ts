@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { addMonthsIso, dueDate, dueState, emptyBattery, missingFields, summarizeBatteries, ventilation } from '../lib/newbuildingBatteries';
-import { parseRoute } from '../lib/newbuildingRoute';
 import { NB_TABLES } from '../lib/restoreNbTables';
 
 const b = (x: Partial<ReturnType<typeof emptyBattery>>) => ({ ...emptyBattery('a'), ...x });
@@ -32,9 +31,8 @@ describe('daftar baterai (Vol.IV Sec. 2 C.8)', () => {
     expect(ventilation(b({ kind: 'vented', charge_kw: 3 })).status).toBe('kurang_data');
     expect(ventilation(b({ ...x, kind: 'lain' })).status).toBe('tidak_berlaku');
   });
-  it('ringkasan, rute, dan pemulihan cadangan mengenal fitur ini', () => {
+  it('ringkasan dan pemulihan cadangan mengenal fitur ini', () => {
     expect(summarizeBatteries([b({ last_date: '2025-01-01', cycle_months: 1 })], '2026-12-22')).toEqual({ total: 1, incomplete: 1, overdue: 1, soon: 0 });
-    expect(parseRoute('?p=1&v=battery').view).toBe('battery');
     expect(NB_TABLES).toContain('nb_batteries');
   });
 });

@@ -138,11 +138,11 @@ export default function BatteryTracker({ projectId, projectName, onBack }: Props
 
   return (
     <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8 md:max-w-5xl">
-      <Button size="sm" onClick={onBack}>← Tahapan</Button>
+      <Button size="sm" onClick={onBack}>← Dokumen</Button>
       <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-teal-700">Daftar baterai</p>
       <h1 className="mt-1 text-xl font-extrabold text-slate-900">{projectName}</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Baterai untuk layanan esensial dan darurat (Vol.IV Sec. 2 C.8). Daftar disetujui BKI saat persetujuan gambar atau survei bangunan baru, dan dimasukkan ke safety management system kapal. Pengganti harus setara kinerjanya.
+        Isi hanya bila kapal memiliki baterai untuk layanan esensial atau darurat (Vol.IV Sec. 2 C.8). Daftar disetujui BKI saat persetujuan gambar atau survei bangunan baru, dan dimasukkan ke safety management system kapal. Pengganti harus setara kinerjanya.
       </p>
 
       {err && <p role="alert" className="sticky top-2 z-30 mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 shadow-md">{err}</p>}
