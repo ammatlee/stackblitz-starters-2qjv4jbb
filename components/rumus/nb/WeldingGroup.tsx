@@ -106,6 +106,7 @@ function WpsSeagoing() {
   const [joint, setJoint] = useState<JointKind>('butt');
   const [run, setRun] = useState<RunKind>('multi');
   const [tr, setTr] = useState('');
+  const [down, setDown] = useState(false);
   const [th, setTh] = useState('');
   const [hi, setHi] = useState('');
   const [cond, setCond] = useState<HeatCond>('normal');
@@ -119,7 +120,7 @@ function WpsSeagoing() {
 
   const piece = wpsTestPiece(num(tp), mode, tj);
   const trN = num(tr);
-  const thick = wpsThickness(trN, run, joint, hhi);
+  const thick = wpsThickness(trN, run, joint, hhi, down);
   const heat = heatInputLimit(num(hi), cond);
   const heatWhy = heat === null ? '' : heat.by === 'ultra' ? 'Baja 890 dan 960: batas atas dan bawah masing-masing 10% dari heat input uji (9.10.4).' : heat.by === 'high' ? 'High heat input: hanya 10% di atas heat input uji.' : heat.by === 'pct' ? '25% di atas heat input uji.' : `Dibatasi ${cond === 'hsQT' ? '38,5' : '55'} kJ/cm.`;
 
@@ -180,6 +181,7 @@ function WpsSeagoing() {
           <Chip selected={joint === 'fillet'} onClick={() => setJoint('fillet')}>Fillet</Chip>
           <Chip selected={run === 'multi'} onClick={() => setRun('multi')}>Multi-run</Chip>
           <Chip selected={run === 'single'} onClick={() => setRun('single')}>Single-run</Chip>
+          <Chip selected={down} onClick={() => setDown((d) => !d)}>Vertikal turun (PG)</Chip>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
           {(Object.keys(HHI_LABEL) as HhiKind[]).map((k) => (

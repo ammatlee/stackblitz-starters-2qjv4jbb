@@ -117,7 +117,7 @@
     * High heat input (catatan 2): butt single-run menjadi 0,7t sampai 1,0t (pelat tanpa notasi) atau 0,7t sampai 1,2t (bernotasi).
     * Catatan 8: fillet single-run pada pelat tanpa notasi menjadi 0,7t sampai 1,0t.
     */
-   export function wpsThickness(t: number | null, run: RunKind, joint: JointKind, hhi: HhiKind = 'none'): Range | null {
+   function wpsRange(t: number | null, run: RunKind, joint: JointKind, hhi: HhiKind = 'none'): Range | null {
      if (t === null || !(t > 3)) return null;
      if (joint === 'fillet') {
        if (run === 'single' && hhi === 'noNotation') return { lo: 0.7 * t, hi: 1.0 * t };
@@ -135,6 +135,12 @@
      if (t <= 100) return { lo: 0.5 * t, hi: 2 * t };
      return { lo: 50, hi: 2 * t };
    }
+
+/** Tabel 12.6 catatan 5 dan 9: untuk las vertikal turun (PG), tebal test piece adalah batas atas. */
+export function wpsThickness(t: number | null, run: RunKind, joint: JointKind, hhi: HhiKind = 'none', verticalDown = false): Range | null {
+  const r = wpsRange(t, run, joint, hhi);
+  return r && verticalDown ? { lo: r.lo, hi: t as number } : r;
+}
    /**
     * Rentang throat fillet single-run untuk baja: 0,75a sampai 1,5a (12.F.9.5.2, hlm. 12-30). Multi-run: tanpa batas.
     * High heat input (catatan 8 Tabel 12.6): batas atas 1,0a (pelat tanpa notasi) atau 1,2a (bernotasi).
