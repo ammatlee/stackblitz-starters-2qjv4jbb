@@ -557,7 +557,7 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
             {rr.available
               ? `Isian tersimpan otomatis di proyek ini${rr.status === 'saving' ? ' (menyimpan…)' : rr.status === 'saved' ? ' ✓' : ''}.`
               : `Isian tersimpan otomatis di perangkat ini${restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.`}
-            {(rr.status === 'error' || rr.status === 'conflict') && <span className="text-red-700"> {rr.status === 'error' ? `Gagal menyimpan ke server (${rr.message}); isian tetap ada di perangkat ini.` : rr.message}</span>}{' '}
+            {(rr.status === 'error' || rr.status === 'conflict') && <span className="text-red-700"> {rr.status !== 'error' ? rr.message : rr.available ? `Gagal menyimpan ke server (${rr.message}); isian tetap ada di perangkat ini.` : `Server tidak terbaca (${rr.message}). Isian hanya tersimpan di perangkat ini dan bisa tertimpa data server saat dibuka lagi.`}</span>}{' '}
             <button type="button" className="font-semibold underline" onClick={emptyAll}>Kosongkan isian</button>
           </span>
         )}
