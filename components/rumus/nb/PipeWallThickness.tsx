@@ -111,7 +111,8 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         {sel('ag', 'Kelompok pipa udara manual (A, B, C)', [['A', 'A'], ['B', 'B'], ['C', 'C']])}
         {inp('ts', 'Tebal terukur (mm)')}
       </div>
-      <table className="w-full border-collapse">
+      <table className="w-full table-fixed border-collapse">
+        <colgroup><col className="w-[34%]" /><col /><col className="w-16" /></colgroup>
         <thead><tr>{['Pemeriksaan', 'Hasil', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(([a, b, c]) => (

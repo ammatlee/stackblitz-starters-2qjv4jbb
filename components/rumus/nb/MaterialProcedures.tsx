@@ -482,27 +482,26 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
           <span>L/TL</span>
         </div>
         {rows.map(({ param: x, value, verdict }) => (
-          <div key={x.key} className={`px-2 py-1.5 ${GRID}`}>
-            <div className="flex items-baseline justify-between gap-2 md:contents">
-              <span className="text-xs font-semibold text-slate-800">{x.label}{x.unit ? ` (${x.unit})` : ''}</span>
-              <span className="shrink-0 text-xs text-slate-600">{x.info ? '—' : formatReq(x.req)}</span>
+          <div key={x.key} className="grid grid-cols-[minmax(0,1fr)_5.5rem_1.75rem] items-center gap-x-2 px-2 py-1 md:grid-cols-[1fr_7rem_6rem_3rem] md:gap-2">
+            <div className="min-w-0 md:contents">
+              <span className="block text-xs font-semibold leading-tight text-slate-800">{x.label}{x.unit ? ` (${x.unit})` : ''}</span>
+              <span className="block text-[11px] leading-tight text-slate-500 md:hidden">{x.info ? '—' : formatReq(x.req)}</span>
+              <span className="hidden text-xs text-slate-600 md:block">{x.info ? '—' : formatReq(x.req)}</span>
             </div>
-            <div className="mt-1 flex items-center gap-2 md:mt-0 md:contents">
-              {x.derive ? (
-                <span className="w-full rounded bg-slate-100 px-2 py-1.5 text-sm text-slate-700">{fmtVal(value)}</span>
-              ) : (
-                <input
-                  inputMode="decimal"
-                  aria-label={`Hasil ${x.label}`}
-                  placeholder="hasil"
-                  className="w-full min-w-0 rounded border border-slate-300 bg-yellow-50 px-2 py-1.5 text-sm"
-                  value={vals[x.key] ?? ''}
-                  onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))}
-                />
-              )}
-              <span className={`w-8 shrink-0 text-right text-xs font-semibold ${VERDICT_CLS[verdict]}`}>{verdict === 'lulus' ? 'L' : verdict === 'tidak' ? 'TL' : '—'}</span>
-            </div>
-            {x.note && <p className="mt-0.5 text-[10px] text-slate-500 md:col-span-4">{x.note}</p>}
+            {x.derive ? (
+              <span className="w-full rounded bg-slate-100 px-1.5 py-1 text-sm text-slate-700">{fmtVal(value)}</span>
+            ) : (
+              <input
+                inputMode="decimal"
+                aria-label={`Hasil ${x.label}`}
+                placeholder="hasil"
+                className="w-full min-w-0 rounded border border-slate-300 bg-yellow-50 px-1.5 py-1 text-sm"
+                value={vals[x.key] ?? ''}
+                onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))}
+              />
+            )}
+            <span className={`text-right text-xs font-semibold ${VERDICT_CLS[verdict]}`}>{verdict === 'lulus' ? 'L' : verdict === 'tidak' ? 'TL' : '—'}</span>
+            {x.note && <p className="col-span-3 text-[10px] leading-snug text-slate-500 md:col-span-4">{x.note}</p>}
           </div>
         ))}
       </SectionBox>

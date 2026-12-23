@@ -378,7 +378,8 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
   return (
     <div className="mb-3 text-xs">
       {inputs.length > 0 && <div className="mb-2 grid grid-cols-2 gap-1">{inputs}</div>}
-      <table className="w-full border-collapse">
+      <table className="w-full table-fixed border-collapse">
+        <colgroup><col /><col className="w-16" /></colgroup>
         <thead><tr>{['Pengujian (ketuk untuk batas terima)', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(([name, req, ref]) => (
