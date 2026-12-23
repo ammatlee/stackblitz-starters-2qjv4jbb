@@ -1,6 +1,7 @@
 'use client';
 
 import { Fold } from '../parts';
+import { STATUS_SELECT_CLS } from './checklistPersist';
 import React, { useState } from 'react';
 
 /** Mesin diesel: Vol.III Juli 2026 Sec. 2 (Tabel 2.6, E.2.3 FAT dan E.3 sea trial). */
@@ -75,14 +76,15 @@ export default function DieselChecklist() {
   const failed = Object.values(res).filter((x) => x === 'TL').length;
 
   const status = (key: string) => (
-    <select aria-label={`Status ${key}`} value={res[key] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [key]: e.target.value }))}>
+    <select aria-label={`Status ${key}`} className={STATUS_SELECT_CLS} value={res[key] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [key]: e.target.value }))}>
       <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
     </select>
   );
   const table = (title: string, head: string[], rows: string[][]) => (
     <div className="mb-3">
       <p className="font-bold text-slate-800">{title}</p>
-      <table className="mt-1 w-full border-collapse">
+      <table className="mt-1 w-full table-fixed border-collapse">
+        <colgroup><col /><col className="w-16" /></colgroup>
         <thead><tr>{[`${head[0]} (ketuk untuk detail)`, 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (

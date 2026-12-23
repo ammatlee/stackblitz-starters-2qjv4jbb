@@ -8,6 +8,9 @@ import { fmtDraftTime } from '../../../lib/draft';
 import { packDraft, unpackDraft } from '../../../lib/machineryReport';
 import { todayIso } from '../../../lib/todayIso';
 
+/** Pilihan L/TL ringkas di semua checklist: tinggi 40 px (batas ketuk minimum di globals.css), tanpa padding tambahan. */
+export const STATUS_SELECT_CLS = 'h-10 w-full rounded border border-slate-300 bg-slate-50 px-1 py-0 text-xs';
+
 /**
  * Draft isian checklist komponen mesin di perangkat (localStorage), dengan aturan yang sama seperti checklist material:
  * dibaca sekali setelah tampil, baru disimpan setelah pembacaan selesai untuk kunci yang sama (supaya berpindah prosedur

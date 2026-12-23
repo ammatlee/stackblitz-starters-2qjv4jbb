@@ -16,7 +16,7 @@ import {
 } from '../../../lib/vol3Materials';
 import { liftingProofLoad, looseGearProofLoad, cargoGearTestAngle } from '../../../lib/liftingRules';
 import type { LooseGear } from '../../../lib/liftingRules';
-import { DraftBar, useMachineryDraft } from './checklistPersist';
+import { DraftBar, STATUS_SELECT_CLS, useMachineryDraft } from './checklistPersist';
 import { buildMachineryReport } from '../../../lib/machineryReport';
 import type { MachField } from '../../../lib/machineryReport';
 import type { CouplingKind, CouplingMaterial, GearMaterial, MatVerdict, PvMedium, ValveMaterial } from '../../../lib/vol3Materials';
@@ -391,7 +391,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
                 </Fold>
               </td>
               <td className={TD}>
-                <select aria-label={`Status ${name}`} value={res[name] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [name]: e.target.value }))}>
+                <select aria-label={`Status ${name}`} className={STATUS_SELECT_CLS} value={res[name] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [name]: e.target.value }))}>
                   <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
                 </select>
               </td>

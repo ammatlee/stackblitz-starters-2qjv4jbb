@@ -10,7 +10,7 @@ import {
   stainlessPipeMinThickness, steelPipeMinThickness, steelSigmaPerm, toleranceAllowance,
 } from '../../../lib/vol3Materials';
 import type { AirPipeGroup, AirPipeLocation, PipeMedium, SteelPipeGroup, SteelPipeMaterial } from '../../../lib/vol3Materials';
-import { DraftBar, useMachineryDraft } from './checklistPersist';
+import { DraftBar, STATUS_SELECT_CLS, useMachineryDraft } from './checklistPersist';
 
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
 const TD = 'border border-slate-200 px-2 py-1 align-top';
@@ -120,7 +120,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
               <td className={`${TD} font-semibold`}>{a}<span className="block text-[10px] font-normal text-slate-500">{/^Sec\./.test(c) ? `Vol.III ${c}` : c}</span></td>
               <td className={TD}>{b}</td>
               <td className={TD}>
-                <select aria-label={`Status ${a}`} value={res[a] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [a]: e.target.value }))}>
+                <select aria-label={`Status ${a}`} className={STATUS_SELECT_CLS} value={res[a] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [a]: e.target.value }))}>
                   <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>
                 </select>
               </td>

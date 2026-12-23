@@ -1,6 +1,7 @@
 'use client';
 
 import { Fold } from '../parts';
+import { STATUS_SELECT_CLS } from './checklistPersist';
 import React, { useState } from 'react';
 import { ringExpandMin } from '../../../lib/pipeRules';
 
@@ -169,7 +170,7 @@ export default function PipeChecklist() {
                 <td className={`${TD} w-20`}><input aria-label={`Hasil ${r.test}`} className={`${IN} w-full`} value={res[r.id] === 'L' || res[r.id] === 'TL' ? '' : res[r.id] ?? ''} disabled={verdict(r) === null} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))} /></td>
                 <td className={`${TD} font-bold ${(verdict(r) ?? res[r.id]) === 'TL' ? 'text-red-700' : 'text-teal-700'}`}>
                   {verdict(r) ?? (
-                    <select aria-label={`Status ${r.test}`} value={res[r.id] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))}>
+                    <select aria-label={`Status ${r.test}`} className={STATUS_SELECT_CLS} value={res[r.id] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))}>
                       <option value="">—</option><option>L</option><option>TL</option>
                     </select>
                   )}

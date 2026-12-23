@@ -558,7 +558,7 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
                 </div>
                 <select
                   aria-label={`Status ${t.name}`}
-                  className="shrink-0 rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs"
+                  className="h-10 w-16 shrink-0 rounded border border-slate-300 bg-slate-50 px-1 py-0 text-xs"
                   value={vals[k] ?? ''}
                   onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))}
                 >
