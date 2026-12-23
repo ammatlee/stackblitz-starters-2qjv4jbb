@@ -26,7 +26,7 @@ export const NOTATIONS: Notation[] = [
     'Umur 15 tahun ke atas: pemeriksaan bottom terkait dilakukan di dry-dock.',
     'RIT sebagai pengganti close-up survey tidak diizinkan untuk notasi ESP yang disebut pada catatan hal. 3-61.',
   ] },
-  { key: 'ICE', label: 'ES1 – ES4', match: /\bES[1-4]\b/i, ref: 'Sec.5 I (hal. 5-12)', points: [
+  { key: 'ICE', label: 'ES(1) – ES(4)', match: /\bES\s?\(?[1-4](?!\d)/i, ref: 'Sec.5 I (hal. 5-12)', points: [
     'Periksa marka segitiga peringatan dan marka sarat ice class di kedua sisi midship.',
     'Periksa dokumen/sertifikasi sarat ice class.',
   ] },
