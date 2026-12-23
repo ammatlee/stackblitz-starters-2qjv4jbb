@@ -14,35 +14,39 @@ type Top = 'survey' | 'scope' | 'nb' | 'notasi';
 export default function RumusPage() {
   const [top, setTop] = useState<Top>('survey');
   const [reset, setReset] = useState(0);
+  const sections = [
+    { key: 'survey' as Top, label: 'Survey', description: 'Perhitungan dan pemeriksaan terkait pekerjaan survey.' },
+    { key: 'scope' as Top, label: 'Scope', description: 'Bantuan perhitungan untuk penentuan lingkup survey.' },
+    { key: 'nb' as Top, label: 'Bangunan Baru', description: 'Perhitungan pendukung proses pembangunan kapal baru.' },
+    { key: 'notasi' as Top, label: 'Notasi', description: 'Referensi dan perhitungan terkait notasi klasifikasi.' },
+  ];
+  const current = sections.find((item) => item.key === top)!;
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">Class &amp; Technical</p>
-          <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Rumus</h1>
-          <p className="mt-1 text-sm text-slate-600">Hitung langsung tanpa memilih kapal atau agenda. Isian hanya di layar, tidak disimpan.</p>
+    <main className="rdk-page rdk-tools-page">
+      <header className="rdk-tools-hero">
+        <div className="rdk-tools-hero-copy">
+          <p className="rdk-eyebrow">Technical Resources / Calculation Tools</p>
+          <h1 className="rdk-page-title">Technical Calculators</h1>
+          <p className="rdk-page-subtitle">Kumpulan alat bantu perhitungan untuk mendukung pekerjaan survey dan klasifikasi kapal.</p>
+          <div className="rdk-tools-notice"><span aria-hidden>ⓘ</span><span>Perhitungan dilakukan langsung di perangkat. Isian tidak disimpan dan hasil tetap perlu diverifikasi terhadap rules serta prosedur yang berlaku.</span></div>
         </div>
-        <Button size="sm" onClick={() => setReset((n) => n + 1)}>Kosongkan semua</Button>
-      </div>
-      <div className="mt-4">
-        <Tabs
-          level={1}
-          items={[
-            { key: 'survey' as Top, label: 'Survey' },
-            { key: 'scope' as Top, label: 'Scope' },
-            { key: 'nb' as Top, label: 'Bangunan Baru' },
-            { key: 'notasi' as Top, label: 'Notasi' },
-          ]}
-          value={top}
-          onChange={setTop}
-        />
-      </div>
-      <div key={reset} className="mt-3">
-        <div hidden={top !== 'survey'}><SurveyRumus /></div>
-        <div hidden={top !== 'scope'}><ScopeRumus /></div>
-        <div hidden={top !== 'nb'}><NewbuildingRumus /></div>
-        <div hidden={top !== 'notasi'}><NotasiRumus /></div>
-      </div>
+        <div className="rdk-tools-hero-action"><Button size="sm" onClick={() => setReset((n) => n + 1)}>Kosongkan semua</Button></div>
+      </header>
+
+      <section className="rdk-tools-workspace" aria-label="Kalkulator teknis">
+        <div className="rdk-tools-nav">
+          <div className="rdk-tools-nav-heading"><span className="rdk-section-label">Calculation categories</span><span className="rdk-tools-count">04</span></div>
+          <Tabs level={1} items={sections.map(({ key, label }) => ({ key, label }))} value={top} onChange={setTop} />
+          <p className="rdk-tools-current"><strong>{current.label}</strong><span>{current.description}</span></p>
+        </div>
+        <div key={reset} className="rdk-tools-content">
+          <div className="rdk-tools-content-head"><div><p className="rdk-eyebrow">Selected workspace</p><h2>{current.label}</h2></div><span className="rdk-tools-local">Local calculation</span></div>
+          <div hidden={top !== 'survey'}><SurveyRumus /></div>
+          <div hidden={top !== 'scope'}><ScopeRumus /></div>
+          <div hidden={top !== 'nb'}><NewbuildingRumus /></div>
+          <div hidden={top !== 'notasi'}><NotasiRumus /></div>
+        </div>
+      </section>
     </main>
   );
 }

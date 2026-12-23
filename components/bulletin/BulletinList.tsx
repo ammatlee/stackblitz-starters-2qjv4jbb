@@ -40,13 +40,21 @@ type Props = {
 /** Daftar Bulletin: draft, pengingat, tab, cari/filter, kartu entri. */
 export default function BulletinList({ viewer, user, canWrite, isAdmin, msg, drafts, setDrafts, askDiscard, resumeDraft, reminders, tab, setTab, pendingCount, q, setQ, cat, setCat, fetching, shown, totalCount, openNew, openDetail, openAtt }: Props) {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
+    <main className="rdk-page rdk-bulletin-page">
       {viewer}
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Bulletin</h1>
+      <header className="rdk-bulletin-hero">
+        <div>
+          <p className="rdk-eyebrow">Technical Knowledge / Knowledge Sharing</p>
+          <h1 className="rdk-page-title">Technical Bulletin</h1>
+          <p className="rdk-page-subtitle">Pusat catatan teknis, materi referensi, pembelajaran, dan pengingat pekerjaan.{!user && ' Masuk untuk melihat entri anggota.'}</p>
+        </div>
         {canWrite && <Button onClick={openNew} variant="primary">+ Tulis baru</Button>}
+      </header>
+      <div className="rdk-bulletin-overview">
+        <div><span className="rdk-bulletin-stat-label">Total entries</span><strong>{totalCount.toLocaleString('id-ID')}</strong><small>Entri dalam bulletin</small></div>
+        <div><span className="rdk-bulletin-stat-label">Your reminders</span><strong>{reminders.length.toLocaleString('id-ID')}</strong><small>Pengingat aktif / terlewat</small></div>
+        {isAdmin && <div><span className="rdk-bulletin-stat-label">Review queue</span><strong>{pendingCount.toLocaleString('id-ID')}</strong><small>Menunggu persetujuan</small></div>}
       </div>
-      <p className="mt-1 text-sm text-slate-600">Catatan, materi, dan pengingat.{!user && ' Masuk untuk melihat entri anggota.'}</p>
       {msg && <p className={'mt-2 text-sm ' + (msg.k === 'err' ? 'text-red-700' : 'text-emerald-700')}>{msg.t}</p>}
 
       {drafts.length > 0 && (
@@ -88,9 +96,9 @@ export default function BulletinList({ viewer, user, canWrite, isAdmin, msg, dra
         </div>
       )}
 
-      <div className="mt-4 flex gap-2">
-        <input className={inp} placeholder="Cari judul, isi, atau tag…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={inp + ' max-w-[9rem]'} value={cat} onChange={(e) => setCat(e.target.value)}>
+      <div className="rdk-bulletin-filters">
+        <div className="rdk-bulletin-search"><span aria-hidden>⌕</span><input className={inp} placeholder="Cari judul, isi, atau tag…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <select className={inp + ' max-w-[12rem]'} value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Semua</option>
           {CATS.map((c) => <option key={c}>{c}</option>)}
         </select>
@@ -101,15 +109,15 @@ export default function BulletinList({ viewer, user, canWrite, isAdmin, msg, dra
       ) : shown.length === 0 ? (
         <p className="mt-6 text-sm text-slate-500">{totalCount === 0 ? 'Belum ada entri.' : 'Tidak ada entri yang cocok.'}</p>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="rdk-bulletin-list">
           {shown.map((e) => (
-            <li key={e.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-teal-500">
+            <li key={e.id} className="rdk-bulletin-card">
               <button onClick={() => openDetail(e)} className="block w-full text-left">
                 {e.cover_url && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={e.cover_url} alt="" loading="lazy" className="h-44 w-full object-cover" />
                 )}
-                <div className="p-4">
+                <div className="rdk-bulletin-card-body">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                     {e.pinned && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">📌 Disematkan</span>}
                     {e.status !== 'approved' && <span className={'rounded-full px-2.5 py-0.5 ' + STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</span>}
