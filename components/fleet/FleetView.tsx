@@ -112,15 +112,46 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-5">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ringkasan status armada">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total kapal</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{counts.total}</p>
+          <p className="mt-1 text-xs text-slate-500">Dalam daftar armada</p>
+        </div>
+        <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-red-700">Overdue</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-red-800">{counts.overdue}</p>
+          <p className="mt-1 text-xs text-red-700">Perlu ditindaklanjuti</p>
+        </div>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">≤ 30 hari</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-amber-900">{counts.d30}</p>
+          <p className="mt-1 text-xs text-amber-800">Masuk window survei</p>
+        </div>
+        <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">≤ 90 hari</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-teal-900">{counts.d90}</p>
+          <p className="mt-1 text-xs text-teal-800">Perlu perencanaan</p>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Daftar survei armada</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Pilih kapal untuk melihat rincian survei dan batas waktunya.</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{shown.length} dari {items.length} kapal</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
         {chip('all', 'Semua', counts.total)}
         {chip('overdue', 'Overdue', counts.overdue)}
         {chip('d30', '≤ 30 hari', counts.d30)}
         {chip('d90', '≤ 90 hari', counts.d90)}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -160,6 +191,7 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
           </ul>
         </section>
       ))}
+      </section>
     </div>
   );
 }

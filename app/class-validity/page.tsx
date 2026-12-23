@@ -366,7 +366,7 @@ export default function Page() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800">
+    <div className="min-h-screen bg-[#f3f6f9] text-slate-800">
       {/* kop laporan: hanya tampil saat dicetak */}
       <div className="hidden px-3 pb-3 pt-1 print:block">
         <p className="text-xs font-semibold uppercase tracking-widest text-slate-600">RDK — Laporan Class Validity</p>
@@ -381,13 +381,16 @@ export default function Page() {
           {A.c ? ` · ${A.caseTitle[A.c]}` : ''} · Dicetak <span id="print-date" />
         </p>
       </div>
-      <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-900 text-white shadow print:hidden">
+      <header className="sticky top-0 z-20 border-b border-slate-700 bg-[#102b46] text-white shadow-lg print:hidden">
         <h1 className="sr-only">RDK — Vessel Survey Status &amp; Class Scope</h1>
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-2.5">
-          <p className="min-w-0 truncate text-sm font-semibold">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-300">Survey Workspace / Class Validity</p>
+            <p className="mt-0.5 truncate text-sm font-bold">
             {name || 'Kapal belum dipilih'}
             {vType && <span className="font-normal text-slate-300"> · {vType}</span>}
-          </p>
+            </p>
+          </div>
           <div className="flex shrink-0 items-center gap-2 text-xs">
             <Badge v={A.overall} />
             <button type="button" onClick={() => window.print()} className="rounded-lg border border-slate-600 px-3 py-1.5 font-semibold text-slate-100 hover:bg-slate-800">
@@ -395,14 +398,14 @@ export default function Page() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2 pt-2" role="tablist" aria-label="Modul Class Validity">
+        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-3 pt-3 sm:px-4" role="tablist" aria-label="Modul Class Validity">
           {tabs.map(([k, a, b]) => (
             <button
               key={k}
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={cx('shrink-0 rounded-lg px-4 py-2 text-left text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300', tab === k ? 'bg-teal-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800')}
+              className={cx('shrink-0 rounded-xl border px-4 py-2.5 text-left text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300', tab === k ? 'border-teal-300 bg-teal-400 text-[#102b46] shadow-sm' : 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10')}
             >
               <span className="block text-sm font-bold sm:text-xs">{a}</span>
               <span className="hidden opacity-80 sm:block">{b}</span>
@@ -429,7 +432,7 @@ export default function Page() {
         </div>
       )}
 
-      <main className="mx-auto max-w-5xl space-y-4 px-3 py-5 sm:px-4">
+      <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-7">
         {shownTab === 1 && (
           <StatusModule
             A={A} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab} nearby={nearby}
