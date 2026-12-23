@@ -41,7 +41,8 @@ export function parseKind(raw: unknown): string | null {
 
 export type RemoteLoad =
   | { status: 'ok'; /** null = belum ada baris. */ data: unknown | null; /** null = baris belum ada; dipakai sebagai version di saveKeyedRow. */ version: number | null }
-  | { status: 'unavailable'; message: string };
+  | { status: 'unavailable'; message: string }
+  | { status: 'error'; message: string };
 
 /** Membaca satu baris. Tabel belum dibuat atau tidak bisa dibaca = "unavailable" (bukan galat bagi pengguna). */
 export async function loadRemote(client: KeyedClient, store: CheckStore, scope: string | undefined, slot: string): Promise<RemoteLoad> {
@@ -51,7 +52,11 @@ export async function loadRemote(client: KeyedClient, store: CheckStore, scope: 
     .eq('project_id', store.projectId)
     .eq('item_key', checkKey(store.itemKey, scope, slot))
     .maybeSingle();
-  if (res.error) return { status: 'unavailable', message: res.error.message };
+  if (res.error) {
+    const message = res.error.message;
+    // tabel belum dibuat = fitur tidak dipakai; galat lain (mis. jaringan) harus terlihat oleh pengguna
+    return { status: /does not exist|schema cache/i.test(message) ? 'unavailable' : 'error', message };
+  }
   const row = res.data as { data?: unknown; version?: unknown } | null;
   if (!row) return { status: 'ok', data: null, version: null };
   const v = Number(row.version);

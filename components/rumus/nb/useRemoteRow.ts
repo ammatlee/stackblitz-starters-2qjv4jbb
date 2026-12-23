@@ -48,6 +48,13 @@ export function useRemoteRow(store: CheckStore | undefined, scope: string | unde
       setLoaded(true);
       return;
     }
+    if (r.status === 'error') {
+      setAvailable(false);
+      setMessage(r.message);
+      setStatus('error');
+      setLoaded(true);
+      return;
+    }
     version.current = r.version;
     lastJson.current = r.data == null ? null : canonicalJson(r.data);
     setAvailable(true);
