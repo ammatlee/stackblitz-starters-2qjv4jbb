@@ -25,39 +25,38 @@ const TONE: Record<Req, string> = {
   proc: 'border-violet-200 bg-violet-50 text-violet-800',
 };
 
-function ItemCard({ it }: { it: SeaItem }) {
+function ItemRow({ it, open, onToggle }: { it: SeaItem; open: boolean; onToggle: () => void }) {
   const accept = (it.criteria ?? []).filter((c) => c.kind === 'accept');
   const method = (it.criteria ?? []).filter((c) => c.kind === 'method');
-  const hasMore = accept.length > 0 || method.length > 0 || !!it.hint || !!it.notes?.length;
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap items-center gap-1">
-        {it.no && <span className="mr-1 text-[11px] font-bold tabular-nums text-slate-500">{it.no}</span>}
-        {it.req.map((r) => <span key={r} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${TONE[r]}`}>{REQ_LABEL[r]}</span>)}
-        {it.ifAny && <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Jika ada di kapal</span>}
-      </div>
-      <p className="mt-1 text-sm font-semibold text-slate-900">{it.label}</p>
-      <p className="mt-0.5 text-[11px] text-slate-500">Required by: {it.ref}</p>
-      {hasMore && (
-        <details className="mt-1.5">
-          <summary className="cursor-pointer text-xs font-semibold text-teal-700">Kriteria dan catatan</summary>
-          <div className="mt-1.5 space-y-1.5 text-xs text-slate-700">
-            {it.hint && <p>{it.hint}</p>}
-            {accept.length > 0 && (
-              <div>
-                <p className="font-semibold text-slate-800">Penerimaan</p>
-                <ul className="list-disc space-y-0.5 pl-4">{accept.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
-              </div>
-            )}
-            {method.length > 0 && (
-              <div>
-                <p className="font-semibold text-slate-800">Isi uji dan pencatatan</p>
-                <ul className="list-disc space-y-0.5 pl-4">{method.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
-              </div>
-            )}
-            {it.notes?.map((n) => <p key={n} className="text-slate-600">{n}</p>)}
+    <li className="rounded-lg border border-slate-200 bg-white">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 px-2.5 py-2 text-left">
+        {it.no && <span className="shrink-0 pt-0.5 text-[11px] font-bold tabular-nums text-slate-500">{it.no}</span>}
+        <span className={`min-w-0 flex-1 text-sm font-semibold text-slate-900 ${open ? '' : 'line-clamp-2'}`}>{it.label}</span>
+        <span aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
+      </button>
+      {open && (
+        <div className="space-y-1.5 border-t border-slate-100 px-2.5 py-2 text-xs text-slate-700">
+          <div className="flex flex-wrap items-center gap-1">
+            {it.req.map((r) => <span key={r} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${TONE[r]}`}>{REQ_LABEL[r]}</span>)}
+            {it.ifAny && <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">Jika ada di kapal</span>}
           </div>
-        </details>
+          <p className="text-[11px] text-slate-500">Required by: {it.ref}</p>
+          {it.hint && <p>{it.hint}</p>}
+          {accept.length > 0 && (
+            <div>
+              <p className="font-semibold text-slate-800">Penerimaan</p>
+              <ul className="list-disc space-y-0.5 pl-4">{accept.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
+            </div>
+          )}
+          {method.length > 0 && (
+            <div>
+              <p className="font-semibold text-slate-800">Isi uji dan pencatatan</p>
+              <ul className="list-disc space-y-0.5 pl-4">{method.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
+            </div>
+          )}
+          {it.notes?.map((n) => <p key={n} className="text-slate-600">{n}</p>)}
+        </div>
       )}
     </li>
   );
@@ -65,6 +64,7 @@ function ItemCard({ it }: { it: SeaItem }) {
 
 export default function SeaTrialList() {
   const [f, setF] = useState<Filter>('class');
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const shown = (g: string) => ITEMS.filter((it) => it.group === g && (f === 'all' || it.req.includes(f)));
   return (
     <section className="space-y-3">
@@ -80,7 +80,7 @@ export default function SeaTrialList() {
         return (
           <div key={g.key}>
             <h3 className="mb-2 text-xs font-bold text-slate-700">{g.title}</h3>
-            <ul className="grid gap-2 sm:grid-cols-2">{list.map((it) => <ItemCard key={it.key} it={it} />)}</ul>
+            <ul className="space-y-1.5">{list.map((it) => <ItemRow key={it.key} it={it} open={openKey === it.key} onToggle={() => setOpenKey(openKey === it.key ? null : it.key)} />)}</ul>
           </div>
         );
       })}

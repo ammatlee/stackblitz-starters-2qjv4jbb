@@ -1,5 +1,6 @@
 'use client';
 
+import { Fold } from '../parts';
 import React, { useState } from 'react';
 import { ringExpandMin } from '../../../lib/pipeRules';
 
@@ -150,16 +151,22 @@ export default function PipeChecklist() {
           <input key={k} inputMode="decimal" aria-label={l} placeholder={l} className={IN} value={info[k]} onChange={(e) => setInfo((o) => ({ ...o, [k]: e.target.value }))} />
         ))}
       </div>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[36rem] border-collapse text-xs">
-          <thead><tr>{['Pengujian', 'Sampel', 'Batas terima', 'Pelaksana', 'Hasil', 'L/TL'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+      <div className="mt-2">
+        <table className="w-full border-collapse text-xs">
+          <thead><tr>{['Pengujian (ketuk untuk detail)', 'Hasil', 'L/TL'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => typeof r === 'string' ? (
-              <tr key={r}><th colSpan={6} className={`${TD} bg-teal-50 text-left`}>{r}</th></tr>
+              <tr key={r}><th colSpan={3} className={`${TD} bg-teal-50 text-left`}>{r}</th></tr>
             ) : (
               <tr key={r.id}>
-                <td className={`${TD} font-semibold`}>{r.test}</td><td className={TD}>{r.sample}</td><td className={TD}>{r.req}</td><td className={TD}>{r.by}</td>
-                <td className={TD}><input aria-label={`Hasil ${r.test}`} className={`${IN} min-w-[4rem]`} value={res[r.id] === 'L' || res[r.id] === 'TL' ? '' : res[r.id] ?? ''} disabled={verdict(r) === null} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))} /></td>
+                <td className={TD}>
+                  <Fold title={<span className="font-semibold">{r.test}</span>}>
+                    <p><span className="font-semibold">Sampel:</span> {r.sample}</p>
+                    <p><span className="font-semibold">Batas terima:</span> {r.req}</p>
+                    <p><span className="font-semibold">Pelaksana:</span> {r.by}</p>
+                  </Fold>
+                </td>
+                <td className={`${TD} w-20`}><input aria-label={`Hasil ${r.test}`} className={`${IN} w-full`} value={res[r.id] === 'L' || res[r.id] === 'TL' ? '' : res[r.id] ?? ''} disabled={verdict(r) === null} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))} /></td>
                 <td className={`${TD} font-bold ${(verdict(r) ?? res[r.id]) === 'TL' ? 'text-red-700' : 'text-teal-700'}`}>
                   {verdict(r) ?? (
                     <select aria-label={`Status ${r.test}`} value={res[r.id] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))}>

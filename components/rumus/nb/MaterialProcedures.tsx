@@ -13,7 +13,7 @@ import { clearChecklistDraft, hasEntries, loadChecklistDraft, loadMaterialKind, 
 import { fmtDraftTime } from '../../../lib/draft';
 import { buildChecklistReport, inspectionKey, inspectionTests, safeFileName } from '../../../lib/checklistReport';
 import { todayIso } from '../../../lib/todayIso';
-import { NumField, Out } from '../parts';
+import { NumField, Out, Fold } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
 import PipeWallThickness from './PipeWallThickness';
@@ -357,19 +357,18 @@ function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
     <div className="overflow-x-auto">
       <p className="mb-1 text-xs text-slate-600">{p.tests.some((t) => t.group) ? `Jenis: ${groups.filter((g) => g !== 'Semua jenis').join(', ')}` : p.scope}</p>
       <table className="w-full border-collapse text-xs">
-        <thead><tr><th className={TH}>Pengujian</th><th className={TH}>Standar / acuan</th></tr></thead>
+        <thead><tr><th className={TH}>Pengujian (ketuk untuk acuan)</th></tr></thead>
         {groups.map((g) => (
           <tbody key={g}>
-            <tr><th colSpan={2} className={`${TD} bg-teal-50 text-left`}>{g}</th></tr>
+            <tr><th className={`${TD} bg-teal-50 text-left`}>{g}</th></tr>
             {p.tests.filter((t) => (t.group ?? 'Semua jenis') === g).map((t) => (
               <tr key={t.name}>
-                <td className={`${TD} font-semibold`}>{t.name}</td>
-                <td className={TD}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></td>
+                <td className={TD}><Fold title={<span className="font-semibold">{t.name}</span>}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></Fold></td>
               </tr>
             ))}
           </tbody>
         ))}
-        <tbody><tr><td className={`${TD} font-semibold`}>Retest</td><td className={TD}><ul><Ref r={p.retest} refDate={refDate} /></ul></td></tr></tbody>
+        <tbody><tr><td className={TD}><Fold title={<span className="font-semibold">Retest</span>}><ul><Ref r={p.retest} refDate={refDate} /></ul></Fold></td></tr></tbody>
       </table>
     </div>
   );
@@ -639,7 +638,7 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
       {baseProcedures(p).length > 0 && <p className="mt-1 text-[11px] text-slate-500">Material dasar: {baseProcedures(p).map((b) => `${b.id.replace(/^C-/, '').replace(/E$/, '')} ${b.title}`).join('; ')}</p>}
       {counts.diperbarui > 0 && <p className="mt-1 text-[11px] font-semibold text-amber-700">{counts.diperbarui} acuan ITS sudah diperbarui ke Rules terbaru (lihat tab Pengujian).</p>}
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Chip key={t.id} tone="dark" selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</Chip>
         ))}

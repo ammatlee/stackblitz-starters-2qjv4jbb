@@ -1,5 +1,6 @@
 'use client';
 
+import { Fold } from '../parts';
 import React, { useState } from 'react';
 
 /** Mesin diesel: Vol.III Juli 2026 Sec. 2 (Tabel 2.6, E.2.3 FAT dan E.3 sea trial). */
@@ -79,14 +80,18 @@ export default function DieselChecklist() {
     </select>
   );
   const table = (title: string, head: string[], rows: string[][]) => (
-    <div className="mb-3 overflow-x-auto">
+    <div className="mb-3">
       <p className="font-bold text-slate-800">{title}</p>
       <table className="mt-1 w-full border-collapse">
-        <thead><tr>{[...head, 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
+        <thead><tr>{[`${head[0]} (ketuk untuk detail)`, 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r[0]}>
-              {r.map((c, i) => <td key={i} className={`${TD} ${i ? '' : 'font-semibold'}`}>{c || '—'}</td>)}
+              <td className={TD}>
+                <Fold title={<span className="font-semibold">{r[0]}</span>}>
+                  {r.slice(1).map((c, i) => <p key={head[i + 1]}><span className="font-semibold">{head[i + 1]}:</span> {c || '—'}</p>)}
+                </Fold>
+              </td>
               <td className={TD}>{status(`${title}|${r[0]}`)}</td>
             </tr>
           ))}

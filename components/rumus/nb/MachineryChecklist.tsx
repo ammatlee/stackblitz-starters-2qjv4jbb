@@ -1,5 +1,6 @@
 'use client';
 
+import { Fold } from '../parts';
 import React, { useState } from 'react';
 import { airVesselClass, valveTestPressure, vesselTestPressure } from '../../../lib/materialProcedures';
 import type { PipeClass } from '../../../lib/materialProcedures';
@@ -361,12 +362,16 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     <div className="mb-3 text-xs">
       {inputs.length > 0 && <div className="mb-2 grid grid-cols-2 gap-1">{inputs}</div>}
       <table className="w-full border-collapse">
-        <thead><tr>{['Pengujian', 'Batas terima', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
+        <thead><tr>{['Pengujian (ketuk untuk batas terima)', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(([name, req, ref]) => (
             <tr key={name}>
-              <td className={`${TD} font-semibold`}>{name}<span className="block text-[10px] font-normal text-slate-500">{/^Sec\./.test(ref) ? `Vol.III ${ref}` : ref}</span></td>
-              <td className={TD}>{req}</td>
+              <td className={TD}>
+                <Fold title={<span className="font-semibold">{name}</span>}>
+                  <p>Batas terima: {req}</p>
+                  <p className="text-[10px] text-slate-500">{/^Sec\./.test(ref) ? `Vol.III ${ref}` : ref}</p>
+                </Fold>
+              </td>
               <td className={TD}>
                 <select aria-label={`Status ${name}`} value={res[name] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [name]: e.target.value }))}>
                   <option value="">—</option><option>L</option><option>TL</option><option>N/A</option>

@@ -115,3 +115,17 @@ export function Panel({ show, children }: { show: boolean; children: React.React
     </div>
   );
 }
+
+/** Baris ringkas: hanya judul yang tampil; ketuk untuk membuka acuan atau kriteria. */
+export function Fold({ title, right, children }: { title: React.ReactNode; right?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-start gap-1.5 py-0.5 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="shrink-0 text-slate-400 transition-transform group-open:rotate-90">›</span>
+        <span className="min-w-0 flex-1">{title}</span>
+        {right}
+      </summary>
+      <div className="mt-1 space-y-1 pl-3 font-normal text-slate-600">{children}</div>
+    </details>
+  );
+}

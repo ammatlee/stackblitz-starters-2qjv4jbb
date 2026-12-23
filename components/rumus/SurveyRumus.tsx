@@ -11,7 +11,7 @@ import { shaftView, extensionRules, PLANS, CONN_LABEL, OPEN_CFG_LABEL } from '..
 import type { Conn, OpenCfg, PlanKey, Sys } from '../../lib/shaftRules';
 import { VESSEL_TYPES, isNonPropelled } from '../../lib/vesselTypes';
 import { ageNo, roman } from '../../lib/surveyStatus';
-import { Block, NumField, SelectField, Verdict, Out, toneOf, Note, Tabs, Panel, nf } from './parts';
+import { Block, NumField, SelectField, Verdict, Out, toneOf, Note, Tabs, Panel, nf, Fold } from './parts';
 
 /* ------------------------------------------------------------------ Clearance poros */
 type ClRow = { d: string; l: string; a: string; m: string };
@@ -280,12 +280,13 @@ function TankPanel() {
                 ) : (
                   <ul className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {list.map((r) => (
-                      <li key={r.id} className="px-3 py-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs font-semibold text-slate-800">{r.item}</p>
-                          <span className={cx('shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold', r.scope === 'NONE' || r.scope === 'N/A' || r.scope === '—' ? 'bg-slate-100 text-slate-500' : 'bg-teal-100 text-teal-800')}>{r.scope}</span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{r.note}</p>
+                      <li key={r.id} className="px-3 py-1.5 text-xs">
+                        <Fold
+                          title={<span className="font-semibold text-slate-800">{r.item}</span>}
+                          right={<span className={cx('shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold', r.scope === 'NONE' || r.scope === 'N/A' || r.scope === '—' ? 'bg-slate-100 text-slate-500' : 'bg-teal-100 text-teal-800')}>{r.scope}</span>}
+                        >
+                          <p className="text-[11px] leading-snug text-slate-500">{r.note}</p>
+                        </Fold>
                       </li>
                     ))}
                   </ul>
@@ -335,9 +336,11 @@ function MethodPanel() {
       <p className="mt-3 text-xs font-bold text-slate-700">Extension</p>
       <ul className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-200">
         {extensionRules(sys).map((x) => (
-          <li key={x.key} className="px-3 py-2 text-xs text-slate-700">
-            <b>{x.label}</b> — {x.limit}
-            {x.again !== '—' && <span className="mt-0.5 block text-[11px] text-slate-500">{x.again}</span>}
+          <li key={x.key} className="px-3 py-1.5 text-xs text-slate-700">
+            <Fold title={<b>{x.label}</b>}>
+              <p>{x.limit}</p>
+              {x.again !== '—' && <p className="text-[11px] text-slate-500">{x.again}</p>}
+            </Fold>
           </li>
         ))}
       </ul>
