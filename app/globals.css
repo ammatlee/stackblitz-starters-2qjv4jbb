@@ -155,3 +155,63 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .rdk-bulletin-card-body { padding: 15px; }
 @media (max-width: 900px) { .rdk-tools-workspace { grid-template-columns: 1fr; } .rdk-tools-nav { position: static; } .rdk-tools-nav [role="tablist"] { flex-direction: row; overflow-x: auto; } .rdk-tools-nav [role="tab"] { width: auto; } .rdk-tools-current { display: none; } }
 @media (max-width: 640px) { .rdk-tools-hero, .rdk-bulletin-hero { flex-direction: column; align-items: stretch; gap: 13px; } .rdk-tools-hero-action { padding-top: 0; } .rdk-tools-hero-action button { width: 100%; } .rdk-tools-content { padding: 12px; } .rdk-bulletin-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .rdk-bulletin-overview > div:last-child:nth-child(odd) { grid-column: 1 / -1; } .rdk-bulletin-filters { flex-direction: column; } .rdk-bulletin-filters select { max-width: none; width: 100%; } .rdk-bulletin-list { grid-template-columns: 1fr; } }
+
+
+/* Phase 5 — Administration and authentication */
+.rdk-eyebrow { color:#0d8279; font-size:9px; font-weight:850; letter-spacing:.16em; }
+.rdk-admin-hero { display:flex; align-items:center; justify-content:space-between; gap:20px; border:1px solid #dce7ed; border-radius:18px; background:linear-gradient(120deg,#fff 0%,#f0f7f8 100%); padding:22px 24px; }
+.rdk-admin-hero-mark { display:flex; width:54px; height:54px; flex:0 0 auto; align-items:center; justify-content:center; border-radius:15px; background:#102b46; color:#fff; font-size:25px; }
+.rdk-admin-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0 24px; }
+.rdk-admin-stats > div { display:flex; min-width:0; flex-direction:column; border:1px solid #e2e8f0; border-radius:13px; background:#fff; padding:14px 16px; }
+.rdk-admin-stats span { color:#64748b; font-size:11px; font-weight:700; }
+.rdk-admin-stats strong { margin-top:5px; color:#102b46; font-size:27px; font-weight:850; line-height:1.15; font-variant-numeric:tabular-nums; }
+.rdk-admin-stats small { margin-top:4px; color:#94a3b8; font-size:10px; }
+.rdk-section-heading { display:flex; align-items:center; justify-content:space-between; margin:0 0 12px; }
+.rdk-section-heading h2,.rdk-admin-settings-heading h2 { color:#17324b; font-size:15px; font-weight:800; }
+.rdk-section-heading p,.rdk-admin-settings-heading p { margin-top:3px; color:#64748b; font-size:11px; }
+.rdk-admin-settings { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0; }
+.rdk-admin-settings-heading { grid-column:1/-1; }
+.rdk-admin-settings > :not(.rdk-admin-settings-heading) { min-width:0; border:1px solid #e2e8f0; border-radius:12px; background:#fff; padding:13px; }
+.rdk-admin-account-list > li { min-width:0; }
+.rdk-auth-brand { display:flex; align-items:center; justify-content:center; gap:11px; margin:0 auto 18px; color:#102b46; }
+.rdk-auth-mark { display:flex; width:43px; height:43px; align-items:center; justify-content:center; border-radius:13px; background:#0d9488; color:white; font-size:22px; font-weight:900; box-shadow:0 5px 12px rgb(13 148 136 / 18%); }
+.rdk-auth-brand strong { display:block; font-size:15px; font-weight:900; letter-spacing:.07em; }
+.rdk-auth-brand small { display:block; margin-top:3px; color:#64748b; font-size:9px; font-weight:750; letter-spacing:.13em; }
+.rdk-auth-card { box-shadow:0 14px 38px rgb(16 43 70 / 7%); }
+.rdk-auth-card input { min-height:44px; }
+
+/* Phase 6 — final responsive, accessibility and print polish */
+:where(button,a,input,select,textarea,[role="button"]) { touch-action:manipulation; }
+:where(input,select,textarea) { max-width:100%; }
+:where(table) { max-width:100%; }
+:where(button,a) { -webkit-tap-highlight-color:transparent; }
+.rdk-app-content { min-width:0; }
+.rdk-app-content main { min-width:0; }
+.rdk-app-content img,.rdk-app-content svg { max-width:100%; }
+@media (max-width: 640px) {
+  .rdk-admin-hero { padding:17px; }
+  .rdk-admin-hero-mark { width:42px; height:42px; border-radius:12px; font-size:20px; }
+  .rdk-admin-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0 20px; }
+  .rdk-admin-stats > div { padding:11px 12px; }
+  .rdk-admin-stats > div:first-child { grid-column:1/-1; }
+  .rdk-admin-stats strong { font-size:23px; }
+  .rdk-admin-settings { grid-template-columns:1fr; gap:8px; }
+  .rdk-admin-settings-heading { grid-column:auto; }
+  .rdk-admin-account-list > li { align-items:flex-start; padding:12px; }
+  .rdk-auth-page { padding-top:22px; padding-bottom:calc(28px + env(safe-area-inset-bottom)); }
+  .rdk-auth-card { padding:20px; }
+}
+@media (max-width: 380px) {
+  .rdk-admin-stats { grid-template-columns:1fr 1fr; }
+  .rdk-admin-stats > div { padding:10px; }
+  .rdk-admin-stats span { font-size:10px; }
+  .rdk-auth-card { padding:17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+@media print {
+  .rdk-sidebar,.rdk-mobile-header,.rdk-mobile-nav,.rdk-mobile-more { display:none !important; }
+  .rdk-app-content { margin:0 !important; padding:0 !important; }
+  body,html { background:#fff !important; }
+}

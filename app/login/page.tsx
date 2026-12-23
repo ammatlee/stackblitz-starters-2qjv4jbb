@@ -31,9 +31,12 @@ export default function LoginPage() {
   const cls = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/25';
 
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold">{mode === 'in' ? 'Masuk' : mode === 'up' ? 'Daftar' : 'Lupa password'}</h1>
+    <main className="rdk-auth-page mx-auto max-w-md px-4 py-8 sm:py-12">
+      <div className="rdk-auth-brand"><span className="rdk-auth-mark" aria-hidden="true">R</span><div><strong>RDK-CLASS</strong><small>CLASS &amp; TECHNICAL ASSISTANT</small></div></div>
+      <div className="rdk-auth-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="rdk-eyebrow">SURVEYOR WORKSPACE</p>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">{mode === 'in' ? 'Selamat datang kembali' : mode === 'up' ? 'Buat akun RDK-Class' : 'Atur ulang akses akun'}</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{mode === 'in' ? 'Masuk untuk melanjutkan pekerjaan dan mengakses workspace.' : mode === 'up' ? 'Daftarkan akun untuk meminta akses ke workspace RDK-Class.' : 'Kami akan mengirim tautan pengaturan password ke alamat email Anda.'}</p>
         {!configured && <Notice tone="warn" size="xs" className="mt-3">Supabase belum dikonfigurasi. Periksa file .env.local.</Notice>}
         <form
           onSubmit={(e) => {
@@ -44,7 +47,7 @@ export default function LoginPage() {
           <div className="mt-4 space-y-3">
             <label className="block text-xs font-semibold text-slate-600">
               Email
-              <input type="email" autoComplete="email" inputMode="email" className={cls + ' mt-1'} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input type="email" autoComplete="email" inputMode="email" className={cls + ' mt-1 min-h-11'} value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             {mode !== 'forgot' && (
               <label className="block text-xs font-semibold text-slate-600">
@@ -53,7 +56,7 @@ export default function LoginPage() {
                   <input
                     type={showPw ? 'text' : 'password'}
                     autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
-                    className={cls + ' pr-24'}
+                    className={cls + ' min-h-11 pr-24'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />

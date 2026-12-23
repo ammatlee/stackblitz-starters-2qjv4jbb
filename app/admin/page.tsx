@@ -63,9 +63,19 @@ export default function AdminPage() {
   const pending = counts.menunggu;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="text-2xl font-extrabold tracking-tight">Persetujuan anggota</h1>
-      <p className="mt-1 text-sm text-slate-600">{pending > 0 ? `${pending} akun menunggu persetujuan.` : 'Tidak ada akun yang menunggu persetujuan.'}</p>
+    <main className="rdk-admin-page mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <header className="rdk-admin-hero">
+        <div><p className="rdk-eyebrow">ADMINISTRATION / ACCESS CONTROL</p>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Administrasi</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Kelola persetujuan anggota dan pengaturan notifikasi RDK-Class dari satu tempat.</p>
+        </div><div className="rdk-admin-hero-mark" aria-hidden="true">⚙</div>
+      </header>
+      <section className="rdk-admin-stats" aria-label="Ringkasan akun">
+        <div><span>Total akun</span><strong>{counts.semua}</strong><small>Terdaftar di workspace</small></div>
+        <div><span>Menunggu persetujuan</span><strong>{counts.menunggu}</strong><small>Memerlukan tinjauan admin</small></div>
+        <div><span>Disetujui</span><strong>{counts.disetujui}</strong><small>Dapat mengakses workspace</small></div>
+      </section>
+      <div className="rdk-section-heading"><div><h2>Persetujuan anggota</h2><p>{pending > 0 ? `${pending} akun menunggu persetujuan.` : 'Tidak ada akun yang menunggu persetujuan.'}</p></div></div>
       {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}
       {bulletinPending > 0 && (
         <Link href="/bulletin?tab=pending" className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
@@ -73,8 +83,10 @@ export default function AdminPage() {
           <span aria-hidden="true" className="shrink-0 text-xs">Tinjau →</span>
         </Link>
       )}
-      <EmailReminderSwitch />
-      <ApprovalMailSwitch />
+      <section className="rdk-admin-settings">
+        <div className="rdk-admin-settings-heading"><h2>Pengaturan notifikasi</h2><p>Pengaturan pengiriman pengingat dan pemberitahuan persetujuan.</p></div>
+        <EmailReminderSwitch /><ApprovalMailSwitch />
+      </section>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {(['semua', 'menunggu', 'disetujui'] as AccountFilter[]).map((f) => (
           <button
@@ -94,7 +106,7 @@ export default function AdminPage() {
           className="min-w-[10rem] flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
         />
       </div>
-      <ul className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <ul className="rdk-admin-account-list mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
         {shown.map((r) => (
           <li key={r.user_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <div>

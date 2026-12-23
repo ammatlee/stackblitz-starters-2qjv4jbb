@@ -30,9 +30,12 @@ export default function ResetPasswordPage() {
 
   if (loading) return <p className="p-10 text-center text-sm text-slate-500">Memuat…</p>;
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold">Atur ulang password</h1>
+    <main className="rdk-auth-page mx-auto max-w-md px-4 py-8 sm:py-12">
+      <div className="rdk-auth-brand"><span className="rdk-auth-mark" aria-hidden="true">R</span><div><strong>RDK-CLASS</strong><small>CLASS &amp; TECHNICAL ASSISTANT</small></div></div>
+      <div className="rdk-auth-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="rdk-eyebrow">ACCOUNT SECURITY</p>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">Atur ulang password</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Buat password baru untuk mengamankan akun RDK-Class.</p>
         {!user ? (
           <>
             <p className="mt-3 text-sm text-slate-600">Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru lewat “Lupa password?”.</p>
@@ -44,11 +47,11 @@ export default function ResetPasswordPage() {
             <div className="mt-4 space-y-3">
               <label className="block text-xs font-semibold text-slate-600">
                 Password baru (minimal 6 karakter)
-                <input type="password" className={cls + ' mt-1'} value={pw} onChange={(e) => setPw(e.target.value)} />
+                <input type="password" className={cls + ' mt-1 min-h-11'} value={pw} onChange={(e) => setPw(e.target.value)} />
               </label>
               <label className="block text-xs font-semibold text-slate-600">
                 Ulangi password baru
-                <input type="password" className={cls + ' mt-1'} value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
+                <input type="password" className={cls + ' mt-1 min-h-11'} value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
               </label>
             </div>
             {msg && <p className={'mt-3 text-sm ' + (msg.kind === 'err' ? 'text-red-700' : 'text-emerald-700')}>{msg.text}</p>}
