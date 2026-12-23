@@ -108,9 +108,10 @@ export function decodeNotation(input: string): Token[] {
   for (const line of input.replace(/\bA\s+(100|90)(?!\d)/gi, 'A$1').replace(/\b(A(?:100|90))(?=[A-Z①Ⓘ(])/g, '$1 ').split(/\n+/)) {
     let rest = line.trim();
     // karakter kelas: di awal baris, dipisah spasi
+    rest = rest.replace(/\[\s*(✠_|✠|⊗|\+)\s*\]/g, '□ $1');
     for (;;) {
       if (matchType(rest)) break;
-      const sym = rest.match(/^(✠_|\+_|✠|⊗|⊠|①|Ⓘ)\s*/);
+      const sym = rest.match(/^(✠_|\+_|✠|\+|⊗|⊠|□|①|Ⓘ)\s*/);
       const w = sym ? sym[1] : words(rest)[0];
       if (!w) break;
       const tok = fromEntry(w.replace(/[,;]$/, ''), CHAR_CATS);

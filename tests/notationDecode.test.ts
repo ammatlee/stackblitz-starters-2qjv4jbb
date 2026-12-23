@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { decodeNotation, checkNotation } from '../lib/notationDecode';
-import { ENTRIES, SHIP_TYPES } from '../lib/notationData';
+import { CHARACTER, ENTRIES, SHIP_TYPES } from '../lib/notationData';
 
 const labels = (s: string) => decodeNotation(s).map((t) => t.label);
 const unknowns = (s: string) => decodeNotation(s).flatMap((t) => [t, ...(t.sub ?? [])]).filter((t) => t.cat === 'asing').map((t) => t.raw);
@@ -10,7 +10,7 @@ describe('baca notasi Vol.B', () => {
     const s = '✠ A100 ① P Product Tanker (FP ≤60 °C, ESP, Double hull)\nIW, RSD(F25), SPM(1), HBT\n✠ SM GF(DF), RP(1x%), INERT, OT, CM-PS';
     expect(unknowns(s)).toEqual([]);
     expect(checkNotation(decodeNotation(s))).toEqual([]);
-    expect(labels(s).slice(0, 5)).toEqual(['✠', 'A100', 'Ⓘ', 'P', 'Product Tanker']);
+    expect(labels(s).slice(0, 5)).toEqual(['✠', 'A100', '(I)', 'P', 'Product Tanker']);
   });
   it('membaca tipe kapal, qualifier, special notation, dan format lama tanpa koma', () => {
     expect(unknowns('✠ A100 ① P(ID) General Dry Cargo Ship (Hatch coverless, max Hs 7 m), ECC')).toEqual([]);
@@ -24,6 +24,10 @@ describe('baca notasi Vol.B', () => {
   it('membaca salinan sertifikat dan situs BKI', () => {
     expect(labels('✠A100P Pontoon , Max Deck Load 6 t/m²')).toEqual(['✠', 'A100', 'P', 'Pontoon', 'DL / SL / WHL / AXL / Md =…']);
     expect(unknowns('Pontoon , DL = 6 t/m2')).toEqual([]);
+  });
+  it('membaca semua karakter kelas yang bisa dipilih', () => {
+    for (const g of CHARACTER) for (const o of g.options) expect(labels(o.v)).toEqual([o.v]);
+    expect(labels('[✠] A100 (II) D(0,6)')).toEqual(['□', '✠', 'A100', '(II)', 'D(0,6)']);
   });
   it('menandai yang tidak dikenal dan yang dihapus', () => {
     expect(unknowns('A100 XYZ')).toEqual(['XYZ']);

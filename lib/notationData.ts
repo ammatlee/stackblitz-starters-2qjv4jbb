@@ -25,39 +25,76 @@ export type Entry = {
 
 const E = (cat: Cat, code: string, page: string, text: string, re?: string): Entry => ({ cat, code, page, text, re });
 
+/** Karakter kelas: satu sumber untuk pilihan, pembaca, dan kamus. `v` = kode baku (digambar oleh NotasiSymbol). */
+export type CharOption = { v: string; text: string; page: string; re: string; more?: boolean };
+export type CharGroup = { cat: 'konstruksi' | 'kelas' | 'jangkar' | 'daerah'; key: string; label: string; none?: { label: string; text: string; page: string }; options: CharOption[] };
+
+const C = (v: string, page: string, text: string, re: string, more?: boolean): CharOption => ({ v, page, text, re, more });
+const DEPTH = 'kedalaman maksimum tempat berlabuh sementara';
+
+export const CHARACTER: CharGroup[] = [
+  { cat: 'konstruksi', key: 'konstruksi', label: 'Konstruksi', options: [
+    C('✠', '1-3', 'Dibangun di bawah pengawasan BKI sesuai Rules (lambung, mesin, listrik, jangkar).', '✠|\\+'),
+    C('✠_', '1-3', 'Dibangun di bawah pengawasan dan Rules klas anggota IACS lain.', '✠_|\\+_'),
+    C('⊗', '1-3', 'Prosedur penerimaan klas selain dua di atas, tetapi masih dapat diterima.', '⊗'),
+    C('□', '1-3', 'Kotak mengelilingi simbol konstruksi: bukti subdivisi dan stabilitas bocor lambung sudah disampaikan.', '□|⊠'),
+  ] },
+  { cat: 'kelas', key: 'lambung', label: 'Kelas lambung', options: [
+    C('A100', '1-3', 'Lambung memenuhi penuh Rules BKI atau yang setara.', 'A ?100'),
+    C('A90', '1-4', 'Lambung tidak memenuhi penuh; kelas dapat dipertahankan dengan periode dan/atau interval survei lebih pendek.', 'A ?90'),
+    C('N100', '1-4', 'Kapal perang memenuhi penuh. Angka dalam kurung = periode kelas nominal (umumnya 5 tahun).', 'N ?100(\\(\\d+\\))?', true),
+  ] },
+  { cat: 'jangkar', key: 'jangkar', label: 'Jangkar', none: { label: 'Tanpa simbol', text: 'Tanpa perlengkapan jangkar, mis. tongkang tak berawak (atas permintaan pemilik).', page: '1-5' }, options: [
+    C('(I)', '1-5', 'Jangkar, rantai, dan windlass memenuhi penuh Rules (kapal laut).', '①|Ⓘ|\\(I\\)'),
+    C('(II)', '1-5', 'Jangkar tongkang tak berawak memenuhi Pt.1 Vol.II Sec.31.', '⑪|\\(II\\)'),
+    C('(IL)', '1-5', 'Kapal ikan, sesuai Pt.1 Vol.XII Sec.18 A.3.', '\\(I ?L\\)', true),
+    C('(IF)', '1-5', 'Kapal ikan, sesuai Pt.1 Vol.XII Sec.18 A.3.', '\\(I ?F\\)', true),
+    C('(ISP)', '1-5', 'High speed craft, sesuai Pt.3 Vol.III Tabel 13.1.', '\\(I ?SP\\)', true),
+    ...[18, 28, 38].map((n) => C(`(IDN-${n})`, '1-5', `Domestik (Bag.8 Vol.I Bab 2.D.3); ${DEPTH} ${n}.`, `\\(I ?DN ?- ?${n}\\)`, true)),
+    ...[18, 28, 38].map((n) => C(`(IIDN-${n})`, '1-5', `Tongkang tak berawak domestik (Bag.8 Vol.I Bab 2.D.4); ${DEPTH} ${n}.`, `\\(II ?DN ?- ?${n}\\)`, true)),
+    C('(ISD)', '1-5', 'Kapal sungai dan danau (Bag.8 Vol.A Bab 4.H).', '\\(I ?SD\\)', true),
+  ] },
+  { cat: 'daerah', key: 'daerah', label: 'Daerah pelayaran', none: { label: 'Tanpa simbol', text: 'Pelayaran tak terbatas (unrestricted ocean service).', page: '1-6' }, options: [
+    C('P', '1-6', 'Samudera terbatas: maks. 200 mil dari pelabuhan perlindungan dan pantai, perairan Asia Tenggara, atau laut tertutup.', 'P'),
+    C('L', '1-6', 'Pantai: maks. 50 mil, atau laut tertutup seperti Kepulauan Riau. L(20) = dibatasi 20 mil.', 'L ?(\\(\\d+\\))?'),
+    C('T', '1-7', 'Perairan tenang: teluk, pelabuhan, dan sejenisnya.', 'T'),
+    C('P(ID)', '1-6', 'Seperti P, domestik Indonesia.', 'P ?\\(ID\\)'),
+    C('L(ID)', '1-6', 'Pantai domestik, maks. 50 mil. L20(ID) = dibatasi 20 mil.', 'L ?\\d* ?\\(ID\\)'),
+    C('T(ID)', '1-7', 'Perairan tenang domestik Indonesia.', 'T ?\\(ID\\)'),
+    C('D(0)', '1-7', 'Pedalaman: air tenang.', 'D ?\\(0\\)', true),
+    C('D(0,6)', '1-7', 'Pedalaman: tinggi gelombang signifikan maks. 0,6 m.', 'D ?\\(0[,.]6\\)', true),
+    C('D(1,2)', '1-7', 'Pedalaman semi-maritim / danau: maks. 1,2 m.', 'D ?\\(1[,.]2\\)', true),
+    C('D(2)', '1-7', 'Pedalaman semi-maritim / danau: maks. 2 m.', 'D ?\\(2\\)', true),
+    C('SD', '1-7', 'Sungai, danau, rawa, kanal dengan batasan pemerintah daerah.', 'SD', true),
+    C('I', '1-7', 'Tak terbatas jauh dari pantai, harus mandiri (kapal kecil / yacht).', 'I', true),
+    C('I(ID)', '1-7', 'Seperti I, di laut Indonesia.', 'I ?\\(ID\\)', true),
+    C('II', '1-8', 'Maks. 200 mil dari daratan.', 'II', true),
+    C('II(ID)', '1-8', 'Seperti II, di laut Indonesia.', 'II ?\\(ID\\)', true),
+    C('III', '1-8', 'Maks. 20 mil dari daratan.', 'III', true),
+    C('III(ID)', '1-8', 'Seperti III, di laut Indonesia.', 'III ?\\(ID\\)', true),
+    C('IV', '1-8', 'Trip harian terlindung, maks. 3 mil dari daratan.', 'IV', true),
+    C('IV(ID)', '1-8', 'Seperti IV, di laut Indonesia.', 'IV ?\\(ID\\)', true),
+    C('V', '1-8', 'Pedalaman, danau, dan trip harian maks. 0,75 mil dari pantai.', 'V', true),
+  ] },
+  { cat: 'kelas', key: 'mesin', label: 'Mesin', options: [
+    C('SM', '1-4', 'Mesin dan instalasi listrik memenuhi penuh Rules.', 'SM'),
+    C('A-SM', '1-4', 'Seperti SM, untuk kapal tanpa penggerak sendiri dan unit terapung.', 'A[-·•.]SM'),
+    C('SM_', '1-4', 'Mesin tidak memenuhi penuh, tetapi keselamatan fungsi dan kelaikan pakai masih terjamin.', 'SM_|_SM'),
+    C('A-SM_', '1-4', 'Sama dengan SM bergaris atas, untuk kapal tanpa penggerak sendiri.', 'A[-·•.]SM_|_A[-·•.]SM'),
+  ] },
+];
+
+function characterEntries(): Entry[] {
+  return [
+    ...CHARACTER.flatMap((g) => g.options.map((o) => E(g.cat, o.v, o.page, o.text, o.re))),
+    E('kelas', 'Sea-NH / NM / NE / NQ', '1-5', 'Kapal perang yang memakai rules non-naval untuk lambung / mesin / listrik / perlengkapan.', 'Sea-N[HMEQ]'),
+    E('daerah', '(tanpa simbol)', '1-6', 'Pelayaran tak terbatas.'),
+  ];
+}
+
 export const ENTRIES: Entry[] = [
-  // ---- Sec.1: karakter kelas ----
-  E('konstruksi', '✠', '1-3', 'Lambung, mesin, listrik, dan jangkar dibangun di bawah pengawasan BKI sesuai Rules.', '✠|\\+'),
-  E('konstruksi', '✠ bergaris bawah', '1-3', 'Dibangun di bawah pengawasan dan Rules klas anggota IACS lain.', '✠_|\\+_'),
-  E('konstruksi', '⊗', '1-3', 'Prosedur penerimaan klas selain dua di atas, tetapi masih dapat diterima.', '⊗'),
-  E('konstruksi', '✠ dalam kotak', '1-3', 'Kotak = bukti subdivisi dan stabilitas bocor lambung sudah disampaikan.', '\\[(✠|✠_|⊗|\\+)\\]|⊠'),
-
-  E('kelas', 'A100', '1-3', 'Lambung memenuhi penuh Rules BKI atau yang setara.', 'A ?100'),
-  E('kelas', 'A90', '1-4', 'Lambung tidak memenuhi penuh; kelas dapat dipertahankan dengan periode dan/atau interval survei lebih pendek.', 'A ?90'),
-  E('kelas', 'N100(p)', '1-4', 'Kapal perang yang memenuhi penuh. p = periode kelas nominal dalam tahun (umumnya 5).', 'N ?100(\\(\\d+\\))?'),
-  E('kelas', 'SM', '1-4', 'Mesin dan instalasi listrik memenuhi penuh Rules.', 'SM'),
-  E('kelas', 'A-SM', '1-4', 'Sama seperti SM, untuk kapal tanpa penggerak sendiri dan unit terapung.', 'A[-·•.]SM'),
-  E('kelas', 'SM / A-SM bergaris atas', '1-4', 'Mesin tidak memenuhi penuh, tetapi keselamatan fungsi dan kelaikan pakai masih terjamin.', '(A[-·•.])?SM_|_(A[-·•.])?SM'),
-  E('kelas', 'Sea-NH / NM / NE / NQ', '1-5', 'Kapal perang yang memakai rules non-naval untuk lambung / mesin / listrik / perlengkapan.', 'Sea-N[HMEQ]'),
-
-  E('jangkar', 'Ⓘ', '1-5', 'Jangkar, rantai, dan windlass memenuhi penuh Rules (kapal laut).', '①|Ⓘ|\\(I\\)'),
-  E('jangkar', 'Ⓘ Ⓘ (II)', '1-5', 'Perlengkapan jangkar tongkang tak berawak memenuhi Pt.1 Vol.II Sec.31.', '⑪|Ⓘ\\s?Ⓘ|\\(II\\)'),
-  E('jangkar', 'I / II tanpa awak domestik', '1-5', 'Kapal domestik: angka 18, 28, 38 = kedalaman maksimum tempat berlabuh sementara.', '\\(I{1,2}[a-z]*[-/ ]?(18|28|38)\\)'),
-  E('jangkar', '(I SD)', '1-5', 'Jangkar sesuai Pedoman Kapal Sungai dan Danau.', '\\(I ?SD\\)'),
-
-  E('daerah', '(tanpa simbol)', '1-6', 'Pelayaran samudera tak terbatas.'),
-  E('daerah', 'P', '1-6', 'Samudera terbatas: umumnya maks. 200 mil dari pelabuhan perlindungan dan pantai, Asia Tenggara, atau laut tertutup.', 'P'),
-  E('daerah', 'P(ID)', '1-6', 'Seperti P, terbatas di perairan Indonesia (domestik).', 'P ?\\(ID\\)'),
-  E('daerah', 'L', '1-6', 'Pantai: umumnya maks. 50 mil, atau laut tertutup seperti Kepulauan Riau. L(20) = dibatasi 20 mil.', 'L ?(\\(\\d+\\))?'),
-  E('daerah', 'L(ID)', '1-6', 'Pantai domestik, maks. 50 mil. L20(ID) = dibatasi 20 mil.', 'L ?\\d* ?\\(ID\\)'),
-  E('daerah', 'T / T(ID)', '1-7', 'Perairan tenang: teluk, pelabuhan, dan sejenisnya. (ID) = perairan Indonesia.', 'T ?(\\(ID\\))?'),
-  E('daerah', 'D(…)', '1-7', 'Perairan pedalaman; angka = tinggi gelombang signifikan rancangan (0; 0,6; 1,2; 2 m).', 'D ?\\([\\d.,]+\\)'),
-  E('daerah', 'SD', '1-7', 'Sungai, danau, rawa, kanal dengan batasan dari pemerintah daerah.', 'SD'),
-  E('daerah', 'I / I(ID)', '1-7', 'Pelayaran tak terbatas jauh dari pantai (kapal kecil/yacht). (ID) = laut Indonesia.', 'I ?(\\(ID\\))?'),
-  E('daerah', 'II / II(ID)', '1-8', 'Maks. 200 mil dari daratan/pulau lepas pantai.', 'II ?(\\(ID\\))?'),
-  E('daerah', 'III / III(ID)', '1-8', 'Maks. 20 mil dari daratan.', 'III ?(\\(ID\\))?'),
-  E('daerah', 'IV / IV(ID)', '1-8', 'Perjalanan harian terlindung, maks. 3 mil dari daratan.', 'IV ?(\\(ID\\))?'),
-  E('daerah', 'V', '1-8', 'Perairan pedalaman, danau, dan trip harian maks. 0,75 mil dari pantai.', 'V'),
+  // ---- Sec.1: karakter kelas (sumber: CHARACTER di bawah) ----
+  ...characterEntries(),
 
   // ---- Sec.3.A: lambung ----
   E('lambung', 'HTS', '3-1', 'Seluruh lambung baja kekuatan tinggi.', 'HTS'),
@@ -210,7 +247,7 @@ export const SHIP_TYPES: ShipType[] = [
   S('Liquefied Gas Carrier', '2-34', 'Gas cair curah (LNG/LPG).', [], names('Type 1G=Pencegahan maksimum.|Type 2G=Pencegahan tinggi.|Type 2PG=≤150 m, tangki tipe C.|Type 3G=Pencegahan sedang.|1A=Tangki independen tipe A.|1B=Tangki independen tipe B.|1C=Tangki independen tipe C.|2I=Tangki integral.|3M=Tangki membran.|3SM=Semi-membran.|LPG=Hanya propana dan butana.|RI=Instalasi reliquefaction.')),
   S('CNG Carrier', '2-36', 'Gas alam terkompresi curah.'),
   S('Tug', '2-37', 'Menunda, mendorong, atau membantu olah gerak.', [], names('Active Escort=Pengawalan aktif dengan tali di buritan.|Escort=Pengawalan, tanpa syarat active escort.|Pusher (Type A)=Sambungan permanen.|Pusher (Type B)=Sambungan lepas-pasang.|Fire Fighter=Disertai notasi FF pada mesin.|FFC=Kemampuan pemadam sebagian.')),
-  S('Special Service Ship', '2-39', 'Layanan khusus.', [['SPS', 'Membawa personel khusus.']], names(`Deck Cargo|Research=Riset.|Seismic Survey=Survei seismik.|Fish Carrier=Pengangkut ikan.|Pilot=Pandu.|Mooring=Tambat.|Hospital=Rumah sakit.|Diving Support=Dukungan selam.|Fire Fighter=Disertai notasi FF.|FFC=Kemampuan pemadam sebagian.|Skimmer=Skimmer.|Well Stimulation=Intervensi sumur.|Cable Layer=Gelar kabel.|Pipe Layer=Gelar pipa.|Rescue=Penyelamatan.|Lifeboat=Evakuasi darurat.|Offshore Crane=${CRANE_LA}|Power Service=Pembangkit listrik.|Aquaculture=Budidaya perairan.`)),
+  S('Special Service Ship', '2-39', 'Layanan khusus.', [['SPS', 'Membawa personel khusus.']], names(`Deck Cargo=Muatan di atas geladak.|Research=Riset.|Seismic Survey=Survei seismik.|Fish Carrier=Pengangkut ikan.|Pilot=Pandu.|Mooring=Tambat.|Hospital=Rumah sakit.|Diving Support=Dukungan selam.|Fire Fighter=Disertai notasi FF.|FFC=Kemampuan pemadam sebagian.|Skimmer=Skimmer.|Well Stimulation=Intervensi sumur.|Cable Layer=Gelar kabel.|Pipe Layer=Gelar pipa.|Rescue=Penyelamatan.|Lifeboat=Evakuasi darurat.|Offshore Crane=${CRANE_LA}|Power Service=Pembangkit listrik.|Aquaculture=Budidaya perairan.`)),
   S('Work Ship', '2-42', 'Pekerjaan tertentu.', [], names(`Cable Layer=Gelar kabel.|Crane=${CRANE_LA}|Salvage=Salvage.|Warehouse=Gudang.`)),
   S('Dredger Ship', '2-43', 'Pengerukan dasar sungai, pelabuhan, alur.', [], names('Bucket=Tipe bucket.|Suction=Tipe hisap.|Grab=Tipe grab.|Hopper=Dengan hopper.')),
   S('Offshore Service Vessel', '2-44', 'Pendukung instalasi offshore.', [['SPS', 'Membawa personel khusus.']], names('SUPPLY=Suplai.|AH=Anchor handling.|TOW=Tunda.|Standby=Siaga dan penyelamatan.|OR=Oil recovery.|CR=Chemical recovery.|HNLS=Membawa zat cair berbahaya.|Fire Fighter=Disertai notasi FF.|FFC=Kemampuan pemadam sebagian.')),
@@ -218,7 +255,7 @@ export const SHIP_TYPES: ShipType[] = [
   S('Pontoon', '2-48', 'Unit terapung tanpa penggerak, muatan geladak / alat kerja.', [], names('Container=Muatan kontainer.|Dry Bulk Cargo=Curah kering.|General Dry Cargo=Muatan kering umum.')),
   S('Barge', '2-49', 'Tongkang, umumnya tanpa penggerak. Boleh lebih dari satu special notation.', [...FP, ['Hatch coverless, max Hs …m', 'Domestik, tanpa tutup palka.']], names(`Linked Pusher Barge (Type A)=Sambungan permanen.|Linked Pusher Barge (Type B)=Sambungan lepas-pasang.|Crane=Derek tetap. ${CRANE_LA}|Pipe Layer=Gelar pipa.|Cable Layer=Gelar kabel.|Well Stimulation=Intervensi sumur.|Offshore Crane=${CRANE_LA}|Power Service=Pembangkit listrik.|Aquaculture=Budidaya perairan.|Oil Storage Service=Wajib disertai "in (lokasi)".|${BARGE_COMMON}`)),
   S('Self Propelled Barge', '2-54', 'Tongkang berpenggerak: daerah terbatas, ≤9 knot, ≤120 m.', [['Hatch coverless, max Hs …m', 'Domestik, tanpa tutup palka.'], ...FP], names(`Crane=Derek tetap.|${BARGE_COMMON}`)),
-  S('Fishing Vessel', '2-58', 'Penangkapan ikan dan hasil laut.', [], names('Side Trawler|Stern Trawler|Tuna Seiner')),
+  S('Fishing Vessel', '2-58', 'Penangkapan ikan dan hasil laut.', [], names('Side Trawler=Pukat dari sisi.|Stern Trawler=Pukat dari buritan.|Tuna Seiner=Pukat cincin tuna.')),
   S('Livestock Carrier', '2-59', 'Pengangkut ternak.'),
   S('Landing Craft', '2-60', 'Muatan geladak dengan ramp door.'),
   S('HSC', '2-61', 'High Speed Craft.', [['max Hs …m', 'Tinggi gelombang signifikan yang diizinkan pada kecepatan aktual.']], names('Passenger A=Sampai 450 penumpang.|Passenger B=Lebih dari 450 penumpang.|Cargo=Kapal barang.')),
