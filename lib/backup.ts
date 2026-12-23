@@ -28,6 +28,7 @@ const EXTRA: { table: string; order: string[] }[] = [
   { table: 'nb_stage_status', order: ['project_id', 'item_key'] },
   { table: 'nb_drawing_status', order: ['project_id', 'item_key'] },
   { table: 'nb_material_status', order: ['project_id', 'item_key'] },
+  { table: 'nb_material_checks', order: ['project_id', 'item_key'] },
   { table: 'nb_doc_status', order: ['project_id', 'item_key'] },
   { table: 'nb_seatrial_status', order: ['project_id', 'item_key'] },
   { table: 'nb_inclining_status', order: ['project_id', 'item_key'] },

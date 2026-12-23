@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chip, Notice } from '../../Controls';
 import { num } from '../../../lib/classValidity/dateUtils';
 import { MATERIAL_ITEMS } from '../../../lib/materialRules';
@@ -12,6 +12,9 @@ import { COMPONENT_MATERIALS, MATERIAL_KIND, baseProcedures, catalogRows } from 
 import { clearChecklistDraft, hasEntries, loadChecklistDraft, loadMaterialKind, saveChecklistDraft, saveMaterialKind } from '../../../lib/checklistDraft';
 import { fmtDraftTime } from '../../../lib/draft';
 import { buildChecklistReport, inspectionKey, inspectionTests, safeFileName } from '../../../lib/checklistReport';
+import { KIND_SLOT, parseChecklist, parseKind } from '../../../lib/checklistStore';
+import type { CheckStore } from '../../../lib/checklistStore';
+import { useRemoteRow } from './useRemoteRow';
 import { todayIso } from '../../../lib/todayIso';
 import { NumField, Out, Fold } from '../parts';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
@@ -391,7 +394,7 @@ function SectionBox({ title, summary, defaultOpen = true, children }: { title: s
 }
 
 /** Checklist surveyor satu tabel, template sama dengan pipa baja. */
-function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /** Komponen yang memakai material ini; kosong bila prosedur dibuka sendiri. */ scope?: string }) {
+function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: AcceptanceSet; /** Komponen yang memakai material ini; kosong bila prosedur dibuka sendiri. */ scope?: string; /** Proyek dan item (tracker material): hasil juga disimpan di server. Kosong di halaman Rumus. */ store?: CheckStore }) {
   const [gid, setGid] = useState(set.grades[0].id);
   const [ctx, setCtxState] = useState<AccCtx>(() => Object.fromEntries((set.inputs ?? []).flatMap((i) => (i.kind === 'select' ? [[i.key, i.defaultValue]] : []))));
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -400,24 +403,40 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
   const sampling = SPECIMENS[p.id];
   const clear = () => setVals({});
 
-  // Isian disimpan di perangkat supaya tidak hilang saat pindah tab. Dibaca sekali setelah tampil (bukan saat render awal,
-  // supaya sama dengan hasil render server), dan baru disimpan setelah pembacaan selesai agar tidak menimpa draft.
-  const draftKey = `${scope ?? 'self'}|${p.id}`;
+  // Isian disimpan di perangkat supaya tidak hilang saat pindah tab, dan di tracker material juga di server (per proyek, item,
+  // komponen, dan prosedur). Dibaca sekali setelah tampil (bukan saat render awal, supaya sama dengan hasil render server); data
+  // server menang atas simpanan perangkat, dan penyimpanan baru jalan setelah pembacaan selesai agar tidak menimpa apa pun.
+  const draftKey = `${store ? `${store.projectId}|${store.itemKey}|` : ''}${scope ?? 'self'}|${p.id}`;
+  const rr = useRemoteRow(store, scope, p.id);
+  const { save: rrSave, exists: rrExists, available: rrAvailable } = rr;
   const [ready, setReady] = useState(false);
   const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const first = useRef(true);
   useEffect(() => {
-    const d = loadChecklistDraft(draftKey);
-    if (d && set.grades.some((g) => g.id === d.gid)) {
-      setGid(d.gid);
-      setCtxState((o) => ({ ...o, ...d.ctx }));
-      setVals(d.vals);
-      setRestoredAt(d.savedAt);
+    if (!rr.loaded) return;
+    const isFirst = first.current;
+    first.current = false;
+    const srv = parseChecklist(rr.remote.data);
+    if (srv && set.grades.some((g) => g.id === srv.gid)) {
+      setGid(srv.gid);
+      setCtxState((o) => ({ ...o, ...srv.ctx }));
+      setVals(srv.vals);
+    } else if (isFirst) {
+      const d = loadChecklistDraft(draftKey);
+      if (d && set.grades.some((g) => g.id === d.gid)) {
+        setGid(d.gid);
+        setCtxState((o) => ({ ...o, ...d.ctx }));
+        setVals(d.vals);
+        setRestoredAt(d.savedAt);
+      }
     }
     setReady(true);
-  }, [draftKey, set]);
+  }, [rr.loaded, rr.remote, draftKey, set]);
   useEffect(() => {
-    if (ready) saveChecklistDraft(draftKey, { gid, ctx, vals });
-  }, [ready, draftKey, gid, ctx, vals]);
+    if (!ready) return;
+    saveChecklistDraft(draftKey, { gid, ctx, vals });
+    if (rrAvailable && (hasEntries(vals) || rrExists())) rrSave({ gid, ctx, vals: Object.fromEntries(Object.entries(vals).filter(([, v]) => v !== '')) });
+  }, [ready, draftKey, gid, ctx, vals, rrAvailable, rrSave, rrExists]);
   const emptyAll = () => {
     clear();
     clearChecklistDraft(draftKey);
@@ -495,7 +514,8 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
                 inputMode="decimal"
                 aria-label={`Hasil ${x.label}`}
                 placeholder="hasil"
-                className="w-full min-w-0 rounded border border-slate-300 bg-yellow-50 px-1.5 py-1 text-sm"
+                className="w-full min-w-0 rounded border border-slate-300 bg-yellow-50 px-1.5 py-1 text-sm disabled:opacity-60"
+                disabled={!ready} // sampai pembacaan simpanan selesai, supaya ketikan tidak tertimpa data yang dipulihkan
                 value={vals[x.key] ?? ''}
                 onChange={(e) => setVals((o) => ({ ...o, [x.key]: e.target.value }))}
               />
@@ -532,9 +552,12 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
       {res.warnings?.map((w) => <Notice key={w} tone="info" size="xs" className="mt-2">{w}</Notice>)}
       <p className={`mt-2 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} tidak lulus · {empty} belum diisi</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-        {(hasEntries(vals) || restoredAt !== null) && (
+        {(hasEntries(vals) || restoredAt !== null || rr.status === 'error' || rr.status === 'conflict') && (
           <span>
-            Isian tersimpan otomatis di perangkat ini{restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.{' '}
+            {rr.available
+              ? `Isian tersimpan otomatis di proyek ini${rr.status === 'saving' ? ' (menyimpan…)' : rr.status === 'saved' ? ' ✓' : ''}.`
+              : `Isian tersimpan otomatis di perangkat ini${restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.`}
+            {(rr.status === 'error' || rr.status === 'conflict') && <span className="text-red-700"> {rr.status === 'error' ? `Gagal menyimpan ke server (${rr.message}); isian tetap ada di perangkat ini.` : rr.message}</span>}{' '}
             <button type="button" className="font-semibold underline" onClick={emptyAll}>Kosongkan isian</button>
           </span>
         )}
@@ -558,7 +581,8 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
                 </div>
                 <select
                   aria-label={`Status ${t.name}`}
-                  className="h-10 w-16 shrink-0 rounded border border-slate-300 bg-slate-50 px-1 py-0 text-xs"
+                  className="h-10 w-16 shrink-0 rounded border border-slate-300 bg-slate-50 px-1 py-0 text-xs disabled:opacity-60"
+                  disabled={!ready}
                   value={vals[k] ?? ''}
                   onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))}
                 >
@@ -583,19 +607,25 @@ function GradeChecklist({ p, set, scope }: { p: Procedure; set: AcceptanceSet; /
   );
 }
 
-function ComponentMaterial({ id }: { id: string }) {
+function ComponentMaterial({ id, store }: { id: string; store?: CheckStore }) {
   const [kind, setKind] = useState('');
-  // Pilihan material diingat di perangkat (dibaca setelah tampil agar sama dengan render server), supaya tidak kembali ke
-  // "Pilih material" setiap pindah tab.
+  // Pilihan material diingat (di perangkat, dan di server bila ada proyek), dibaca setelah tampil agar sama dengan render server,
+  // supaya tidak kembali ke "Pilih material" setiap pindah tab. Data server menang atas simpanan perangkat.
+  const kindKey = `${store ? `${store.projectId}|${store.itemKey}|` : ''}${id}`;
+  const rr = useRemoteRow(store, id, KIND_SLOT);
+  const { save: rrSave, exists: rrExists, available: rrAvailable } = rr;
   const [kindReady, setKindReady] = useState(false);
   useEffect(() => {
-    const k = loadMaterialKind(id);
+    if (!rr.loaded) return;
+    const k = parseKind(rr.remote.data) ?? loadMaterialKind(kindKey);
     if (k && COMPONENT_MATERIALS[id]?.includes(k)) setKind(k);
     setKindReady(true);
-  }, [id]);
+  }, [rr.loaded, rr.remote, kindKey, id]);
   useEffect(() => {
-    if (kindReady) saveMaterialKind(id, kind);
-  }, [kindReady, id, kind]);
+    if (!kindReady) return;
+    saveMaterialKind(kindKey, kind);
+    if (rrAvailable && (kind !== '' || rrExists())) rrSave({ kind });
+  }, [kindReady, kindKey, kind, rrAvailable, rrSave, rrExists]);
   const src = PROCEDURES.find((x) => x.id === MATERIAL_KIND[kind]?.[1]);
   const set = src && acceptanceFor(src.id);
   return (
@@ -607,13 +637,13 @@ function ComponentMaterial({ id }: { id: string }) {
         {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
       </select>
       {kind === 'pipe' && <PipeChecklist />}
-      {src && set && <GradeChecklist key={src.id} p={src} set={set} scope={id} />}
+      {src && set && <GradeChecklist key={src.id} p={src} set={set} scope={id} store={store} />}
     </div>
   );
 }
 
 /** Isi satu prosedur dalam tiga tab: kriteria (angka batas dan hitung cepat), langkah, acuan Rules. Dipakai di Rumus dan tracker. */
-export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string | null }) {
+export function ProcedureView({ p, refDate, store }: { p: Procedure; refDate?: string | null; /** Proyek dan item (tracker material); bila ada, hasil checklist juga disimpan di server. */ store?: CheckStore }) {
   const acc = acceptanceFor(p.id);
   const hasCalc = CALC_IDS.includes(p.id);
   const [tab, setTab] = useState<Tab>(p.id === 'C-H05E' || p.id === 'C-H09E' || p.id === 'C-M04E' || MACHINERY_IDS.includes(p.id) || acc ? 'checklist' : 'uji');
@@ -655,12 +685,12 @@ export function ProcedureView({ p, refDate }: { p: Procedure; refDate?: string |
           </div>
         )}
         {tab === 'langkah' && <StepsTab p={p} />}
-        {tab === 'checklist' && COMPONENT_MATERIALS[p.id] && <ComponentMaterial id={p.id} />}
+        {tab === 'checklist' && COMPONENT_MATERIALS[p.id] && <ComponentMaterial id={p.id} store={store} />}
         {tab === 'checklist' && MACHINERY_IDS.includes(p.id) && <MachineryChecklist id={p.id} title={p.title} />}
         {tab === 'checklist' && p.id === 'C-M04E' && <DieselChecklist />}
         {tab === 'checklist' && p.id === 'C-H09E' && <AnchorLoad />}
         {tab === 'checklist' && p.id === 'C-H08E' && <ChainLoad />}
-        {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} />)}
+        {tab === 'checklist' && (p.id === 'C-H05E' ? <PipeChecklist /> : acc && <GradeChecklist p={p} set={acc} store={store} />)}
         {tab === 'uji' && (
           <>
             <TestTable p={p} refDate={refDate} />

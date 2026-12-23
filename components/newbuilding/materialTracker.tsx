@@ -88,6 +88,7 @@ function Row({
   procs,
   open,
   onToggle,
+  projectId,
 }: {
   it: MatItem;
   tipe: MatTipe | null;
@@ -97,6 +98,7 @@ function Row({
   procs: Procedure[];
   open: boolean;
   onToggle: () => void;
+  projectId: string;
 }) {
   const na = status === 'tidak_ada';
   const ada = status === 'diterima';
@@ -139,7 +141,7 @@ function Row({
     {open && (
       <tr className="print:hidden">
         <td colSpan={7} className="space-y-2 bg-slate-50 p-2">
-          {procs.map((p) => <ProcedureView key={p.id} p={p} />)}
+          {procs.map((p) => <ProcedureView key={p.id} p={p} store={{ projectId, itemKey: itemKey(it) }} />)}
         </td>
       </tr>
     )}
@@ -302,7 +304,7 @@ export default function MaterialTracker({ projectId, projectName, tipe, vesselTy
             <tbody>
               {shown.map((it) => {
                 const key = itemKey(it);
-                return <Row key={key} it={it} tipe={tipe} status={rows.get(key)?.status ?? 'belum'} busy={busyKey === key} onStatus={save} procs={(() => { const r = relatedProcedures(it.no, it.kind); return [...r.direct, ...r.base]; })()} open={openProc === key} onToggle={() => setOpenProc(openProc === key ? '' : key)} />;
+                return <Row key={key} it={it} tipe={tipe} status={rows.get(key)?.status ?? 'belum'} busy={busyKey === key} onStatus={save} procs={(() => { const r = relatedProcedures(it.no, it.kind); return [...r.direct, ...r.base]; })()} open={openProc === key} onToggle={() => setOpenProc(openProc === key ? '' : key)} projectId={projectId} />;
               })}
             </tbody>
           </table>

@@ -15,7 +15,7 @@ import type { Backup } from './restore';
 type Row = Record<string, unknown>;
 
 /** Tabel status per item tidak punya id: barisnya dikenali dari pasangan (project_id, item_key). */
-const COMPOSITE: ReadonlySet<NbTable> = new Set<NbTable>(['nb_stage_status', 'nb_drawing_status', 'nb_material_status', 'nb_doc_status', 'nb_seatrial_status', 'nb_inclining_status', 'nb_batteries']);
+const COMPOSITE: ReadonlySet<NbTable> = new Set<NbTable>(['nb_stage_status', 'nb_drawing_status', 'nb_material_status', 'nb_material_checks', 'nb_doc_status', 'nb_seatrial_status', 'nb_inclining_status', 'nb_batteries']);
 
 /** Kolom yang menunjuk ke induknya. optional = boleh kosong. */
 const REFS: Record<NbTable, { col: string; parent: NbTable; optional?: boolean }[]> = {
@@ -23,6 +23,7 @@ const REFS: Record<NbTable, { col: string; parent: NbTable; optional?: boolean }
   nb_stage_status: [{ col: 'project_id', parent: 'nb_projects' }],
   nb_drawing_status: [{ col: 'project_id', parent: 'nb_projects' }],
   nb_material_status: [{ col: 'project_id', parent: 'nb_projects' }],
+  nb_material_checks: [{ col: 'project_id', parent: 'nb_projects' }],
   nb_doc_status: [{ col: 'project_id', parent: 'nb_projects' }],
   nb_seatrial_status: [{ col: 'project_id', parent: 'nb_projects' }],
   nb_inclining_status: [{ col: 'project_id', parent: 'nb_projects' }],
