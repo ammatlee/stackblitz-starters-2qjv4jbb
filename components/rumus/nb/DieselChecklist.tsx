@@ -122,7 +122,12 @@ export default function DieselChecklist() {
         ['Uji overspeed roda kompresor dan turbin', '3 menit pada 120 % kecepatan operasi maks. (suhu ruang) atau 110 % kecepatan izin maks. pada suhu kerja maks.; tidak perlu bila tiap roda diperiksa NDT yang disetujui BKI'],
         ['Balancing dinamis', 'Tiap poros, roda berbilah, dan rakitan lengkap sesuai prosedur mutu yang disetujui (acuan DIN ISO 1940)'],
         ['Bench test, disaksikan surveyor', '20 menit pada 110 % daya terpasang mesin, atau unit terpisah 20 menit pada kecepatan dan suhu kerja maks.; bongkar hanya bila ada getaran, bunyi, atau parameter menyimpang'],
+        ['Type test turbocharger (kategori B dan C), Vol.W Sec. 3 K.3', 'Minimal 500 siklus beban pada batas operasi (boleh dibebaskan bila diuji bersama mesin); karakteristik getaran rotor dicatat; hot running test pada kecepatan dan suhu izin maks. minimal 1 jam, disaksikan surveyor, lalu dibongkar; boleh diganti 1 jam pada 110 % daya mesin'],
         ['Containment test (kategori B dan C)', 'Kompresor ≥ 120 % dan turbin ≥ 140 % kecepatan izin maks. (atau kecepatan pecah alami, mana yang lebih rendah), pada suhu tidak kurang dari suhu izin maks.; boleh diganti simulasi FEM yang tervalidasi (7.7)'],
+      ])}
+      {table('5. Perlengkapan mesin yang diuji tipe (catatan 6 dan 7 Tabel 2.6, Vol.W Sec. 3)', ['Perlengkapan', 'Batas'], [
+        ['Crankcase explosion relief valve, Vol.W Sec. 3 I.I', 'Type approval: tiga valve per ukuran dipilih surveyor dari produksi normal; sebelumnya diuji di pabrik, tekanan buka dalam ±20 % spesifikasi dan kedap udara minimal 30 detik di bawah tekanan buka; uji ledakan dengan campuran udara dan metana 9,5 % ± 0,5 %; luas bebas minimal 115 cm² per m³ volume kotor crankcase (volume bejana uji dalam ±15 % rasio desain)'],
+        ['Deteksi kabut oli crankcase dan alarm, Vol.W Sec. 3 J', 'Type test menurut Tabel 3.12; periksa sertifikat type approval yang berlaku untuk model yang dipasang'],
       ])}
       <p className={`font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus</p>
     </div>

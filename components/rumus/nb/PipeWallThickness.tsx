@@ -66,6 +66,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
     ['Uji hidrolik sebelum dipasang (kelas I dan II, serta uap, air umpan, udara tekan, BBM dengan PR > 3,5 bar)', test ? `${test.bar} bar. ${test.basis}` : n('t') !== null && (n('t') as number) > 300 && kind === 'steel' ? 'baja di atas 300 °C: isi σperm pada 100 °C dan pada suhu desain' : 'isi pc', 'Sec. 11 B.4.2.1'],
     ['Uji koil pemanas di tangki dan pipa BBM', coil === null ? 'isi pc' : `≥ ${coil} bar (tidak kurang dari 1,5 · PR dan 4 bar)`, 'Sec. 11 B.4.3.2'],
     ['Pipa udara, overflow, sounding, sanitary: tebal minimum', airMin === null ? 'pilih kelompok A, B, atau C (Tabel 11.22a) dan isi da (38 sampai 457,2 mm)' : `${airMin} mm`, 'Sec. 11 Tabel 11.22b'],
+    ['Pipa material khusus (selang, komposit): uji tahan api', 'Untuk pipa BBM, oli lumas, oli hidrolik, dan air laut yang kebocorannya dapat menyebabkan kebakaran atau banjir di kamar mesin: pipa pada tekanan desain (min. 0,5 MPa) dan suhu desain (min. 80 °C) dengan fluida mengalir, dikenai api 800 °C selama 30 menit; lalu uji tekan 2 × tekanan desain (min. 1 MPa) tanpa kelainan', 'Vol.W Sec. 3 N Tabel 3.13'],
     ['Tebal terukur', t === null ? 'isi tebal terukur' : minS !== null && t < minS ? `${t} mm: di bawah minimum ${minS} mm` : calc && t < calc.s ? `${t} mm: di bawah tebal hitung ${calc.s} mm` : `${t} mm: memenuhi yang terisi`, 'Sec. 11 C.1 dan C.2'],
   ];
   const failed = rows.filter(([name]) => res[name] === 'TL').length;
@@ -100,7 +101,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         <tbody>
           {rows.map(([a, b, c]) => (
             <tr key={a}>
-              <td className={`${TD} font-semibold`}>{a}<span className="block text-[10px] font-normal text-slate-500">Vol.III {c}</span></td>
+              <td className={`${TD} font-semibold`}>{a}<span className="block text-[10px] font-normal text-slate-500">{/^Sec\./.test(c) ? `Vol.III ${c}` : c}</span></td>
               <td className={TD}>{b}</td>
               <td className={TD}>
                 <select aria-label={`Status ${a}`} value={res[a] ?? ''} onChange={(e) => setRes((o) => ({ ...o, [a]: e.target.value }))}>
