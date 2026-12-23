@@ -230,8 +230,9 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       inp('d', 'Diameter minimum hitung (mm)'),
     ];
     rows = [
-      ['Kekuatan tarik material', max && type ? `400–${max} N/mm²${rm ? `; nilai ${rm} ${rm >= 400 && rm <= max ? 'masuk' : 'di luar'} rentang` : ''}` : 'pilih jenis dan baja', 'Sec. 4 B.1'],
-      ['Radius fillet flange', d && type ? `min. ${Math.ceil(d * (type === 'prop' ? 0.125 : 0.08))} mm (${type === 'prop' ? '12,5' : '8'} % d)` : 'isi data', 'Sec. 4 D.1'],
+      ['Kekuatan tarik material', `400–800 N/mm²${type === 'inter' && v.mat === 'alloy' ? ' (di atas 800 sampai di bawah 950 dengan persetujuan khusus)' : ''}${rm ? `; nilai ${rm} ${rm >= 400 && rm <= 800 ? 'masuk rentang' : type === 'inter' && v.mat === 'alloy' && rm > 800 && rm < 950 ? 'perlu persetujuan khusus BKI' : 'di luar rentang'}` : ''}`, 'Sec. 4 B.1, B.3'],
+      ['Rm untuk hitungan Cw', max && type ? `maks. ${max} N/mm²${rm ? `; dipakai ${Math.min(rm, max)}` : ''}` : 'pilih jenis dan baja', 'Sec. 4 B.1'],
+      [type === 'prop' ? 'Radius fillet flange belakang propeller shaft' : 'Radius fillet flange', d && type ? `min. ${Math.ceil(d * (type === 'prop' ? 0.125 : 0.08))} mm (${type === 'prop' ? '12,5' : '8'} % d)` : 'isi data', 'Sec. 4 D.1'],
       ['Bagian berbeban dinamik (poros, baut kopling)', 'Baja quenched and tempered dengan Rm > 500 N/mm²', 'Sec. 4 B.1'],
       ['Rm di atas batas hitung', 'Dimensi dari rumus (1) dan (2) tidak boleh dikurangi karena Rm yang lebih tinggi', 'Sec. 4 B.1'],
       ['Baja paduan intermediate shaft dengan 800 < Rm < 950', 'Persetujuan khusus BKI: uji kelelahan torsi bertakik dan tak bertakik (Tabel 4.1)', 'Sec. 4 B.3'],
@@ -355,7 +356,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     rows = [
       ['Visual dan dimensi', 'Sesuai gambar stern tube yang disetujui', 'Vol.V Sec. 7 A.10.3 / Sec. 6 B.5.3'],
       ['NDT sambungan las, bila fabrikasi las', 'Lingkup per kasus; coran dilas: MT dan UT atau RT sesuai gambar; UT menurut ISO 17640 dan ISO 11666', 'Vol.VI Sec. 12 I.6.13; Vol.V Sec. 7 B.5.3.2'],
-      ['Stern tube cor: kekedapan sebelum dipasang', `${STERN_TUBE_TEST_BAR} bar, ditahan min. ${STERN_TUBE_TEST_HOLD_MIN} menit, kondisi finish machined`, 'Vol.III Sec. 4 E.2'],
+      ['Stern tube cor: kekedapan sebelum dipasang', `${STERN_TUBE_TEST_BAR} bar, ditahan min. ${STERN_TUBE_TEST_HOLD_MIN} menit, kondisi finish machined`, 'Vol.III Sec. 4 E.2; waktu tahan: Vol.V Sec. 7 B.5.4'],
       ['Stern tube cor: kekedapan setelah dipasang', 'Tidak bocor', 'Vol.III Sec. 4 E.2'],
       ['Stern tube pelat las: kekedapan', 'Saat uji tekan ruang lambung yang dilewati', 'Vol.III Sec. 4 E.2'],
       ['Panjang bearing belakang', `${len(bl?.aftMm, lub === 'water' ? '4' : lub === 'grease' ? '2,5' : '2')}${bl?.reducedAftMm ? `; boleh ${bl.reducedAftMm} mm (1,5 × da)` : ''}`, 'Vol.III Sec. 4 D.5.2'],
