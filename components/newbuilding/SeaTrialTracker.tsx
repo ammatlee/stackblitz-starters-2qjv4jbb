@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CollapseButton, CompactRow, StatusDot, useRowCollapse } from './CollapsibleRow';
 import { fmtDateId } from '../../lib/dateFmt';
 import { supabase } from '../../lib/supabase';
 import { Button, Chip } from '../Controls';
@@ -41,6 +40,8 @@ const fmtNum = (n: number) => String(n).replace('.', ',');
 function SeaItemRow({
   r,
   busy,
+  open,
+  onToggle,
   projectId,
   photos,
   onPhotos,
@@ -51,6 +52,8 @@ function SeaItemRow({
 }: {
   r: SeaResolved;
   busy: boolean;
+  open: boolean;
+  onToggle: () => void;
   projectId: string;
   /** Foto bukti item ini; null = tabel foto bukti belum bisa dibaca (bagian foto disembunyikan). */
   photos: { phase: PhotoPhase }[] | null;
@@ -72,82 +75,66 @@ function SeaItemRow({
   const mainReq = (['class', 'proc', 'statutory', 'recommended'] as Req[]).find((q) => it.req.includes(q));
   const otherReq = it.req.filter((q) => q !== mainReq);
   const [more, setMore] = useState(false);
-  // item selesai / N/A ditampilkan satu baris; ketuk untuk membuka form lengkap.
-  // Tetap terbuka bila masih ada yang perlu dilengkapi (alasan N/A) atau angka di luar acuan.
-  const col = useRowCollapse((done || na) && !needReason && verdict !== 'luar');
-  const change = (st: SeaStatus) => {
-    col.keepOpen();
-    onStatus(st);
-  };
-  if (col.compact) {
-    const right = na ? 'N/A' : [value != null && it.measure ? `${fmtNum(value)} ${it.measure.unit}` : '', fmtDateId(r.row?.done_date)].filter(Boolean).join(' · ');
-    return (
-      <CompactRow
-        na={na}
-        onOpen={col.open}
-        lead={
-          <input
-            type="checkbox"
-            aria-label={`${it.label} selesai`}
-            className="h-5 w-5 shrink-0 accent-teal-600"
-            checked={done}
-            disabled={busy || na}
-            onChange={() => onStatus('belum')}
-          />
-        }
-        label={
-          <>
-            {it.no ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span> : null}
-            {it.label}
-          </>
-        }
-        right={`${right}${note !== '' && !na ? ' · catatan' : ''}${photos && photos.length > 0 && !na ? ` · 📷 ${photos.length}` : ''}`}
-      />
-    );
-  }
+  // baris ringkas: satu keterangan saja di kanan
+  const summary = na
+    ? 'N/A'
+    : [
+        value != null && it.measure ? `${fmtNum(value)} ${it.measure.unit}` : '',
+        done ? fmtDateId(r.row?.done_date) : '',
+        !done && value == null && rule ? rule : '',
+        note !== '' ? 'catatan' : '',
+        photos && photos.length > 0 ? `📷 ${photos.length}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
   return (
-    <li className={`rounded-xl border p-3 ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-70' : ''}`}>
-      <div className="flex items-start gap-3">
+    <li className={`rounded-lg border ${open ? 'p-3' : 'px-3 py-2'} ${done ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-white'} ${na ? 'opacity-70' : ''}`}>
+      <div className="flex items-center gap-3">
         <input
           type="checkbox"
           aria-label={`${it.label} selesai`}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-teal-600"
+          className="h-5 w-5 shrink-0 accent-teal-600"
           checked={done}
           disabled={busy || na}
-          onChange={() => change(done ? 'belum' : 'selesai')}
+          onChange={() => onStatus(done ? 'belum' : 'selesai')}
         />
-        <div className="min-w-0 flex-1">
-          <p className={`text-sm font-semibold ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <span className={`min-w-0 flex-1 text-sm font-semibold ${open ? '' : 'line-clamp-2'} ${na ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
             {it.no ? <span className="mr-1.5 font-mono text-xs font-medium text-slate-500">{it.no}</span> : null}
             {it.label}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+          </span>
+          {verdict === 'luar' && !na && <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">Di luar acuan</span>}
+          {needReason && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Isi alasan</span>}
+          {!open && summary !== '' && <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">{summary}</span>}
+          <span aria-hidden="true" className="shrink-0 text-slate-400 print:hidden">{open ? '▴' : '▾'}</span>
+        </button>
+      </div>
+
+      {open && (
+        <>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-8 text-[11px]">
             {mainReq && <span className={`rounded-full px-2 py-0.5 font-bold ${REQ_TONE[mainReq]}`}>{REQ_LABEL[mainReq]}</span>}
             {it.ifAny && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Jika ada</span>}
             <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="font-semibold text-teal-700 print:hidden">
-              {more ? 'Tutup detail' : 'Detail'}
+              {more ? 'Tutup acuan' : 'Acuan dan kriteria'}
             </button>
-            {col.canCollapse && <CollapseButton small onClick={col.collapse} />}
+            <button
+              type="button"
+              disabled={busy}
+              title="Tandai tidak berlaku untuk kapal ini"
+              onClick={() => onStatus(na ? 'belum' : 'tidak_ada')}
+              className={`ml-auto rounded border px-2 py-0.5 font-semibold print:hidden ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
+            >
+              N/A
+            </button>
           </div>
           {more && (
-            <div className="mt-1">
+            <div className="mt-1 pl-8">
               {otherReq.length > 0 && <p className="text-[11px] text-slate-500">Juga: {otherReq.map((q) => REQ_LABEL[q]).join(', ')}</p>}
               {it.hint && <p className="text-xs text-slate-500">{it.hint}</p>}
               <p className="text-[11px] text-slate-400">{it.ref}</p>
             </div>
           )}
-        </div>
-        <button
-          type="button"
-          disabled={busy}
-          title="Tandai tidak berlaku untuk kapal ini"
-          onClick={() => change(na ? 'belum' : 'tidak_ada')}
-          className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-semibold print:hidden ${na ? 'border-slate-400 bg-slate-200 text-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'}`}
-        >
-          N/A
-        </button>
-      </div>
-
       {more && crit && <CriteriaFold set={crit} bare />}
 
       {!na && it.measure && (
@@ -163,7 +150,7 @@ function SeaItemRow({
         </div>
       )}
 
-      {(done || na || note !== '') && (
+      {(
         <div className="mt-2 grid gap-2 pl-8 sm:grid-cols-2">
           {done && (
             <label className="block">
@@ -183,6 +170,8 @@ function SeaItemRow({
           <FindingPhotos projectId={projectId} findingId={evidenceRef('seatrial', it.key)} defaultPhase="bukti" store={EVIDENCE_STORE} disabled={busy} known={photos} onChange={onPhotos} />
         </div>
       )}
+        </>
+      )}
     </li>
   );
 }
@@ -201,6 +190,8 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   const versioned = useRef(true);
   // pilihan buka/tutup per grup; bila belum dipilih: terbuka selama masih ada item yang belum selesai
   const [openG, setOpenG] = useState<Record<string, boolean>>({});
+  // hanya satu item terbuka pada satu waktu
+  const [openKey, setOpenKey] = useState<string | null>(null);
   // undefined = kolom contract_date belum ada atau gagal dibaca (kotak tanggal kontrak disembunyikan)
   const [contract, setContract] = useState<string | null | undefined>(undefined);
 
@@ -468,12 +459,14 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
                       </button>
                     </div>
                   )}
-                  {isOpen && <ul className="mt-2 grid gap-2 md:grid-cols-2 md:items-start">
+                  {isOpen && <ul className="mt-2 space-y-1.5">
                     {list.map((r) => (
                       <SeaItemRow
                         key={r.item.key}
                         r={r}
                         busy={busyKey === r.item.key}
+                        open={openKey === r.item.key}
+                        onToggle={() => setOpenKey((k) => (k === r.item.key ? null : r.item.key))}
                         projectId={projectId}
                         photos={photoMap ? photoMap[evidenceRef('seatrial', r.item.key)] ?? [] : null}
                         onPhotos={(list) => setPhotoMap((m) => ({ ...(m ?? {}), [evidenceRef('seatrial', r.item.key)]: list }))}
