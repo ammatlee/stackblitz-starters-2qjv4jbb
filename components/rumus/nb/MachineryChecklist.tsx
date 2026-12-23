@@ -128,6 +128,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     ];
     rows = [
       ['Uji hidrolik body', !test ? 'isi data' : test.bar === null ? 'Tidak diwajibkan' : bar(test.bar), 'Sec. 11 B.4.4'],
+      ...(test && test.bar !== null ? [['Uji kekedapan shut-off device', 'Diuji tambahan dengan tekanan nominal', 'Sec. 11 B.4.4'] as Row] : []),
       ['Material casing diterima', mv(mat), 'Sec. 11 Tabel 11.2, B.2'],
       ['Sertifikat material casing', cert ? `${cert.cert ? CERT_LABEL[cert.cert] : 'Tidak berlaku'}. ${cert.basis}${eff !== cls ? ' Dihitung kelas II karena di sisi kapal.' : ''}` : 'isi kelas, material, suhu, PB, dan DN', 'Sec. 11 Tabel 11.3'],
     ];
