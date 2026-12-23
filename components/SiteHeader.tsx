@@ -9,117 +9,119 @@ import { Button } from './Controls';
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
-// ikon garis sederhana untuk navigasi bawah di HP
-const ICON = {
-  home: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10',
-  doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
-  shield: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4',
-  bars: 'M5 20V10M12 20V4M19 20v-7',
-  clock: 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-  build: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6',
-  user: 'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7',
+const ICON: Record<string, string> = {
+  home: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
+  fleet: 'M3 18h18l-2-9H5l-2 9ZM7 9l1.5-5h7L17 9M8 13h.01M16 13h.01M6 18v2m12-2v2',
+  shield: 'M12 3 20 6v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3ZM9 12l2 2 4-4',
+  build: 'M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 10h.01M15 10h.01',
+  calculator: 'M5 3h14v18H5zM8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2',
+  book: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5ZM4 17a2.5 2.5 0 0 1 2.5-2.5H20M8 7h8M8 10h8',
+  history: 'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2',
+  admin: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-3v6m3-3h-6',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
 };
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
+
+function Icon({ name, size = 19 }: { name: string; size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[name] || ICON.home} /></svg>;
 }
+
+type NavItem = { href: string; label: string; short: string; icon: string; group: string; badge?: number };
 
 export default function SiteHeader() {
   const { user, configured, approved, isAdmin, signOut } = useAuth();
   const path = usePathname();
   const [pending, setPending] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  // admin: tampilkan jumlah akun dan entri Bulletin yang menunggu persetujuan
   useEffect(() => {
+    let active = true;
     (async () => {
-      if (!supabase || !isAdmin) return setPending(0);
+      if (!supabase || !isAdmin) {
+        if (active) setPending(0);
+        return;
+      }
       const [acc, bul] = await Promise.all([
         supabase.from('profiles').select('user_id', { count: 'exact', head: true }).eq('approved', false),
         supabase.from('bulletins').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
-      setPending((acc.count ?? 0) + (bul.count ?? 0));
+      if (active) setPending((acc.count ?? 0) + (bul.count ?? 0));
     })();
+    return () => { active = false; };
   }, [isAdmin, path]);
 
-  const nav = [
-    { href: '/', label: 'Menu Utama', short: 'Menu', icon: ICON.home },
-    { href: '/bulletin', label: 'Bulletin', short: 'Bulletin', icon: ICON.doc },
-    { href: '/class-validity', label: 'Class Validity', short: 'Validity', icon: ICON.shield },
-    { href: '/newbuilding', label: 'Bangunan Baru', short: 'Baru', icon: ICON.build },
-    { href: '/fleet', label: 'Armada', short: 'Armada', icon: ICON.bars },
-    { href: '/audit', label: 'Riwayat', short: 'Riwayat', icon: ICON.clock },
-    ...(isAdmin ? [{ href: '/admin', label: pending > 0 ? `Persetujuan (${pending})` : 'Persetujuan', short: 'Admin', icon: ICON.user, badge: pending }] : []),
+  const nav: NavItem[] = [
+    { href: '/', label: 'Dashboard', short: 'Home', icon: 'home', group: 'Workspace' },
+    { href: '/fleet', label: 'Armada', short: 'Armada', icon: 'fleet', group: 'Survey Management' },
+    { href: '/class-validity', label: 'Class Validity', short: 'Validity', icon: 'shield', group: 'Survey Management' },
+    { href: '/newbuilding', label: 'Bangunan Baru', short: 'Baru', icon: 'build', group: 'Survey Management' },
+    { href: '/rumus', label: 'Technical Tools', short: 'Tools', icon: 'calculator', group: 'Technical Resources' },
+    { href: '/bulletin', label: 'Bulletin & Artikel', short: 'Bulletin', icon: 'book', group: 'Technical Resources' },
+    { href: '/audit', label: 'Riwayat Aktivitas', short: 'Riwayat', icon: 'history', group: 'Administration' },
+    ...(isAdmin ? [{ href: '/admin', label: pending > 0 ? `Persetujuan (${pending})` : 'Administrasi', short: 'Admin', icon: 'admin', group: 'Administration', badge: pending }] : []),
   ];
-  const isOn = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+  const isOn = (href: string) => href === '/' ? path === '/' : path.startsWith(href);
+  const mobilePrimary = nav.filter((n) => ['/', '/fleet', '/class-validity', '/rumus'].includes(n.href));
+  const mobileMore = nav.filter((n) => !mobilePrimary.some((p) => p.href === n.href));
+  const grouped = ['Workspace', 'Survey Management', 'Technical Resources', 'Administration'];
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white print:hidden">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <Link href="/" className="text-base font-extrabold tracking-tight text-slate-900">
-            RDK <span className="hidden font-medium text-slate-600 sm:inline">/ Class &amp; Technical</span>
-          </Link>
-          <div className="flex flex-wrap items-center gap-1 text-sm">
-            {/* menu atas: layar lebar. Di HP menu pindah ke bilah bawah. */}
-            <nav className="hidden flex-wrap items-center gap-1 md:flex" aria-label="Menu utama">
-              {nav.map((n) => (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  aria-current={isOn(n.href) ? 'page' : undefined}
-                  className={isOn(n.href) ? 'rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white' : 'rounded-lg px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100'}
-                >
-                  {n.label}
-                </Link>
-              ))}
-            </nav>
-            {!configured ? (
-              <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Mode demo</span>
-            ) : user ? (
-              <>
-                {!approved && <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Menunggu persetujuan</span>}
-                <Button onClick={() => signOut()} title={user.email ?? undefined} size="sm" className="ml-2">
-                  Keluar<span className="hidden md:inline"> ({user.email})</span>
-                </Button>
-              </>
-            ) : (
-              <Link href="/login" className="ml-2 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700">
-                Masuk
-              </Link>
-            )}
-          </div>
+      {/* Desktop enterprise sidebar */}
+      <aside className="rdk-sidebar print:hidden">
+        <Link href="/" className="rdk-brand">
+          <span className="rdk-brand-mark"><Icon name="fleet" size={23} /></span>
+          <span className="min-w-0"><strong>RDK-CLASS</strong><small>CLASS &amp; TECHNICAL</small></span>
+        </Link>
+        <div className="rdk-sidebar-caption">SURVEYOR WORKSPACE</div>
+        <nav aria-label="Navigasi utama" className="rdk-side-nav">
+          {grouped.map((group) => {
+            const items = nav.filter((n) => n.group === group);
+            if (!items.length) return null;
+            return <section key={group} className="rdk-nav-group">
+              <p className="rdk-nav-heading">{group}</p>
+              {items.map((n) => <Link key={n.href} href={n.href} aria-current={isOn(n.href) ? 'page' : undefined} className={cx('rdk-nav-link', isOn(n.href) && 'is-active')}>
+                <Icon name={n.icon} /><span>{n.label}</span>{n.badge ? <span className="rdk-nav-badge">{n.badge}</span> : null}
+              </Link>)}
+            </section>;
+          })}
+        </nav>
+        <div className="rdk-sidebar-footer">
+          {configured && user ? <>
+            <div className="rdk-user-row"><span className="rdk-avatar">{(user.email || 'U').slice(0, 1).toUpperCase()}</span><span className="min-w-0"><strong>{user.email || 'User'}</strong><small>{isAdmin ? 'Administrator' : approved ? 'Surveyor workspace' : 'Menunggu persetujuan'}</small></span></div>
+            <Button onClick={() => signOut()} size="sm" variant="secondary" className="w-full">Keluar dari akun</Button>
+          </> : <div className="rdk-demo-note"><span className="rdk-status-dot" /> Mode demo / akses terbatas</div>}
+          {!user && <Link href="/login" className="rdk-login-link">Masuk ke RDK-Class <span>→</span></Link>}
+          <p className="rdk-version">RDK-Class · Surveyor Assistant</p>
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="rdk-mobile-header print:hidden">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="rdk-brand-mark"><Icon name="fleet" size={21} /></span>
+          <span><strong className="block text-sm tracking-wide text-slate-900">RDK-CLASS</strong><small className="block text-[9px] font-semibold tracking-[.16em] text-slate-500">CLASS &amp; TECHNICAL</small></span>
+        </Link>
+        <div className="flex items-center gap-2">
+          {!configured && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">DEMO</span>}
+          {user ? <button type="button" onClick={() => signOut()} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">Keluar</button> : <Link href="/login" className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white">Masuk</Link>}
         </div>
       </header>
 
-      {/* bilah navigasi bawah (HP) */}
-      <nav
-        aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden print:hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      >
-        {nav.map((n) => {
-          const on = isOn(n.href);
-          const badge = 'badge' in n ? n.badge : 0;
-          return (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={on ? 'page' : undefined}
-              className={cx('relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold', on ? 'text-teal-700' : 'text-slate-600')}
-            >
-              {on && <span className="absolute inset-x-4 top-0 h-0.5 rounded-b bg-teal-600" />}
-              <span className="relative">
-                <Icon d={n.icon} />
-                {badge ? <span className="absolute -right-2.5 -top-1.5 min-w-[1rem] rounded-full bg-red-600 px-1 text-center text-xs leading-4 text-white">{badge}</span> : null}
-              </span>
-              {n.short}
-            </Link>
-          );
-        })}
+      {/* Mobile bottom navigation: primary destinations + expandable More */}
+      <nav aria-label="Navigasi mobile" className="rdk-mobile-nav print:hidden">
+        {mobilePrimary.map((n) => <Link key={n.href} href={n.href} aria-current={isOn(n.href) ? 'page' : undefined} className={cx('rdk-mobile-link', isOn(n.href) && 'is-active')}>
+          <Icon name={n.icon} size={20} /><span>{n.short}</span>
+        </Link>)}
+        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} className={cx('rdk-mobile-link', (moreOpen || mobileMore.some((n) => isOn(n.href))) && 'is-active')}>
+          <Icon name="more" size={20} /><span>Lainnya</span>
+        </button>
       </nav>
+      {moreOpen && <>
+        <button aria-label="Tutup menu" className="fixed inset-0 z-40 bg-slate-950/20 md:hidden" onClick={() => setMoreOpen(false)} />
+        <div className="rdk-mobile-more print:hidden">
+          {mobileMore.map((n) => <Link key={n.href} href={n.href} onClick={() => setMoreOpen(false)} className={cx('rdk-more-link', isOn(n.href) && 'is-active')}><Icon name={n.icon} size={18}/><span>{n.label}</span>{n.badge ? <span className="rdk-nav-badge">{n.badge}</span> : null}</Link>)}
+        </div>
+      </>}
     </>
   );
 }

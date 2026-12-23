@@ -7,10 +7,10 @@ import OfflineBanner from '../components/OfflineBanner';
 import { DialogProvider } from '../components/DialogProvider';
 
 export const metadata: Metadata = {
-  title: 'RDK — Class Validity',
-  description: 'Vessel survey status dan class scope management.',
+  title: 'RDK-Class | Class & Technical Assistant',
+  description: 'Integrated digital working assistant for classification surveyors.',
   manifest: '/manifest.webmanifest',
-  themeColor: '#0d9488',
+  themeColor: '#102b46',
   icons: { icon: '/icon-192.png', apple: '/icon-512.png' },
   appleWebApp: { capable: true, title: 'RDK', statusBarStyle: 'default' },
   // Terjemahan otomatis browser mengubah DOM dan membuat React gagal membuang node lama (blok menumpuk saat ganti tab)
@@ -20,11 +20,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" translate="no">
-      <body className="bg-slate-100 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] text-slate-800 antialiased md:pb-0">
+      <body className="antialiased">
         <AuthProvider>
           <DialogProvider>
             <SiteHeader />
-            {children}
+            <div className="rdk-app-content">{children}</div>
             <OfflineBanner />
           </DialogProvider>
         </AuthProvider>
