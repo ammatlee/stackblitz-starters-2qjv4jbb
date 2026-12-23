@@ -192,6 +192,23 @@
         acc('Lama operasi', '10 menit untuk kapal di bawah 10.000 GT; 30 menit untuk 10.000 GT ke atas', 'Pt.1 Vol.IV Sect.7 A.2.3'),
       ],
     },
+    {
+      key: 'steering_alarm',
+      no: '',
+      label: 'Steering gear: alarm, indikator, dan respons saat gagal',
+      group: 'hull',
+      req: ['class'],
+      app: NB,
+      ifAny: true,
+      ref: 'Pt.1 Vol.IV Sect.7 A.6.12, A.6.13 dan A.7',
+      hint: 'Untuk steering gear elektrik atau elektro-hidrolik.',
+      criteria: [
+        acc('Alarm anjungan (audible dan visual)', 'Operasi power unit; gagal daya power unit/kontrol; overload atau gagal fase; level oli hidrolik rendah; gagal daya sistem kontrol; hydraulic lock; gagal steering mode; earth fault; loop failure; error komunikasi data; kegagalan programmable system; deviasi order dan feedback', 'Pt.1 Vol.IV Sect.7 Tabel 7.1'),
+        acc('Deteksi kegagalan', 'Semua kegagalan yang terdeteksi memberi alarm audible dan visual tersendiri di anjungan', 'Pt.1 Vol.IV Sect.7 A.6.12.2'),
+        acc('Respons saat gagal (kontrak mulai 1 Januari 2027)', 'Bila terdeteksi kegagalan yang bisa menggerakkan rudder tanpa kendali, rudder berhenti di posisi saat itu tanpa campur tangan manual; posisi midship boleh bila itu kondisi paling tidak kritis', 'Pt.1 Vol.IV Sect.7 A.6.13.1'),
+        acc('Alarm hydraulic lock (kontrak mulai 1 Januari 2027)', 'Bila satu kegagalan hydraulic locking bisa menghilangkan kemudi: alarm audible dan visual di anjungan yang menunjukkan sistem yang gagal', 'Pt.1 Vol.IV Sect.7 A.7.6'),
+      ],
+    },
      {
        key: 'thruster',
        no: '1.3',
@@ -777,4 +794,11 @@
      if (groups.length === 0 && notes.length === 0) return null;
      return { source: 'bkiSeaTrial', groups, notes };
    }
-   
+
+/** Vol.IV edisi Juli 2026: berlaku untuk kontrak pembangunan mulai 1 Juli 2026; amandemen Sect.7 mulai 1 Januari 2027. */
+export function contractRuleNote(contractDate: string | null): { level: 'kosong' | 'lama' | 'juli2026' | '2027'; text: string } {
+  if (!contractDate) return { level: 'kosong', text: 'Isi tanggal kontrak pembangunan untuk menentukan aturan Vol.IV yang berlaku.' };
+  if (contractDate < '2026-07-01') return { level: 'lama', text: 'Kontrak sebelum 1 Juli 2026: edisi Juli 2026 tidak berlaku kecuali disebut lain. Periksa edisi Vol.IV yang berlaku saat kontrak.' };
+  if (contractDate < '2027-01-01') return { level: 'juli2026', text: 'Vol.IV edisi Juli 2026 berlaku. Amandemen Sect.7 (respons saat gagal dan alarm hydraulic lock) belum berlaku.' };
+  return { level: '2027', text: 'Vol.IV edisi Juli 2026 berlaku, termasuk amandemen Sect.7 mulai 1 Januari 2027.' };
+}

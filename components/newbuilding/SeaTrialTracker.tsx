@@ -9,7 +9,7 @@ import { useDialog } from '../DialogProvider';
 import DateInput from '../DateInput';
 import { saveKeyedRow, selectKeyed } from '../../lib/rowLock';
 import type { KeyedClient } from '../../lib/rowLock';
-import { REQ_LABEL, SEA_GROUPS, criteriaOf, evalMeasure, isMandatory, measureRule, parseMeasure, summarizeSeaTrial } from '../../lib/newbuildingSeaTrial';
+import { REQ_LABEL, SEA_GROUPS, criteriaOf, evalMeasure, isMandatory, measureRule, parseMeasure, summarizeSeaTrial, contractRuleNote } from '../../lib/newbuildingSeaTrial';
 import type { Req, SeaResolved, SeaRow, SeaStatus } from '../../lib/newbuildingSeaTrial';
 import CriteriaFold from './CriteriaFold';
 import FindingPhotos from './FindingPhotos';
@@ -201,6 +201,8 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
   const versioned = useRef(true);
   // pilihan buka/tutup per grup; bila belum dipilih: terbuka selama masih ada item yang belum selesai
   const [openG, setOpenG] = useState<Record<string, boolean>>({});
+  // undefined = kolom contract_date belum ada atau gagal dibaca (kotak tanggal kontrak disembunyikan)
+  const [contract, setContract] = useState<string | null | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -217,6 +219,8 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
     // jumlah foto bukti per item (hanya baris, tanpa tautan foto); bila tabelnya belum ada, pelacak tetap jalan tanpa foto
     const ph = await supabase.from('nb_evidence_photos').select('ref,phase').eq('project_id', projectId).like('ref', 'seatrial:%');
     setPhotoMap(ph.error ? null : groupEvidence((ph.data ?? []) as { ref: string; phase: PhotoPhase }[]));
+    const pr = await supabase.from('nb_projects').select('contract_date').eq('id', projectId).maybeSingle();
+    setContract(pr.error || !pr.data ? undefined : ((pr.data as { contract_date: string | null }).contract_date ?? null));
     setLoaded(true);
   }, [projectId]);
 
@@ -341,6 +345,18 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
     save(key, { value: n });
   };
 
+  const saveContract = async (iso: string) => {
+    if (!supabase) return;
+    setErr('');
+    const value = iso === '' ? null : iso;
+    const r = await supabase.from('nb_projects').update({ contract_date: value }).eq('id', projectId).select('id');
+    if (r.error || !r.data || r.data.length === 0) {
+      setErr(r.error ? r.error.message : 'Tanggal kontrak tidak tersimpan: Anda tidak punya izin mengubah proyek ini.');
+      return;
+    }
+    setContract(value);
+  };
+
   if (!propelled) {
     return (
       <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
@@ -375,6 +391,16 @@ export default function SeaTrialTracker({ projectId, projectName, propelled, onB
           <li>Sea trial program dari galangan diajukan ke BKI Head Office; laporannya ditandatangani Surveyor dan wakil owner.</li>
         </ul>
       </details>
+
+      {contract !== undefined && (
+        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
+          <label className="block sm:max-w-xs">
+            <span className="mb-1 block font-semibold text-slate-600">Tanggal kontrak pembangunan</span>
+            <DateInput className={INPUT} value={contract ?? ''} onChange={saveContract} />
+          </label>
+          <p className={`mt-1 ${contractRuleNote(contract).level === 'lama' ? 'font-semibold text-amber-800' : ''}`}>{contractRuleNote(contract).text}</p>
+        </div>
+      )}
 
       {!loaded ? (
         <p className="mt-4 text-sm text-slate-500">Memuat…</p>

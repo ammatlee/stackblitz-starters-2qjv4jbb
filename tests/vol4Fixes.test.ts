@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { switchboardOutOfRangeText } from '../lib/electricalTests';
 import { procedureById } from '../lib/materialProcedures';
 import { powerDocWarnings } from '../lib/newbuildingDrawings';
-import { SEATRIAL_ITEMS } from '../lib/newbuildingSeaTrial';
+import { SEATRIAL_ITEMS, contractRuleNote } from '../lib/newbuildingSeaTrial';
 
 const item = (key: string) => SEATRIAL_ITEMS.find((i) => i.key === key)!;
 
@@ -40,5 +40,18 @@ describe('item sea trial dari Vol.IV dan switchboard tegangan menengah', () => {
   it('di atas 1000 V AC diarahkan ke Sec. 8', () => {
     expect(switchboardOutOfRangeText(6600)).toContain('Sec. 8 D.2.3');
     expect(switchboardOutOfRangeText(1600, true)).toBe('di luar Tabel 5.4');
+  });
+});
+
+describe('tanggal kontrak dan alarm steering', () => {
+  it('batas 1 Juli 2026 dan 1 Januari 2027', () => {
+    expect(contractRuleNote(null).level).toBe('kosong');
+    expect(contractRuleNote('2026-06-30').level).toBe('lama');
+    expect(contractRuleNote('2026-07-01').level).toBe('juli2026');
+    expect(contractRuleNote('2026-12-31').level).toBe('juli2026');
+    expect(contractRuleNote('2027-01-01').level).toBe('2027');
+  });
+  it('item alarm steering memuat butir 2027', () => {
+    expect(item('steering_alarm').criteria!.filter((c) => c.param.includes('2027')).length).toBe(2);
   });
 });
