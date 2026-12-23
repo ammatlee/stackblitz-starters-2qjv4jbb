@@ -333,6 +333,12 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Uji fungsi menurut test plan', 'Berfungsi', 'Vol.IV Sec. 5 H.2.3.2'],
       ['Uji tegangan tinggi', hvText, `Vol.IV ${hv?.basis ?? ((n('ui') ?? 0) > 1000 && v.dc !== 'ya' ? 'Sec. 8 D.2.3' : 'Sec. 5 H.2.3.3')}`],
       ['Tahanan isolasi, tiap seksi uji', `≥ ${SWITCHBOARD_INSULATION.minMohm} MΩ, diukur DC ≥ ${SWITCHBOARD_INSULATION.testVoltageDcMin} V setelah uji tegangan`, 'Vol.IV Sec. 5 H.2.3.4'],
+      ['Di kapal, konstruksi: proteksi', 'Proteksi terhadap benda asing dan air, proteksi sengatan listrik (pembumian), dan peralatan explosion-proof', 'Vol.IV Sec. 21 D.2.3'],
+      ['Di kapal, konstruksi: jaringan kabel', 'Jalur, pemilihan dan pengikatan kabel, penetrasi kedap air dan api, pengukuran tahanan isolasi', 'Vol.IV Sec. 21 D.2.4'],
+      ['Dock trial: switchgear', 'Akses; proteksi dari air dan minyak serta ventilasi; handrail, grating dan lantai isolasi di MSB/ESB; setting proteksi dan interlock; operasi manual genset', 'Vol.IV Sec. 21 D.3.4'],
+      ['Dock trial: baterai', 'Pemasangan, ventilasi ruang atau boks baterai, charger, label peringatan', 'Vol.IV Sec. 21 D.3.3'],
+      ['Dock trial: emergency remote shut-down', 'Fan kamar mesin, pompa bahan bakar, separator, blower boiler', 'Vol.IV Sec. 21 D.3.6'],
+      ['Sea trial: daya dan kualitas jaringan', 'Daya utama dan darurat memadai; pemulihan setelah black-out; kualitas jaringan bila ada konverter semikonduktor', 'Vol.IV Sec. 21 D.4'],
     ];
   } else {
     const da = n('da'), load = n('q');

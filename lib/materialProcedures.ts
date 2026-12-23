@@ -982,7 +982,7 @@ export const PROCEDURES: Procedure[] = [
     report: 'F22.1.01',
     certificate: 'F32.1.02 (non-ACS); F32.1.03 (ACS)',
     ogsDocs: [...BASE_DOCS, 'Gambar switchboard yang disetujui BKI (bila belum ada di OGS)', 'Sertifikat uji (F32.1.02)', 'Laporan uji di workshop', 'Type Approval komponen switchboard'],
-    notes: ['Isian form: nomor seri, tegangan, arus, frekuensi, total daya generator terhubung (kVA). Jalur ACS: pabrik punya MPA ber-ACS.', 'Circular 22-SV-185 catatan 13 dan 14 menentukan ambang daya per jenis switchboard.'],
+    notes: ['Vol.IV Sec. 21 C.2 juga mewajibkan saksi surveyor untuk: starter motor essential 100 kW/kVA ke atas; trafo dan autotrafo 100 kVA ke atas; power electronics essential 50 kW/kVA ke atas dan pengisi baterai 2 kW ke atas. Untuk switchboard, form F21.8.01.', 'Type approval proteksi generator (Sec. 21 E.5.1.3): hubung singkat, arus lebih, reverse power, sinkronisasi otomatis, under frequency, over/under voltage, diferensial, dan earth fault.', 'Isian form: nomor seri, tegangan, arus, frekuensi, total daya generator terhubung (kVA). Jalur ACS: pabrik punya MPA ber-ACS.', 'Circular 22-SV-185 catatan 13 dan 14 menentukan ambang daya per jenis switchboard.'],
   },
 ];
 
