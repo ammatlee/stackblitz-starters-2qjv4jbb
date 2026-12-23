@@ -16,6 +16,15 @@ const EXAMPLES: [string, string][] = [
   ['Barge', '✠ A100 Ⓘ P Barge, Crane, Deck Cargo, LA-C1(SWL 40 t)'],
 ];
 
+/** Sisipkan karakter kelas di depan teks, mengikuti urutan sertifikat (✠ A100 ① P). */
+function addCharacter(text: string, s: string): string {
+  const head = text.match(/^(?:(?:✠|A100|A90|①|P|L)(?![a-z0-9])\s*)*/)?.[0] ?? '';
+  const order = ['✠', 'A100', 'A90', '①', 'P', 'L'];
+  const parts = [...(head.match(/✠|A100|A90|①|P|L/g) ?? []), s];
+  const sorted = Array.from(new Set(parts)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return `${sorted.join(' ')} ${text.slice(head.length)}`;
+}
+
 /** Satu baris hasil: kode di kiri, arti di kanan. */
 function Row({ code, text, page, bad, children }: { code: string; text: string; page?: string; bad?: boolean; children?: React.ReactNode }) {
   return (
@@ -49,9 +58,10 @@ function Decoder() {
   return (
     <div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Notasi dari sertifikat kelas" className={`${inputCls} font-mono`} placeholder={'Tempel dari sertifikat, mis.\n✠ A100 ① P Oil Tanker (ESP), Crude, IW'} />
+      <p className="mt-1 text-xs text-slate-500">Simbol tidak ikut tersalin? Tempel teksnya saja, lalu tambahkan karakter kelas lewat tombol di bawah.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {['✠', '①', '⊗'].map((s) => (
-          <Button key={s} size="sm" aria-label={`Sisipkan ${s}`} onClick={() => setText((t) => `${t}${t && !/\s$/.test(t) ? ' ' : ''}${s} `)}>{s}</Button>
+        {['✠', 'A100', 'A90', '①', 'P', 'L'].map((s) => (
+          <Button key={s} size="sm" aria-label={`Sisipkan ${s}`} onClick={() => setText((t) => addCharacter(t, s))}>{s}</Button>
         ))}
         <span className="ml-auto text-xs text-slate-500">Contoh:</span>
         {EXAMPLES.map(([label, v]) => (

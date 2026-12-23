@@ -21,6 +21,10 @@ describe('baca notasi Vol.B', () => {
   it('menerima nama muatan bebas pada Chemical Tanker', () => {
     expect(unknowns('Chemical Tanker (ESP, FP >60 °C), Type 2, 2G, Palm acid oil')).toEqual([]);
   });
+  it('membaca salinan sertifikat dan situs BKI', () => {
+    expect(labels('✠A100P Pontoon , Max Deck Load 6 t/m²')).toEqual(['✠', 'A100', 'P', 'Pontoon', 'DL / SL / WHL / AXL / Md =…']);
+    expect(unknowns('Pontoon , DL = 6 t/m2')).toEqual([]);
+  });
   it('menandai yang tidak dikenal dan yang dihapus', () => {
     expect(unknowns('A100 XYZ')).toEqual(['XYZ']);
     expect(decodeNotation('HLP')[0].cat).toBe('lama');

@@ -105,7 +105,7 @@ function matchWords(seg: string, types: ShipType[]): Token[] {
 export function decodeNotation(input: string): Token[] {
   const out: Token[] = [];
   const types: ShipType[] = [];
-  for (const line of input.replace(/\bA\s+(100|90)\b/gi, 'A$1').split(/\n+/)) {
+  for (const line of input.replace(/\bA\s+(100|90)(?!\d)/gi, 'A$1').replace(/\b(A(?:100|90))(?=[A-Z①Ⓘ(])/g, '$1 ').split(/\n+/)) {
     let rest = line.trim();
     // karakter kelas: di awal baris, dipisah spasi
     for (;;) {

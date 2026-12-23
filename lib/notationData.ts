@@ -69,7 +69,7 @@ export const ENTRIES: Entry[] = [
   E('lambung', 'G', '3-2', 'Inner bottom / coaming / sekat memanjang diperkuat untuk grab.', 'G'),
   E('lambung', 'CTC', '3-2', 'Tangki muat oil tanker memenuhi Rules proteksi korosi.', 'CTC'),
   E('lambung', 'CPS', '3-3', 'Coating Performance Standard.', 'CPS'),
-  E('lambung', 'DL / SL / WHL / AXL / Md =…', '3-3', 'Batas maksimum: beban geladak (t/m²), stack, roda, gandar (ton), densitas muatan (t/m³).', '(DL|SL|WHL|AXL|Md) ?=.*'),
+  E('lambung', 'DL / SL / WHL / AXL / Md =…', '3-3', 'Batas maksimum: beban geladak (t/m²), stack, roda, gandar (ton), densitas muatan (t/m³).', '(DL|SL|WHL|AXL|Md) ?=.*|Max\\.? Deck Load(ing)?\\b.*'),
   E('lambung', 'STL', '3-3', 'Tanker shuttle dengan submerged turret loading.', 'STL'),
   E('lambung', 'LCS', '3-3', 'Komputer pemuatan untuk cek stabilitas dan kekuatan.', 'LCS'),
   E('lambung', 'ECC', '3-4', 'Dilengkapi untuk membawa kontainer (sesekali / sebagian muatan).', 'ECC'),
