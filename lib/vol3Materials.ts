@@ -608,7 +608,7 @@ export const CORROSION_ALLOWANCE: { key: string; label: string; c: number }[] = 
   { key: 'air', label: 'Baja: udara tekan', c: 1.0 }, { key: 'oil', label: 'Baja: minyak hidrolik dan minyak lumas', c: 0.3 }, { key: 'fuel', label: 'Baja: BBM', c: 1.0 },
   { key: 'cargo', label: 'Baja: minyak kargo', c: 2.0 }, { key: 'r1', label: 'Baja: refrigeran grup 1', c: 0.3 }, { key: 'r2', label: 'Baja: refrigeran grup 2', c: 0.5 },
   { key: 'sw', label: 'Baja: air laut', c: 3.0 }, { key: 'fw', label: 'Baja: air tawar', c: 0.8 },
-  { key: 'cu', label: 'Tembaga, kuningan, dan sejenisnya', c: 0.8 }, { key: 'cusn', label: 'Cu-Sn tanpa timbal; Cu-Ni dengan Ni ≥ 10 %', c: 0.5 },
+  { key: 'cu', label: 'Tembaga, kuningan, dan sejenisnya; Cu-Sn tanpa timbal', c: 0.8 }, { key: 'cusn', label: 'Cu-Ni dengan Ni ≥ 10 %', c: 0.5 },
 ];
 
 /** C.2.7 (3): tolerance allowance t = s0 / (1 − |a|/100), a toleransi negatif tebal (%). */
