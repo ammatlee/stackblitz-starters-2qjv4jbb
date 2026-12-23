@@ -475,10 +475,12 @@
        req: ['statutory', 'class'],
        app: NB_ES,
        ref: 'Pt.1 Vol.III Sect.1 D.6; Pt.1 Vol.IV Sect.3 B.1.9 sampai B.1.11; SOLAS Ch.II Reg.42',
+       measure: { label: 'Propulsi dan permesinan pendukung start kembali dari dead ship', unit: 'menit', op: '<=', limit: 30 },
        notes: [
          'Annex A tidak punya formulir untuk item ini. Ikuti Rules dan sea trial program.',
          'Vol.IV Sect.3 B.1.9: instalasi mesin harus bisa dioperasikan dari kondisi dead ship (B.1.10: generator darurat boleh dipakai bila suplai darurat tetap terjamin). Pasal B.1.9 tidak menyebut batas waktu.',
-         'Angka 30 menit di Vol.IV Sect.3 C.1.4 adalah syarat kapasitas sumber darurat untuk memulihkan propulsi setelah black-out (kapal yang butuh listrik untuk itu). Vol.IV Sect.21 D.3.2.2 mensyaratkan hal ini dibuktikan untuk kapal tersebut. Cek juga BKI Vol.III Sec.1 D.6.',
+         'Batas waktu: Vol.III Sec.1 D.6.2 mensyaratkan propulsi dan permesinan yang diperlukan bisa di-start kembali dalam 30 menit pada kondisi dead ship.',
+         'Untuk kapal yang butuh listrik untuk memulihkan propulsi, lihat juga Vol.IV Sect.3 C.1.4 dan Sect.21 D.3.2.2.',
        ],
      },
      {
@@ -608,7 +610,7 @@
        group: 'endur',
        req: ['recommended'],
        app: NB_MM,
-       ref: 'Pt.1 Vol.III Sect.2 A.2',
+       ref: 'Pt.1 Vol.III Sect.1 E.6 dan Tabel 1.3',
        criteria: [met('Isi', 'Kapasitas terukur dibandingkan nominal per ruangan, pada kondisi harbour, manoeuvring dan sea', 'Annex A, hlm. A-46')],
      },
      {
