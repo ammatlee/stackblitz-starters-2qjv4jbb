@@ -90,6 +90,8 @@ const RETEST_V = v('Sec. 2 H (retest)');
 const rw = (text: string, need: string): RuleRef => wait(text, `ITS apa adanya; belum dicocokkan: perlu ${need}.`);
 const v4 = (text: string, note?: string): RuleRef => ({ text: `Vol.IV ${text}`, status: 'ok', note });
 const wv = (text: string, note?: string): RuleRef => ({ text: `Vol.W ${text}`, status: 'ok', note });
+const v2 = (text: string, note?: string): RuleRef => ({ text: `Vol.II ${text}`, status: 'ok', note });
+const v6 = (text: string, note?: string): RuleRef => ({ text: `Vol.VI ${text}`, status: 'ok', note });
 const DRIVE_MOTOR_NOTE = 'Penggerak (motor listrik > 100 kW) disertifikasi menurut C-E02E; mesin diesel menurut C-M04E.';
 
 const MPA = 'Manufaktur punya Manufacturing Process Approval (MPA) BKI: cek di OGS atau situs BKI, masih berlaku, surveilans berkala sudah dilakukan.';
@@ -286,8 +288,8 @@ export const PROCEDURES: Procedure[] = [
           ok('Gambar rudder yang disetujui'),
         ],
       },
-      { name: 'NDT (MT/PT dan UT)', refs: [wait('Rules for Welding (Pt.1, Vol.VI) Sec. 12 I.6.5', 'Belum dicocokkan: perlu Vol.VI.')] },
-      { name: 'Uji kebocoran (selain rudder pelat tunggal)', refs: [wait('Rules for Welding (Pt.1, Vol.VI) Sec. 12 I.5', 'Belum dicocokkan: perlu Vol.VI.')] },
+      { name: 'NDT (MT/PT dan UT)', refs: [v6('Sec. 12 I.6.5', 'Sambungan coupling horizontal ke badan rudder dan ke rudder stock: quality grade 1, UT 100 % dan uji retak permukaan 100 %.')] },
+      { name: 'Uji kebocoran (selain rudder pelat tunggal)', refs: [v6('Sec. 12 I.5', 'Uji kebocoran mengikuti Vol.II, sebelum dicat atau disemen. Dengan persetujuan BKI boleh diganti metode lain, mis. udara bertekanan atau vakum.')] },
     ],
     retest: RETEST_V,
     report: 'F22.1.01',
@@ -363,7 +365,7 @@ export const PROCEDURES: Procedure[] = [
       { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar pintu kedap air yang disetujui')] },
       {
         name: 'Uji kekedapan',
-        refs: [wait('Rules for Hull (Pt.1, Vol.II) Sec. 17 B.6.4.1', 'Belum dicocokkan: perlu Vol.II.'), ext('IACS UI SC 156 butir 5.4')],
+        refs: [upd('Vol.II Sec. 11 A.3.1.8', 'Sebelumnya merujuk Sec. 17 B.6.4.1, yang merupakan uji hatch cover. Sebelum dipasang: pintu dan frame diuji dengan head air setinggi bulkhead deck. Setelah dipasang: hose test atau soap test dan uji operasi.'), ext('IACS UI SC 156 butir 5.4')],
       },
       { name: 'Uji kemiringan 15°', refs: [ext('IACS UR S butir 14.2.3 dan ISO 17940:2015')] },
     ],
@@ -381,7 +383,7 @@ export const PROCEDURES: Procedure[] = [
     materialFrom: ['C-H01E (pelat)'],
     tests: [
       { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar hatch cover yang disetujui')] },
-      { name: 'Uji kekedapan', refs: [wait('Rules for Hull (Pt.1, Vol.II) Sec. 17 B.6.4.1', 'Belum dicocokkan: perlu Vol.II.')] },
+      { name: 'Uji kekedapan', refs: [v2('Sec. 17 B.6.4', 'Self-tightening steel hatch cover di weather deck dan superstructure terbuka: hose test tekanan ≥ 2 bar, jarak nozzle ≤ 1,5 m, diameter nozzle ≥ 12 mm. Uji fungsi sistem hatch cover disaksikan surveyor.')] },
     ],
     retest: RETEST_V,
     report: 'F22.1.01',
@@ -556,7 +558,7 @@ export const PROCEDURES: Procedure[] = [
     materialFrom: ['C-H04E (round bar)', 'C-H05E (pipa)'],
     tests: [
       { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar silinder hidrolik yang disetujui')] },
-      { name: 'NDT sambungan las (MT/PT dan UT)', refs: [wait('Rules for Welding (Pt.1, Vol.VI), termasuk Annex F tentang kriteria penilaian', 'Belum dicocokkan: perlu Vol.VI.')] },
+      { name: 'NDT sambungan las (MT/PT dan UT)', refs: [v6('Annex F', 'Batas imperfeksi las baja menurut ISO 5817 (level B, C, D). Level yang berlaku mengikuti gambar yang disetujui.')] },
       {
         name: 'Uji tekan dan kekedapan',
         refs: [upd('Vol.III Sec. 14 A.6.2 (Pressure and tightness tests)', 'ITS menyebut "Sec. 14 A.5.2". Di Vol.III Juli 2026 butir A.5 adalah Power and dimensioning; uji pabrik ada di A.6.')],
@@ -607,7 +609,7 @@ export const PROCEDURES: Procedure[] = [
       { group: 'Kelas II', name: 'Uji material', refs: [v3('Sec. 8 B.4.2', 'Cukup sertifikat inspeksi manufaktur.')] },
       { group: 'Kelas III', name: 'Uji material', refs: [v3('Sec. 8 B.4.3', 'Cukup laporan uji manufaktur.')] },
       { name: 'Inspeksi visual dan dimensi', refs: [ok('Gambar air receiver yang diperiksa')] },
-      { name: 'NDT', refs: [wait('Rules for Welding (Pt.1, Vol.VI) Sec. 14 I.4.1.2 atau 4.1.3', 'Belum dicocokkan: perlu Vol.VI.')] },
+      { name: 'NDT', refs: [v6('Sec. 14 I.4.1.2 atau 4.1.3', 'v > 0,85: RT 100 % las memanjang dan 25 % las keliling, uji retak permukaan min. 10 %. v ≤ 0,85: manufaktur menguji acak sekitar 2 % las memanjang (10 % bila tebal > 15 mm) dengan RT atau UT. Las nozzle dan reinforcing plate: lihat pasalnya.')] },
       {
         name: 'Uji tekan hidrostatik',
         refs: [v3('Sec. 8 F.1.2', 'Tekanan uji = 1,5 × tekanan kerja maksimum yang diizinkan (MAWP), minimum MAWP + 1 bar; bila tekanan desain lebih tinggi dari MAWP, 1,5 × tekanan desain. Tidak boleh ada deformasi permanen.')],
@@ -821,7 +823,7 @@ export const PROCEDURES: Procedure[] = [
     scope: 'Winch untuk towing, penanganan kargo, ramp door, hoisting gear, penutup palka, dan lifeboat.',
     prerequisites: ['Gambar winch sudah disetujui Kantor Pusat. Bila belum, kirim lewat OGS atau BKI Armada.', 'Motor penggerak > 100 kW disertifikasi menurut C-E02E.', NDT_NOTE],
     tests: [
-      { group: 'Towing winch', name: 'Uji beban', refs: [rw('Rules for Hull (Pt.1, Vol.II) Sec. 27', 'Vol.II')] },
+      { group: 'Towing winch', name: 'Uji beban', refs: [v2('Sec. 27 C.6.1.3', 'Workshop: uji operasi pada rated load, hauling speed saat endurance test, uji rem minimal sebesar bollard pull.'), v2('Sec. 27 C.6.2.4', 'Di kapal: operasi dari semua control station, quick-release, uji beban sebesar holding power saat bollard pull test.')] },
       { group: 'Cargo handling, ramp door, hoisting gear, hatch cover', name: 'Uji beban', refs: [rw('Regulation for Construction and Survey Lifting Appliances (Pt.6, Vol.IV) Sec. 13 Tabel 13-1', 'Pt.6 Vol.IV')] },
       { group: 'Lifeboat winch', name: 'Uji beban', refs: [rw('Regulations for Life Saving Launching Appliances (Pt.6, Vol.III) Sec. 8.2.5', 'Pt.6 Vol.III')] },
     ],

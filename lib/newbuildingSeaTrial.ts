@@ -478,7 +478,7 @@
        notes: [
          'Annex A tidak punya formulir untuk item ini. Ikuti Rules dan sea trial program.',
          'Vol.IV Sect.3 B.1.9: instalasi mesin harus bisa dioperasikan dari kondisi dead ship (B.1.10: generator darurat boleh dipakai bila suplai darurat tetap terjamin). Pasal B.1.9 tidak menyebut batas waktu.',
-         'Angka 30 menit di Vol.IV Sect.3 C.1.4 adalah syarat kapasitas sumber darurat untuk memulihkan propulsi setelah black-out (kapal yang butuh listrik untuk itu), bukan kriteria lulus uji dead ship. Cek juga BKI Vol.III Sec.1 D.6.',
+         'Angka 30 menit di Vol.IV Sect.3 C.1.4 adalah syarat kapasitas sumber darurat untuk memulihkan propulsi setelah black-out (kapal yang butuh listrik untuk itu), dan Vol.IV Sect.21 D.3.2.2 mensyaratkan pembuktiannya (30 menit setelah black-out, dari kondisi dead ship) untuk kapal yang butuh listrik untuk memulihkan propulsi. Cek juga BKI Vol.III Sec.1 D.6.',
        ],
      },
      {
