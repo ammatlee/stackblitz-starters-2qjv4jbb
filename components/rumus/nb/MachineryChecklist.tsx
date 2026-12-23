@@ -44,15 +44,23 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const inp = (k: string, label: string) => {
     fields.push({ key: k, label });
-    return <input key={k} inputMode="decimal" aria-label={label} placeholder={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />;
+    return (
+      <label key={k} className="block">
+        <span className="block truncate text-[10px] text-slate-500">{label}</span>
+        <input inputMode="decimal" aria-label={label} placeholder={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />
+      </label>
+    );
   };
   const sel = (k: string, label: string, options: [string, string][]) => {
     fields.push({ key: k, label, options });
     return (
-    <select key={k} aria-label={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)}>
-      <option value="">{label}</option>
-      {options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
-    </select>
+    <label key={k} className="block">
+      <span className="block truncate text-[10px] text-slate-500">{label}</span>
+      <select aria-label={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)}>
+        <option value="">{label}</option>
+        {options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
+      </select>
+    </label>
     );
   };
 
@@ -170,7 +178,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Casing dengan bearing terpadu, kapal nozzle rudder kelas es', 'Tidak boleh besi kelabu', 'Sec. 14 A.3.1.2'],
       ['Pipa hidrolik', 'Baja seamless atau las memanjang; pipa tarik dingin teranil tidak boleh', 'Sec. 14 A.3.1.3'],
       ['Uji material', 'Komponen penerus gaya dan casing bertekanan diuji di bawah pengawasan BKI (Vol.V); pipa menurut Tabel 11.3; steering manual kecil boleh dibebaskan', 'Sec. 14 A.3.2'],
-      ['Uji tekan komponen', tp ? `${bar(tp.bar)}. ${tp.basis}` : 'isi pc', 'Sec. 14 A.6.2'],
+      ['Uji tekan komponen', tp ? `${bar(tp.bar)} (pc ${pc} bar). ${tp.basis} Semua komponen bertekanan diuji tekan; pipa, valve, dan fitting menurut Sec. 11 B.4 dan T.5; uji kekedapan pada komponen yang sesuai.` : 'isi tekanan desain pc untuk menghitung tekanan uji', 'Sec. 14 A.6.2'],
       ['Uji power unit di bangku uji', 'Pompa power unit: type test min. 100 jam, bergantian idling dan beban maksimum; boleh dibebaskan bila terbukti andal. Hidrolik dengan daya ≥ 50 kW disaksikan surveyor', 'Sec. 14 A.6.1'],
       ['Final inspection, uji tekan, uji operasi', 'Overload protection disetel; bila pabrik tak punya fasilitas, uji di kapal dengan uji fungsi tanpa beban di pabrik', 'Sec. 14 A.6.3'],
       ['Dua power unit identik', two === null ? 'isi jenis kapal dan GT' : two ? 'Wajib (tanker, kimia, gas ≥ 10.000 GT; kapal lain ≥ 70.000 GT)' : 'Tidak wajib pada ukuran ini', 'Sec. 14 A.4.2.1'],
@@ -185,7 +193,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     const kw = n('kw');
     inputs = [inp('pc', 'Tek. desain pc (bar)'), inp('kw', 'Daya penggerak (kW)')];
     rows = [
-      ['Uji tekan komponen bertekanan', tp ? `${bar(tp.bar)}. ${tp.basis}` : 'isi pc', 'Sec. 14 A.6.2'],
+      ['Uji tekan komponen bertekanan', tp ? `${bar(tp.bar)} (pc ${pc} bar). ${tp.basis} Uji kekedapan pada komponen yang sesuai.` : 'isi tekanan desain pc untuk menghitung tekanan uji', 'Sec. 14 A.6.2'],
       ['Uji pompa dan motor hidrolik di pabrik', kw === null ? 'isi daya' : kw >= 50 ? 'Menurut Vol.W Sec. 3 L, disaksikan surveyor (daya ≥ 50 kW)' : 'Menurut Vol.W Sec. 3 L, tanpa saksi wajib (daya < 50 kW)', 'Sec. 14 A.6.1.3'],
       ['Type test pompa power unit steering', 'Min. 100 jam, bergantian idling dan beban maksimum pada tekanan kerja maksimum; tanpa pemanasan abnormal atau getaran berlebih; bongkar dan periksa setelahnya', 'Sec. 14 A.6.1.4'],
       ['Material dinding bertekanan pompa dan motor', 'Mengikuti Sec. 11 B (lihat checklist valve untuk material dan sertifikat)', 'Sec. 14 F.2.1.3'],
@@ -367,7 +375,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
           {rows.map(([name, req, ref]) => (
             <tr key={name}>
               <td className={TD}>
-                <Fold title={<span className="font-semibold">{name}</span>}>
+                <Fold title={<><span className="font-semibold">{name}</span><span className="block truncate text-[11px] font-normal text-teal-700">{req.split('. ')[0]}</span></>}>
                   <p>Batas terima: {req}</p>
                   <p className="text-[10px] text-slate-500">{/^Sec\./.test(ref) ? `Vol.III ${ref}` : ref}</p>
                 </Fold>

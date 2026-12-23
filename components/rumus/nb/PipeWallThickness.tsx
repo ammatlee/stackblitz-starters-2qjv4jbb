@@ -29,15 +29,23 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const inp = (k: string, label: string) => {
     fields.push({ key: k, label });
-    return <input key={k} inputMode="decimal" aria-label={label} placeholder={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />;
+    return (
+      <label key={k} className="block">
+        <span className="block truncate text-[10px] text-slate-500">{label}</span>
+        <input inputMode="decimal" aria-label={label} placeholder={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />
+      </label>
+    );
   };
   const sel = (k: string, label: string, options: [string, string][]) => {
     fields.push({ key: k, label, options });
     return (
-      <select key={k} aria-label={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)}>
-        <option value="">{label}</option>
-        {options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
-      </select>
+      <label key={k} className="block">
+        <span className="block truncate text-[10px] text-slate-500">{label}</span>
+        <select aria-label={label} className={IN} value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)}>
+          <option value="">{label}</option>
+          {options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
+        </select>
+      </label>
     );
   };
   const auto = pipeClassFor((v.med || '') as PipeMedium | '', n('pc'), n('t'));
