@@ -652,3 +652,58 @@ export function pipeHydroTestPressure(i: { pc: number | null; sigma100?: number 
 
 /** B.4.3.2: koil pemanas di tangki dan pipa BBM diuji tidak kurang dari 1,5 · PR dan tidak kurang dari 4 bar. */
 export const heatingCoilTestPressure = (pr: number | null): number | null => (ok(pr) && (pr as number) > 0 ? round(Math.max(1.5 * (pr as number), 4)) : null);
+
+// ───────────────────────────── Kelompok tebal pipa baja menurut sistem dan lokasi (Sec. 11 Tabel 11.5, 11.22a) ─────────────────────────────
+
+export const T115_SYSTEMS = [
+  'Bilge', 'Ballast', 'Air laut', 'BBM', 'Minyak lumas', 'Minyak termal', 'Uap', 'Kondensat', 'Air umpan', 'Air minum', 'Air pendingin tawar', 'Udara tekan', 'Hidrolik',
+] as const;
+export const T115_LOCATIONS = [
+  'Kamar mesin', 'Cofferdam / ruang kosong', 'Palka kargo', 'Tangki ballast', 'Tangki BBM dan changeover', 'Tangki air pendingin tawar', 'Tangki minyak lumas', 'Tangki minyak hidrolik',
+  'Tangki air minum', 'Tangki minyak termal', 'Tangki kondensat dan air umpan', 'Akomodasi', 'Tangki kargo kapal tanker', 'Cofferdam kapal tanker', 'Kamar pompa kargo', 'Geladak cuaca',
+] as const;
+
+/** M, N, D = kelompok tebal; X = pipa tidak boleh dipasang; − = hanya dengan persetujuan khusus BKI; F1 = lihat Sec. 15 B.4.3. Per lokasi, 13 sistem sesuai urutan T115_SYSTEMS. Dibaca dari gambar Tabel 11.5; sel gabungan diperiksa satu per satu. */
+type Cell = 'M' | 'N' | 'D' | 'X' | '-' | 'F1';
+const col = (s: string): Cell[] => s.split(' ').map((c) => c as Cell);
+const T115: Cell[][] = [
+  col('M M M N N N N N N N N N N'), // kamar mesin
+  col('M M M M M M M M M M M M M'), // cofferdam, ruang kosong
+  col('M D D D - M M M M M M M M'), // palka kargo
+  col('D M M D X M M M X X X M M'), // tangki ballast
+  col('D D D N X M M M X X D M M'), // tangki BBM dan changeover
+  col('X X X X X M M M X X N M X'), // tangki air pendingin tawar
+  col('X X X X N M M M X X D M X'), // tangki minyak lumas
+  col('X X X X - - - - X X X N N'), // tangki minyak hidrolik
+  col('X X X X X X X X X N X X X'), // tangki air minum
+  col('X X X X X N X X X X X N X'), // tangki minyak termal
+  col('X X X X X X N N N X X X X'), // tangki kondensat dan air umpan
+  col('M X M X X X N N X N X N X'), // akomodasi (air laut: pipa pembuangan air laut, Sec. 11 T)
+  col('X F1 X X X M M M X X X X N'), // tangki kargo kapal tanker
+  col('M - - - - - - - X X - N N'), // cofferdam kapal tanker
+  col('M M M - - N N N X X - N N'), // kamar pompa kargo
+  col('- N N N N N N N N N N N N'), // geladak cuaca
+];
+
+export type PipeGroupResult = { group: SteelPipeGroup | null; text: string };
+export function pipeGroupFor(system: number | null, location: number | null): PipeGroupResult | null {
+  if (system === null || location === null || !Number.isInteger(system) || !Number.isInteger(location)) return null;
+  const cell = T115[location]?.[system];
+  if (!cell) return null;
+  if (cell === 'M' || cell === 'N' || cell === 'D') return { group: cell, text: `Kelompok ${cell}` };
+  if (cell === 'X') return { group: null, text: 'Pipa tidak boleh dipasang di lokasi ini' };
+  if (cell === '-') return { group: null, text: 'Hanya dengan persetujuan khusus BKI' };
+  return { group: null, text: 'Lihat Sec. 15 B.4.3' };
+}
+
+export type AirPipeLocation = 'same_tanks' | 'other_tanks' | 'above_weather' | 'below_weather' | 'cargo_holds' | 'machinery';
+export const AIR_PIPE_LOCATION_LABEL: Record<AirPipeLocation, string> = {
+  same_tanks: 'Pipa udara, overflow, sounding: tangki dengan media sama',
+  other_tanks: 'Pipa udara, overflow, sounding: tangki dengan media berbeda',
+  above_weather: 'Pipa udara, overflow, sounding: di atas geladak cuaca',
+  below_weather: 'Pipa udara, overflow, sounding: di bawah geladak cuaca',
+  cargo_holds: 'Pipa udara, overflow, sounding: palka kargo',
+  machinery: 'Pipa udara, overflow, sounding: kamar mesin',
+};
+/** Tabel 11.22a, baris pipa udara, overflow, dan sounding (baris pembuangan dan sanitary tetap dipilih manual dari tabel). */
+export const airPipeGroupFor = (loc: AirPipeLocation | ''): AirPipeGroup | null => (loc === '' ? null : ({ same_tanks: 'A', other_tanks: 'C', above_weather: 'C', below_weather: 'A', cargo_holds: 'A', machinery: 'A' } as const)[loc]);

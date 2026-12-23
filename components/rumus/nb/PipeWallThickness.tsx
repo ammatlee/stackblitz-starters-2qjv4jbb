@@ -6,10 +6,10 @@ import type { MachField } from '../../../lib/machineryReport';
 import type { PipeClass } from '../../../lib/materialProcedures';
 import {
   CERT_LABEL, COPPER_SIGMA, CORROSION_ALLOWANCE, PIPE_MEDIUM_LABEL, SIGMA_AB,
-  airPipeMinThickness, copperPipeMinThickness, copperSigmaPerm, fuelPipeDesignPressure, heatingCoilTestPressure, pipeCertificate, pipeClassFor, pipeHydroTestPressure, pipeWallThickness,
+  AIR_PIPE_LOCATION_LABEL, T115_LOCATIONS, T115_SYSTEMS, airPipeGroupFor, airPipeMinThickness, pipeGroupFor, copperPipeMinThickness, copperSigmaPerm, fuelPipeDesignPressure, heatingCoilTestPressure, pipeCertificate, pipeClassFor, pipeHydroTestPressure, pipeWallThickness,
   stainlessPipeMinThickness, steelPipeMinThickness, steelSigmaPerm, toleranceAllowance,
 } from '../../../lib/vol3Materials';
-import type { AirPipeGroup, PipeMedium, SteelPipeGroup, SteelPipeMaterial } from '../../../lib/vol3Materials';
+import type { AirPipeGroup, AirPipeLocation, PipeMedium, SteelPipeGroup, SteelPipeMaterial } from '../../../lib/vol3Materials';
 import { DraftBar, useMachineryDraft } from './checklistPersist';
 
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
@@ -44,7 +44,9 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
   const cls = ((v.cls || auto) || null) as PipeClass | null;
   const da = n('da');
   const kind = v.kind || 'steel';
-  const minS = kind === 'steel' ? steelPipeMinThickness(da, (v.grp || '') as SteelPipeGroup | '') : kind === 'stainless' ? stainlessPipeMinThickness(da) : copperPipeMinThickness(da, kind === 'copper' ? 'copper' : 'alloy');
+  const locGroup = pipeGroupFor(v.sys ? Number(v.sys) : null, v.loc ? Number(v.loc) : null);
+  const grpEff = (v.grp || locGroup?.group || '') as SteelPipeGroup | '';
+  const minS = kind === 'steel' ? steelPipeMinThickness(da, grpEff) : kind === 'stainless' ? stainlessPipeMinThickness(da) : copperPipeMinThickness(da, kind === 'copper' ? 'copper' : 'alloy');
   const cert = pipeCertificate(cls, n('dn'));
   const sig = kind === 'steel' ? steelSigmaPerm({ material: (v.mat || '') as SteelPipeMaterial | '', cls, rm20: n('rm'), yieldT: n('re'), tempC: n('t') }) : null;
   const cuSig = kind === 'copper' || kind === 'alloy' ? copperSigmaPerm(v.cu || '', n('t')) : null;
@@ -53,11 +55,13 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
   const t = n('ts');
   const fuelP = v.med === 'fuel_oil' ? fuelPipeDesignPressure(n('pc'), n('t')) : null;
   const test = pipeHydroTestPressure({ pc: n('pc'), steel: kind === 'steel', tempC: n('t'), sigma100: n('s100'), sigmaT: n('st') });
-  const airMin = airPipeMinThickness(da, (v.ag || '') as AirPipeGroup | '');
+  const airGroup = (v.ag || airPipeGroupFor((v.al || '') as AirPipeLocation | '') || '') as AirPipeGroup | '';
+  const airMin = airPipeMinThickness(da, airGroup);
   const coil = heatingCoilTestPressure(n('pc'));
   const rows: [string, string, string][] = [
     ['Kelas pipa dari media', auto ? `Kelas ${auto} (dipakai bila kelas di atas kosong)` : 'pilih media; untuk uap, minyak, air, dan udara isi pc dan suhu', 'Sec. 11 Tabel 11.1'],
     ['Sertifikat material pipa', cert ? `${cert.cert ? CERT_LABEL[cert.cert] : '—'}. ${cert.basis}` : 'isi kelas dan DN', 'Sec. 11 Tabel 11.3'],
+    ['Kelompok tebal dari sistem dan lokasi (baja)', locGroup ? `${locGroup.text}${locGroup.group && v.grp && v.grp !== locGroup.group ? `; kelompok yang dipilih manual (${v.grp}) dipakai` : ''}. Dibaca dari gambar Tabel 11.5, konfirmasi dengan Rules` : 'pilih sistem dan lokasi pipa', 'Sec. 11 Tabel 11.5'],
     ['Tebal minimum', minS === null ? 'isi diameter luar (dan kelompok N, M, D untuk baja); di luar tabel bila tidak muncul' : `${minS} mm`, kind === 'steel' ? 'Sec. 11 Tabel 11.6' : kind === 'stainless' ? 'Sec. 11 Tabel 11.7' : 'Sec. 11 Tabel 11.8'],
     ['σperm', sigma === null ? 'isi data (baja: sampai 350 °C; tembaga: 50 sampai 300 °C)' : `${sigma} N/mm²${sig ? ` (Rm/A = ${sig.byTensile}; Re/B = ${sig.byYield})` : ''}`, kind === 'steel' ? 'Sec. 11 C.2.3.1, Tabel 11.10' : 'Sec. 11 Tabel 11.9'],
     ['Tebal hitung s = s0 + c + b', calc ? `s0 ${calc.s0}; b ${calc.b}; s ${calc.s} mm${minS !== null ? `; dipakai terbesar dari s dan minimum: ${Math.max(calc.s, minS)} mm` : ''}` : 'isi da, pc, σperm (v, c, R opsional)', 'Sec. 11 rumus (1), (1a), (2)'],
@@ -65,7 +69,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
     ...(v.med === 'fuel_oil' ? [['Tekanan desain pipa BBM', fuelP === null ? 'isi pc (sebagai PB) dan suhu' : `${fuelP} bar`, 'Sec. 11 Tabel 11.4'] as [string, string, string]] : []),
     ['Uji hidrolik sebelum dipasang (kelas I dan II, serta uap, air umpan, udara tekan, BBM dengan PR > 3,5 bar)', test ? `${test.bar} bar. ${test.basis}` : n('t') !== null && (n('t') as number) > 300 && kind === 'steel' ? 'baja di atas 300 °C: isi σperm pada 100 °C dan pada suhu desain' : 'isi pc', 'Sec. 11 B.4.2.1'],
     ['Uji koil pemanas di tangki dan pipa BBM', coil === null ? 'isi pc' : `≥ ${coil} bar (tidak kurang dari 1,5 · PR dan 4 bar)`, 'Sec. 11 B.4.3.2'],
-    ['Pipa udara, overflow, sounding, sanitary: tebal minimum', airMin === null ? 'pilih kelompok A, B, atau C (Tabel 11.22a) dan isi da (38 sampai 457,2 mm)' : `${airMin} mm`, 'Sec. 11 Tabel 11.22b'],
+    ['Pipa udara, overflow, sounding, sanitary: tebal minimum', airMin === null ? 'pilih lokasi pipa udara atau kelompok A, B, C (Tabel 11.22a) dan isi da (38 sampai 457,2 mm)' : `kelompok ${airGroup}: ${airMin} mm`, 'Sec. 11 Tabel 11.22b'],
     ['Pipa material khusus (selang, komposit): uji tahan api', 'Untuk pipa BBM, oli lumas, oli hidrolik, dan air laut yang kebocorannya dapat menyebabkan kebakaran atau banjir di kamar mesin: pipa pada tekanan desain (min. 0,5 MPa) dan suhu desain (min. 80 °C) dengan fluida mengalir, dikenai api 800 °C selama 30 menit; lalu uji tekan 2 × tekanan desain (min. 1 MPa) tanpa kelainan', 'Vol.W Sec. 3 N Tabel 3.13'],
     ['Tebal terukur', t === null ? 'isi tebal terukur' : minS !== null && t < minS ? `${t} mm: di bawah minimum ${minS} mm` : calc && t < calc.s ? `${t} mm: di bawah tebal hitung ${calc.s} mm` : `${t} mm: memenuhi yang terisi`, 'Sec. 11 C.1 dan C.2'],
   ];
@@ -79,7 +83,9 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         {inp('dn', 'DN')}
         {sel('kind', 'Jenis pipa', [['steel', 'Baja'], ['stainless', 'Stainless austenitik'], ['copper', 'Tembaga'], ['alloy', 'Paduan tembaga']])}
         {inp('da', 'Diameter luar da (mm)')}
-        {kind === 'steel' && sel('grp', 'Kelompok tebal', [['N', 'N'], ['M', 'M'], ['D', 'D']])}
+        {kind === 'steel' && sel('sys', 'Sistem pipa (Tabel 11.5)', T115_SYSTEMS.map((x, i) => [String(i), x] as [string, string]))}
+        {kind === 'steel' && sel('loc', 'Lokasi pipa (Tabel 11.5)', T115_LOCATIONS.map((x, i) => [String(i), x] as [string, string]))}
+        {kind === 'steel' && sel('grp', 'Kelompok tebal (kosong = dari sistem dan lokasi)', [['N', 'N'], ['M', 'M'], ['D', 'D']])}
         {kind === 'steel' && sel('mat', 'Material (A, B)', (Object.keys(SIGMA_AB) as SteelPipeMaterial[]).map((k) => [k, SIGMA_AB[k].label] as [string, string]))}
         {kind === 'steel' && inp('rm', 'Rm 20 °C (N/mm²)')}
         {kind === 'steel' && inp('re', 'ReH atau Rp0,2 pada suhu desain')}
@@ -93,7 +99,8 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         {inp('c', 'Korosi c (mm)')}
         {inp('tol', 'Toleransi negatif tebal (%)')}
         {inp('r', 'Radius tekuk R (mm)')}
-        {sel('ag', 'Kelompok pipa udara (A, B, C)', [['A', 'A'], ['B', 'B'], ['C', 'C']])}
+        {sel('al', 'Lokasi pipa udara (Tabel 11.22a)', (Object.keys(AIR_PIPE_LOCATION_LABEL) as AirPipeLocation[]).map((k) => [k, AIR_PIPE_LOCATION_LABEL[k]] as [string, string]))}
+        {sel('ag', 'Kelompok pipa udara manual (A, B, C)', [['A', 'A'], ['B', 'B'], ['C', 'C']])}
         {inp('ts', 'Tebal terukur (mm)')}
       </div>
       <table className="w-full border-collapse">
@@ -120,7 +127,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         fileBase="Pipa-Vol3"
         report={() => buildMachineryReport({ procedureTitle: title, heading: 'Pipa, Vol.III Sec. 11 Juli 2026', fields, v, rows: rows.map(([a, b, c]) => [a, b, c] as [string, string, string]), res, source: 'Rules for Machinery Installations (Pt.1, Vol.III), BKI edisi Juli 2026, Sec. 11' })}
       />
-      <p className="mt-1 text-[11px] text-slate-500">Matriks kelompok tebal per sistem dan lokasi (Tabel 11.5 dan 11.22a) belum dimasukkan; pilih kelompok dari tabel itu.</p>
+      <p className="mt-1 text-[11px] text-slate-500">Tabel 11.22a hanya baris pipa udara, overflow, dan sounding yang otomatis; untuk pipa pembuangan dan sanitary pilih kelompok A, B, C manual dari tabel.</p>
     </div>
   );
 }

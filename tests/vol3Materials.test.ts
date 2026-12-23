@@ -29,6 +29,11 @@ import {
   fuelPipeDesignPressure,
   heatingCoilTestPressure,
   pipeHydroTestPressure,
+  AIR_PIPE_LOCATION_LABEL,
+  T115_LOCATIONS,
+  T115_SYSTEMS,
+  airPipeGroupFor,
+  pipeGroupFor,
 } from '../lib/vol3Materials';
 
 describe('sertifikat material pipa dan valve (Sec. 11 Tabel 11.3)', () => {
@@ -360,5 +365,51 @@ describe('pipa BBM, pipa udara, dan uji tekan (Sec. 11 Tabel 11.4, 11.22b, B.4)'
     expect(heatingCoilTestPressure(2)).toBe(4);
     expect(heatingCoilTestPressure(6)).toBe(9);
     expect(heatingCoilTestPressure(null)).toBeNull();
+  });
+});
+
+
+describe('kelompok tebal pipa menurut sistem dan lokasi (Tabel 11.5, 11.22a)', () => {
+  const sys = (n: string) => T115_SYSTEMS.indexOf(n as (typeof T115_SYSTEMS)[number]);
+  const loc = (n: string) => T115_LOCATIONS.indexOf(n as (typeof T115_LOCATIONS)[number]);
+  it('ukuran matriks: 13 sistem, 16 lokasi', () => {
+    expect(T115_SYSTEMS.length).toBe(13);
+    expect(T115_LOCATIONS.length).toBe(16);
+    for (let l = 0; l < 16; l++) for (let s = 0; s < 13; s++) expect(pipeGroupFor(s, l)).toBeTruthy();
+  });
+  it('sel yang jelas di gambar', () => {
+    expect(pipeGroupFor(sys('Bilge'), loc('Kamar mesin'))?.group).toBe('M');
+    expect(pipeGroupFor(sys('BBM'), loc('Kamar mesin'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Hidrolik'), loc('Kamar mesin'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Uap'), loc('Cofferdam / ruang kosong'))?.group).toBe('M');
+    expect(pipeGroupFor(sys('Bilge'), loc('Palka kargo'))?.group).toBe('M');
+    expect(pipeGroupFor(sys('Ballast'), loc('Palka kargo'))?.group).toBe('D');
+    expect(pipeGroupFor(sys('Bilge'), loc('Tangki ballast'))?.group).toBe('D');
+    expect(pipeGroupFor(sys('Ballast'), loc('Tangki ballast'))?.group).toBe('M');
+    expect(pipeGroupFor(sys('BBM'), loc('Tangki BBM dan changeover'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Minyak lumas'), loc('Tangki minyak lumas'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Air minum'), loc('Tangki air minum'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Bilge'), loc('Geladak cuaca'))?.text).toBe('Hanya dengan persetujuan khusus BKI');
+    expect(pipeGroupFor(sys('Hidrolik'), loc('Geladak cuaca'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Uap'), loc('Akomodasi'))?.group).toBe('N');
+    expect(pipeGroupFor(sys('Air laut'), loc('Akomodasi'))?.group).toBe('M');
+  });
+  it('X dan tanda lain', () => {
+    expect(pipeGroupFor(sys('Minyak lumas'), loc('Tangki ballast'))?.group).toBeNull();
+    expect(pipeGroupFor(sys('Minyak lumas'), loc('Tangki ballast'))?.text).toBe('Pipa tidak boleh dipasang di lokasi ini');
+    expect(pipeGroupFor(sys('Ballast'), loc('Tangki kargo kapal tanker'))?.text).toBe('Lihat Sec. 15 B.4.3');
+    expect(pipeGroupFor(sys('Minyak lumas'), loc('Palka kargo'))?.text).toBe('Hanya dengan persetujuan khusus BKI');
+    expect(pipeGroupFor(null, 1)).toBeNull();
+    expect(pipeGroupFor(0, 99)).toBeNull();
+  });
+  it('pipa udara, overflow, sounding (Tabel 11.22a)', () => {
+    expect(airPipeGroupFor('same_tanks')).toBe('A');
+    expect(airPipeGroupFor('other_tanks')).toBe('C');
+    expect(airPipeGroupFor('above_weather')).toBe('C');
+    expect(airPipeGroupFor('below_weather')).toBe('A');
+    expect(airPipeGroupFor('cargo_holds')).toBe('A');
+    expect(airPipeGroupFor('machinery')).toBe('A');
+    expect(airPipeGroupFor('')).toBeNull();
+    expect(Object.keys(AIR_PIPE_LOCATION_LABEL).length).toBe(6);
   });
 });
