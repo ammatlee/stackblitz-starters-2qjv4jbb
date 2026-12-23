@@ -391,7 +391,7 @@ function Inner() {
     await load();
   };
 
-  if (route.projectId && supabase && list === null) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-500">Memuat…</main>;
+  if (route.projectId && supabase && list === null) return <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-slate-500">Memuat proyek…</main>;
 
   // satu pelacak terbuka sekaligus; bar tab di atasnya untuk pindah ke pelacak lain di proyek yang sama
   const renderView = (): React.ReactElement | null => {
@@ -501,24 +501,35 @@ function Inner() {
     );
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:max-w-5xl">
-      <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">Class &amp; Technical</p>
-      <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Penerimaan Klas Bangunan Baru</h1>
-      <p className="mt-1 text-sm text-slate-600">Data induk proyek dan penentuan tipe material menurut Circular 22-SV-185.</p>
+    <main className="mx-auto max-w-6xl px-4 py-7 md:px-6 md:py-9">
+      <section className="relative overflow-hidden rounded-3xl bg-[#102b46] p-5 text-white shadow-lg md:p-7">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full border-[28px] border-white/5" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-300">Newbuilding · Project workspace</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Penerimaan Klas Bangunan Baru</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-200">Kelola proyek, tahapan survei, gambar, temuan, pengujian, material, dan dokumen sertifikasi dalam satu tempat.</p>
+          </div>
+          {supabase && !d && <Button variant="primary" onClick={() => setD({ ...EMPTY })}>+ Proyek baru</Button>}
+        </div>
+      </section>
+      <div className="mt-4 grid grid-cols-2 gap-3 md:max-w-xl">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek aktif</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#102b46]">{counts.aktif}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek diarsipkan</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-600">{counts.arsip}</p>
+        </div>
+      </div>
+      <p className="mt-4 text-xs text-slate-500">Penentuan tipe material mengacu pada Circular 22-SV-185.</p>
 
       {!supabase && <p className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">Mode demo: Supabase belum dikonfigurasi, proyek tidak bisa disimpan.</p>}
       {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
 
-      {supabase && !d && (
-        <div className="mt-5">
-          <Button variant="primary" onClick={() => setD({ ...EMPTY })}>
-            + Proyek baru
-          </Button>
-        </div>
-      )}
-
       {d && (
-        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:max-w-3xl">
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:max-w-3xl">
           <h2 className="text-base font-bold text-slate-900">{d.id ? 'Ubah proyek' : 'Proyek baru'}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label="Nama kapal / proyek *">
@@ -633,7 +644,7 @@ function Inner() {
       )}
 
       {supabase && !d && (
-        <div className="mt-5 space-y-3">
+        <div className="mt-5 space-y-4">
           {list === null ? (
             <p className="text-sm text-slate-500">Memuat…</p>
           ) : list.length === 0 ? (
@@ -647,10 +658,10 @@ function Inner() {
               {filtered.slice(0, limit).map((p) => {
               const tipe = tipeOf(p);
               return (
-                <div key={p.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div key={p.id} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-300 hover:shadow-md md:p-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-bold text-slate-900">{p.name}</p>
+                      <p className="truncate text-base font-bold text-[#102b46]">{p.name}</p>
                       <p className="text-xs text-slate-600">
                         {[p.vessel_type, p.yard, p.hull_no ? `No. lambung ${p.hull_no}` : null].filter(Boolean).join(' · ') || '—'}
                       </p>
@@ -704,7 +715,7 @@ function Inner() {
 export default function NewbuildingPage() {
   return (
     <RequireAuth>
-      <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-10 text-sm text-slate-500">Memuat…</main>}>
+      <Suspense fallback={<main className="mx-auto max-w-5xl px-4 py-10 text-sm text-slate-500">Memuat workspace bangunan baru…</main>}>
         <Inner />
       </Suspense>
     </RequireAuth>

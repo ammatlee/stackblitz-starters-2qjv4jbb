@@ -114,9 +114,9 @@ export default function AuditView({ rows, vesselFilterName, isAdmin = false, use
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {vesselFilterName && <Notice tone="success" size="xs">Menampilkan riwayat untuk kapal: <b>{vesselFilterName}</b></Notice>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         {chip('all', 'Semua')}
         {chip('vessels', 'Data kapal')}
         {chip('agendas', 'Agenda')}
@@ -126,9 +126,9 @@ export default function AuditView({ rows, vesselFilterName, isAdmin = false, use
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={isAdmin ? 'Cari nama kapal atau email pelaku…' : 'Cari nama kapal…'}
-        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500"
+        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
       />
-      <details className="rounded-xl border border-slate-200 bg-white">
+      <details className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <summary className={`cursor-pointer px-3 py-2 text-xs font-semibold text-slate-700 ${SUMMARY_RESET}`}>
           Filter aksi &amp; tanggal{extraActive ? ' · aktif' : ''}
         </summary>
@@ -179,7 +179,7 @@ export default function AuditView({ rows, vesselFilterName, isAdmin = false, use
 
       {days.map((day) => (
         <section key={day.key} aria-label={day.label}>
-          <h2 className="mb-1.5 flex items-baseline gap-2 px-1 text-xs font-bold uppercase tracking-wide text-slate-600">
+          <h2 className="mb-2 flex items-baseline gap-2 px-1 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
             {day.label}
             <span className="font-medium normal-case text-slate-400">{day.count} perubahan</span>
           </h2>

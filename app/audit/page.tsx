@@ -45,15 +45,17 @@ export default function AuditPage() {
   const filterName = vessel && rows && rows.length > 0 ? rows[0].vessel_name ?? undefined : undefined;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">Class &amp; Technical</p>
-          <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Riwayat Perubahan</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {isAdmin ? 'Semua perubahan data kapal, agenda, dan pembaruan manual, terbaru di atas.' : 'Perubahan pada data kapal dan agenda milikmu, terbaru di atas.'}
-          </p>
-        </div>
+    <main className="mx-auto max-w-6xl px-4 py-7 md:px-6 md:py-9">
+      <section className="relative overflow-hidden rounded-3xl bg-[#102b46] p-5 text-white shadow-lg md:p-7">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full border-[28px] border-white/5" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-300">Governance · Activity log</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Riwayat Perubahan</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-200">
+              {isAdmin ? 'Pantau perubahan data kapal, agenda, dan pembaruan manual dari seluruh pengguna.' : 'Tinjau perubahan pada data kapal dan agenda milikmu.'}
+            </p>
+          </div>
         <div className="flex gap-2">
           {vessel && (
             <Button onClick={() => setVessel('')} size="sm">
@@ -66,7 +68,8 @@ export default function AuditPage() {
             </Button>
           )}
         </div>
-      </div>
+        </div>
+      </section>
 
       <div className="mt-5">
         {!configured || !supabase ? (
@@ -77,6 +80,10 @@ export default function AuditPage() {
           <p className="p-6 text-center text-sm text-slate-500">Memuat riwayat…</p>
         ) : (
           <>
+            <div className="mb-3 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
+              <span>Catatan yang dimuat</span>
+              <strong className="text-base tabular-nums text-[#102b46]">{rows.length}</strong>
+            </div>
             <AuditView rows={rows} vesselFilterName={filterName} isAdmin={isAdmin} userId={user?.id} />
             {rows.length >= limit && (
               <Button onClick={() => setLimit(limit + PAGE)} disabled={busy} className="mt-4 w-full">
