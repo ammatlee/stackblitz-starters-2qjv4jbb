@@ -29,7 +29,7 @@ function FairBetween() {
   const [v, setV] = useState('');
   return (
     <>
-      <SelectField label="Bagian struktur" value={key} onChange={setKey}>
+      <SelectField label={<>Bagian struktur (<i>structural member</i>)</>} value={key} onChange={setKey}>
         {FAIR_BETWEEN.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
       </SelectField>
       <div className="mt-2"><NumField label="Lenturan terukur" unit="mm" value={v} onChange={setV} /></div>
@@ -45,7 +45,7 @@ function FairWith() {
   const short = num(span) !== null && (num(span) as number) < FAIR_WITH_MIN_SPAN;
   return (
     <>
-      <SelectField label="Bagian struktur" value={key} onChange={setKey}>
+      <SelectField label={<>Bagian struktur (<i>structural member</i>)</>} value={key} onChange={setKey}>
         {FAIR_WITH.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
       </SelectField>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -87,9 +87,9 @@ export default function DeformCards() {
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="mb-2 text-xs font-bold text-slate-700">Fairness pelat</h3>
+        <h3 className="mb-2 text-xs font-bold text-slate-700">Kelurusan pelat (<i>plate fairness</i>)</h3>
         <ul className="grid gap-2 sm:grid-cols-2">
-          <Card sk="dFairBetween" title="Antar frame (lenturan maksimum)" sum="Umumnya Standard 4–7 · Limit 6–9 mm, tergantung bagian" fix="Tabel tidak memuat remedial; di luar Limit ajukan ke Kelas." refText="Rec. 47 Tabel 6.10 (hlm. 21)">
+          <Card sk="dFairBetween" title="Antar frame (lenturan maksimum)" sum="Umumnya Standard 4–7 · Limit 6–9 mm, tergantung bagian" fix="Tabel tidak memuat cara perbaikan; jika di luar Limit, ajukan ke Kelas." refText="Rec. 47 Tabel 6.10 (hlm. 21)">
             <Rows rows={FAIR_BETWEEN.map((f) => ({ label: f.label, val: `${f.std} / ${f.lim}` }))} />
             <div className="mt-2"><FairBetween /></div>
           </Card>
@@ -100,7 +100,7 @@ export default function DeformCards() {
         </ul>
       </div>
       <div>
-        <h3 className="mb-2 text-xs font-bold text-slate-700">Deformasi komponen</h3>
+        <h3 className="mb-2 text-xs font-bold text-slate-700">Deformasi komponen (<i>member deformation</i>)</h3>
         <ul className="grid gap-2 sm:grid-cols-2">
           {MEMBER_CHECKS.map((m) => (
             <Card key={m.key} sk={MEMBER_SUM[m.key]?.sk ?? 'flange'} title={m.label} sum={MEMBER_SUM[m.key]?.sum ?? ''} fix={m.basis ? `Ukur ${m.basis}.` : 'Ukur langsung.'} refText={`Rec. 47 ${m.ref}`}>

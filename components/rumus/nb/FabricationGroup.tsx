@@ -24,14 +24,14 @@ function StructPanel() {
   const g = regime === 'A' ? governingHeadA(overflow) : depth === null ? null : governingHead(depth, overflow);
   const raw = depth === null ? null : 0.3 * depth + 0.76;
   return (
-    <Block title="Tinggi uji struktural (IACS UR S14)" formula="Part C: 0,3D + 0,76 m, maks. 2,4 m · Part A/B: 2,4 m · dipakai yang terbesar terhadap top of overflow">
+    <Block title={<>Tinggi uji struktural (<i>structural test head</i>) — IACS UR S14</>} formula="Part C: 0,3D + 0,76 m, maks. 2,4 m · Part A/B: 2,4 m · dipakai yang terbesar terhadap top of overflow">
       <div className="flex flex-wrap gap-2">
         <Chip selected={regime === 'A'} onClick={() => setRegime('A')}>Part A/B (SOLAS)</Chip>
         <Chip selected={regime === 'C'} onClick={() => setRegime('C')}>Part C (non-SOLAS)</Chip>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        {regime === 'C' && <NumField label="Depth kapal D" unit="m" value={d} onChange={setD} />}
-        <NumField label="Top of overflow di atas top of tank" unit="m" value={ov} onChange={setOv} hint="Opsional." />
+        {regime === 'C' && <NumField label={<>Tinggi geladak kapal (<i>depth</i>) D</>} unit="m" value={d} onChange={setD} />}
+        <NumField label="Tinggi top of overflow di atas top of tank" unit="m" value={ov} onChange={setOv} hint="Opsional." />
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {regime === 'C' && <Out label="0,3D + 0,76" value={nf(raw)} unit="m" />}
@@ -40,14 +40,14 @@ function StructPanel() {
         <Out label="Tinggi uji yang menentukan" value={g ? nf(g.head) : '—'} unit="m" tone={g ? 'ok' : 'idle'} />
       </div>
       {g && <p className="mt-2 text-xs text-slate-600">Ditentukan oleh {g.by === 'overflow' ? 'top of overflow' : regime === 'A' ? 'minimum Part A/B' : 'minimum Part C'}.{raw !== null && regime === 'C' && raw > 2.4 ? ' Nilai 0,3D + 0,76 dibatasi 2,4 m.' : ''}</p>}
-      <Note>Tinggi diukur di atas top of tank. Syarat lain di Tabel 1 S14 (bulkhead deck, tekanan uap desain) belum dihitung. Rezim mengikuti dokumen Kelas/Flag dan ITP.</Note>
+      <Note>Tinggi diukur di atas top of tank. Syarat lain di Tabel 1 S14 (geladak sekat, <i>bulkhead deck</i>, dan tekanan uap desain) belum dihitung. Rezim mengikuti dokumen Kelas/bendera (<i>Flag</i>) dan ITP.</Note>
     </Block>
   );
 }
 
 /* ------------------------------------------------------------------ Acuan per item (tabel, tanpa isian) */
 // Kalkulator tinggi uji ada di StructPanel, jadi tidak diulang di tabel acuan.
-function RefBlock({ k, title }: { k: string; title: string }) {
+function RefBlock({ k, title }: { k: string; title: React.ReactNode }) {
   const set = CRITERIA[k];
   if (!set) return null;
   return (
@@ -81,7 +81,7 @@ export default function FabricationGroup() {
       </Panel>
       <Panel show={sub === 'visual'}>
         <VisualCards />
-        <RefBlock k="fabrication.visual" title="Acuan visual, deformasi, fairness (Rec. 47)" />
+        <RefBlock k="fabrication.visual" title={<>Acuan visual, deformasi, dan kelurusan (<i>fairness</i>) — Rec. 47</>} />
       </Panel>
       <Panel show={sub === 'deform'}>
         <DeformCards />
@@ -90,11 +90,11 @@ export default function FabricationGroup() {
         <RemedialCards />
       </Panel>
       <Panel show={sub === 'leak'}>
-        <RefBlock k="fabrication.leaktest" title="Leak test (S14)" />
+        <RefBlock k="fabrication.leaktest" title={<>Uji kebocoran (<i>leak test</i>) — S14</>} />
       </Panel>
       <Panel show={sub === 'struct'}>
         <StructPanel />
-        <RefBlock k="fabrication.structtest" title="Acuan uji struktural (S14)" />
+        <RefBlock k="fabrication.structtest" title={<>Acuan uji struktural (<i>structural test</i>) — S14</>} />
       </Panel>
       <Panel show={sub === 'keel'}>
         <KeelCards />

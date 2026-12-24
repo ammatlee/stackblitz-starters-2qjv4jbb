@@ -38,15 +38,15 @@ function WelderPanel({ domestic }: { domestic: boolean }) {
 
   return (
     <>
-      {domestic && <Note>Kapal domestik: Bab 5 tidak mengubah ketentuan welder, jadi Sec. 3 Rules for Welding tetap berlaku. Yang dilonggarkan hanya syarat welding supervisor (lihat tab WPS dan WPQR).</Note>}
-      <Block title="Rentang kualifikasi welder" formula="Tabel 3.10 (tebal deposit), Tabel 3.12 (diameter pipa), Tabel 3.1 (mandrel bend test)">
+      {domestic && <Note>Kapal domestik: Bab 5 tidak mengubah ketentuan juru las (<i>welder</i>), sehingga Sec. 3 Rules for Welding tetap berlaku. Yang dilonggarkan hanya syarat welding supervisor (lihat tab WPS dan WPQR).</Note>}
+      <Block title={<>Rentang kualifikasi juru las (<i>welder qualification range</i>)</>} formula="Tabel 3.10 (tebal deposit), Tabel 3.12 (diameter pipa), Tabel 3.1 (mandrel bend test)">
         <div className="grid grid-cols-2 gap-2">
-          <NumField label="Tebal deposit test piece t" unit="mm" value={t} onChange={setT} />
+          <NumField label={<>Tebal deposit benda uji (<i>test piece</i>) t</>} unit="mm" value={t} onChange={setT} />
           <Out label="Tebal yang terkualifikasi" value={rng(welderThickness(tN))} unit="mm" />
           <NumField label="Diameter luar pipa uji D" unit="mm" value={dia} onChange={setDia} />
           <Out label="Diameter yang terkualifikasi" value={rng(welderPipeDiameter(num(dia)))} unit="mm" />
         </div>
-        {tN !== null && tN >= 12 && <p className="mt-2 text-xs text-slate-600">Test piece 12 mm ke atas harus dilas minimal 3 lapis. Untuk multi-proses, t adalah tebal deposit tiap proses.</p>}
+        {tN !== null && tN >= 12 && <p className="mt-2 text-xs text-slate-600">Benda uji 12 mm ke atas harus dilas minimal 3 lapis. Untuk multi-proses, t adalah tebal deposit tiap proses.</p>}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <SelectField label="Material uji bend" value={mat} onChange={(v) => setMat(v as MandrelMat)}>
             {(Object.keys(MANDREL_LABEL) as MandrelMat[]).map((k) => (
@@ -65,7 +65,7 @@ function WelderPanel({ domestic }: { domestic: boolean }) {
 
       <WeldPositions />
 
-      <Block title="Tanggal sertifikat welder" formula="Ditandatangani tiap 6 bulan sejak terbit · revalidasi menurut opsi yang tertulis di sertifikat (Sec. 3 F)">
+      <Block title={<>Tanggal sertifikat juru las (<i>welder certificate</i>)</>} formula="Ditandatangani tiap 6 bulan sejak terbit · revalidasi menurut opsi yang tertulis di sertifikat (Sec. 3 F)">
         <div className="flex flex-wrap gap-2">
           {([1, 2, 3] as RevalOption[]).map((o) => (
             <Chip key={o} selected={opt === o} onClick={() => setOpt(o)}>
@@ -75,7 +75,7 @@ function WelderPanel({ domestic }: { domestic: boolean }) {
         </div>
         <p className="mt-1 text-xs text-slate-600">{REVAL_LABEL[opt]}</p>
         <label className="mt-2 block">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal sertifikat terbit</span>
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal terbit sertifikat (<i>date of issue</i>)</span>
           {dateIn(issue, setIssue)}
         </label>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -84,11 +84,11 @@ function WelderPanel({ domestic }: { domestic: boolean }) {
           {opt === 3 && <Out label="Verifikasi BKI paling lambat" value={dates?.verifyBy ? fmt(dates.verifyBy) : '—'} />}
           {opt === 2 && <Out label="Ambil dua las sejak" value={dates?.weldWindowFrom ? fmt(dates.weldWindowFrom) : '—'} />}
         </div>
-        {expired && <p className="mt-2 text-xs text-red-700">Tanggal habis sudah lewat. Welder perlu uji ulang atau revalidasi oleh BKI.</p>}
+        {expired && <p className="mt-2 text-xs text-red-700">Tanggal habis sudah lewat. Juru las perlu uji ulang (<i>retest</i>) atau revalidasi oleh BKI.</p>}
         <Note>Jeda mengelas lebih dari 6 bulan (seluruhnya, atau pada satu proses) mewajibkan uji ulang. Opsi 3 tidak punya tanggal habis, tetapi sertifikat harus tetap ditandatangani tiap 6 bulan dan sistem mutu welder galangan diverifikasi BKI.</Note>
       </Block>
 
-      <Block title="Acuan welder (Sec. 3)">
+      <Block title={<>Acuan juru las (<i>welder</i>) — Sec. 3</>}>
         <CriteriaFold bare set={WELDING_CRITERIA.welder} />
       </Block>
     </>
@@ -127,7 +127,7 @@ function WpsSeagoing() {
   return (
     <>
       <Note>{WELDING_AMENDMENT_NOTE}</Note>
-      <Block title="Test piece uji prosedur" formula="Butt: lebar 2a · T-joint: lebar a · cruciform: angka tetap dari gambar (12.F.4.2.1 dan 12.F.4.3.1)">
+      <Block title={<>Benda uji (<i>test piece</i>) uji prosedur las</>} formula="Butt: lebar 2a · T-joint: lebar a · cruciform: angka tetap dari gambar (12.F.4.2.1 dan 12.F.4.3.1)">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(TEST_JOINT_LABEL) as TestJoint[]).map((k) => (
             <Chip key={k} selected={tj === k} onClick={() => setTj(k)}>
@@ -141,7 +141,7 @@ function WpsSeagoing() {
         </div>
         {tj !== 'cruciform' && (
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <NumField label="Tebal pelat t" unit="mm" value={tp} onChange={setTp} />
+            <NumField label={<>Tebal pelat (<i>plate</i>) t</>} unit="mm" value={tp} onChange={setTp} />
           </div>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -159,7 +159,7 @@ function WpsSeagoing() {
         </Note>
       </Block>
 
-      <Block title="Rentang posisi WPS (baja)" formula="12.F.9.6 · PF (heat input tertinggi) + PC (terendah) = semua posisi kecuali PG">
+      <Block title={<>Rentang posisi las (<i>welding position</i>) pada WPS — baja</>} formula="12.F.9.6 · PF (heat input tertinggi) + PC (terendah) = semua posisi kecuali PG">
         <p className="text-xs font-semibold text-slate-600">Posisi yang dilas di PQR (boleh lebih dari satu):</p>
         <div className="mt-1.5 flex flex-wrap gap-2">
           {WPS_TEST_POSITIONS.map((p) => (
@@ -175,7 +175,7 @@ function WpsSeagoing() {
         <Note>Satu posisi hanya berlaku untuk posisi itu; PC juga mencakup PA bila heat input sesuai 12.F.9.10. Kombinasi PF + PC berlaku karena keduanya umumnya posisi heat input tertinggi dan terendah; bila untuk proses tertentu tidak demikian, uji di posisi heat input tertinggi dan terendah yang sebenarnya. Bila WPQR tidak mendukung rentang posisi WPS, perlu test piece tambahan (12.F.10.3.5). Aluminium: satu posisi mencakup semua.</Note>
       </Block>
 
-      <Block title="Rentang tebal yang disetujui WPS (baja)" formula="Tabel 12.6 (hlm. 12-31)">
+      <Block title={<>Rentang tebal (<i>thickness range</i>) yang disetujui WPS — baja</>} formula="Tabel 12.6 (hlm. 12-31)">
         <div className="flex flex-wrap gap-2">
           <Chip selected={joint === 'butt'} onClick={() => setJoint('butt')}>Butt dan T-joint</Chip>
           <Chip selected={joint === 'fillet'} onClick={() => setJoint('fillet')}>Fillet</Chip>
@@ -202,7 +202,7 @@ function WpsSeagoing() {
         <Note>Throat 0,75a sampai 1,5a hanya untuk fillet single-run; multi-run tanpa batasan (12.F.9.5.2). High heat input (catatan 2 dan 8): butt single-run 0,7t sampai 1,0t atau 1,2t; fillet single-run pelat tanpa notasi 0,7t sampai 1,0t; batas atas throat 1,0a atau 1,2a. Pelat berbeda tebal: tebal yang lebih kecil menentukan. Las vertikal turun (PG): tebal uji adalah batas atas. Fillet yang dikualifikasi lewat uji butt: rentang throat dari tebal deposit.</Note>
       </Block>
 
-      <Block title="Batas atas heat input yang disetujui" formula="Atas: 25% di atas heat input uji atau 55 kJ/cm (QT: 38,5), mana lebih kecil · high heat input: 10% · bawah: 25% di bawah · 890/960: ±10% (12.F.9.10)">
+      <Block title={<>Batas masukan panas (<i>heat input</i>) yang disetujui</>} formula="Atas: 25% di atas heat input uji atau 55 kJ/cm (QT: 38,5), mana lebih kecil · high heat input: 10% · bawah: 25% di bawah · 890/960: ±10% (12.F.9.10)">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(HEAT_COND_LABEL) as HeatCond[]).map((k) => (
             <Chip key={k} selected={cond === k} onClick={() => setCond(k)}>
@@ -217,10 +217,10 @@ function WpsSeagoing() {
         </div>
         {heat && <p className="mt-2 text-xs text-slate-600">{heatWhy}</p>}
         {heat && heat.high && cond !== 'normal' && <p className="mt-2 text-xs font-semibold text-amber-800">{HHI_NOT_FOR_550_PLUS}</p>}
-        <Note>High heat input: di atas 50 kJ/cm, atau di atas 35 kJ/cm untuk kondisi QT kekuatan 420 N/mm² ke atas. Pada pelat bernotasi high heat input, nilai di atas tidak boleh melebihi notasi pelat yang dipakai di produksi. Merk consumable tidak boleh diganti pada high heat input.</Note>
+        <Note>High heat input: di atas 50 kJ/cm, atau di atas 35 kJ/cm untuk kondisi QT kekuatan 420 N/mm² ke atas. Pada pelat bernotasi high heat input, nilai di atas tidak boleh melebihi notasi pelat yang dipakai di produksi. Merek bahan las (<i>consumable</i>) tidak boleh diganti pada high heat input.</Note>
       </Block>
 
-      <Block title="Energi Charpy untuk specimen kecil" formula="Tabel 12.3: 10×7,5 → 5/6 · 10×5 → 2/3 dari nilai syarat">
+      <Block title={<>Energi Charpy untuk spesimen kecil (<i>subsize specimen</i>)</>} formula="Tabel 12.3: 10×7,5 → 5/6 · 10×5 → 2/3 dari nilai syarat">
         <div className="flex flex-wrap gap-2">
           {([10, 7.5, 5] as const).map((w) => (
             <Chip key={w} selected={cw === w} onClick={() => setCw(w)}>
@@ -235,7 +235,7 @@ function WpsSeagoing() {
         <Note>Specimen selebar tebal pelat (maks. 7,5 atau 5 mm) dipakai bila tebal di bawah 10 mm. Tebal di bawah 5 mm umumnya tanpa uji Charpy.</Note>
       </Block>
 
-      <Block title="Kuat tarik-geser spesimen cruciform" formula="F / (SB × lebar) · SB = a1 + a2 atau a3 + a4 sesuai sisi patah (Fig. 12.13, Tabel 12.4)">
+      <Block title={<>Kuat tarik-geser (<i>tensile shear strength</i>) spesimen <i>cruciform</i></>} formula="F / (SB × lebar) · SB = a1 + a2 atau a3 + a4 sesuai sisi patah (Fig. 12.13, Tabel 12.4)">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(CRUCIFORM_GRADE_LABEL) as CruciformGrade[]).map((k) => (
             <Chip key={k} selected={cg === k} onClick={() => setCg(k)}>
@@ -274,11 +274,11 @@ function InspectSeagoing() {
 
   return (
     <>
-      <Block title="Jumlah titik uji NDT (grade 1 dan 2)" formula="A = 0,8 · AL · cp · (AB·cB + AH·cH) · AL = L/(16·a0) · a0 = L/500 + 0,48 (maks. 1,5) · AB = B/2,5 · AH = H/2,5">
+      <Block title={<>Jumlah titik uji NDT (<i>test positions</i>), grade 1 dan 2</>} formula="A = 0,8 · AL · cp · (AB·cB + AH·cH) · AL = L/(16·a0) · a0 = L/500 + 0,48 (maks. 1,5) · AB = B/2,5 · AH = H/2,5">
         <div className="grid grid-cols-3 gap-2">
-          <NumField label="Panjang L" unit="m" value={L} onChange={setL} />
-          <NumField label="Lebar B" unit="m" value={B} onChange={setB} />
-          <NumField label="Depth H" unit="m" value={H} onChange={setH} />
+          <NumField label={<>Panjang (<i>length</i>) L</>} unit="m" value={L} onChange={setL} />
+          <NumField label={<>Lebar (<i>breadth</i>) B</>} unit="m" value={B} onChange={setB} />
+          <NumField label={<>Tinggi geladak (<i>depth</i>) H</>} unit="m" value={H} onChange={setH} />
         </div>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <SelectField label="Tipe kapal (cB, cH)" value={ship} onChange={(v) => setShip(v as ShipKind)}>
@@ -288,7 +288,7 @@ function InspectSeagoing() {
               </option>
             ))}
           </SelectField>
-          <SelectField label="Konstruksi gading (cp)" value={frame} onChange={(v) => setFrame(v as FrameKind)}>
+          <SelectField label={<>Sistem gading (<i>framing system</i>), cp</>} value={frame} onChange={(v) => setFrame(v as FrameKind)}>
             {(Object.keys(FRAME_LABEL) as FrameKind[]).map((k) => (
               <option key={k} value={k}>
                 {FRAME_LABEL[k]}
@@ -309,7 +309,7 @@ function InspectSeagoing() {
 
       <WeldImperfections />
 
-      <Block title="Acuan inspeksi dan mutu las (Sec. 12.I)">
+      <Block title={<>Acuan inspeksi dan mutu las (<i>weld inspection and quality</i>) — Sec. 12.I</>}>
         <CriteriaFold bare set={WELDING_CRITERIA.inspect} />
       </Block>
     </>
@@ -328,7 +328,7 @@ function WpsDomestic() {
 
   return (
     <>
-      <Block title="Sampel uji prosedur (ISO 15614-1 Level 1)" formula="Gbr. 5.1 sampai 5.3 (hlm. 5-2 dan 5-3)">
+      <Block title={<>Sampel uji prosedur (<i>procedure test</i>) — ISO 15614-1 Level 1</>} formula="Gbr. 5.1 sampai 5.3 (hlm. 5-2 dan 5-3)">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(DOMESTIC_JOINT_LABEL) as DomesticJoint[]).map((k) => (
             <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
@@ -343,11 +343,11 @@ function WpsDomestic() {
         <Note>Berbeda dengan seagoing: ukuran tidak bergantung pada tebal atau jenis las. Pipa: a minimal 150 mm dan D adalah diameter luar pipa. Ujung pelat dibuang 25 mm saat spesimen diambil (Gbr. 5.4 dan 5.6).</Note>
       </Block>
 
-      <Block title="Rentang tebal butt yang dikualifikasi" formula="Tabel 5.2 (hlm. 5-5)">
+      <Block title={<>Rentang tebal las tumpul (<i>butt weld</i>) yang dikualifikasi</>} formula="Tabel 5.2 (hlm. 5-5)">
         <div className="grid grid-cols-2 gap-2">
           <NumField label="Tebal sampel uji t" unit="mm" value={t} onChange={setT} />
           <NumField label="Tebal deposit per proses s" unit="mm" value={s} onChange={setS} />
-          <Out label="Tebal material induk" value={rng(parent)} unit="mm" tone={parent ? 'ok' : 'idle'} />
+          <Out label={<>Tebal material induk (<i>parent material</i>)</>} value={rng(parent)} unit="mm" tone={parent ? 'ok' : 'idle'} />
           <Out label="Deposit maksimal" value={nf(dep)} unit="mm" />
         </div>
         {tN !== null && parent === null && <p className="mt-2 text-xs text-slate-600">Tabel 5.2 memuat t di atas 3 mm sampai 150 mm.</p>}
@@ -369,10 +369,10 @@ function InspectDomestic() {
   const r = domesticTestPositions(num(L), num(B), num(H));
   return (
     <>
-      <Block title="Jumlah titik uji NDT (domestik)" formula="A = L (B + H) / 46,5 · L = Lpp · H diukur pada L/2 (Bab 5 B.3.1)">
+      <Block title={<>Jumlah titik uji NDT (<i>test positions</i>) — domestik</>} formula="A = L (B + H) / 46,5 · L = Lpp · H diukur pada L/2 (Bab 5 B.3.1)">
         <div className="grid grid-cols-3 gap-2">
           <NumField label="Lpp" unit="m" value={L} onChange={setL} />
-          <NumField label="Lebar B" unit="m" value={B} onChange={setB} />
+          <NumField label={<>Lebar (<i>breadth</i>) B</>} unit="m" value={B} onChange={setB} />
           <NumField label="Tinggi H" unit="m" value={H} onChange={setH} />
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -389,7 +389,7 @@ function InspectDomestic() {
         <CriteriaFold bare set={WELDING_CRITERIA.domInspect} />
       </Block>
 
-      <Block title="Acuan Seagoing yang tetap berlaku (Sec. 12.I)">
+      <Block title={<>Acuan <i>Seagoing</i> yang tetap berlaku — Sec. 12.I</>}>
         <CriteriaFold bare set={WELDING_CRITERIA.inspect} />
       </Block>
     </>
@@ -416,7 +416,7 @@ export default function WeldingGroup() {
           <Chip selected={sea} onClick={() => setRegime('seagoing')}>Seagoing (Rules for Welding)</Chip>
           <Chip selected={!sea} onClick={() => setRegime('domestic')}>Domestik (Pt.8 Vol.I Bab 5)</Chip>
         </div>
-        <p className="mt-1 text-[11px] text-slate-500">Pilih sesuai peraturan yang berlaku untuk kapal. Bab 5 Domestik mengubah uji prosedur, rentang tebal, dan jumlah titik NDT; welder tetap Sec. 3.</p>
+        <p className="mt-1 text-[11px] text-slate-500">Pilih sesuai peraturan yang berlaku untuk kapal. Bab 5 Domestik mengubah uji prosedur, rentang tebal, dan jumlah titik NDT; ketentuan juru las (<i>welder</i>) tetap mengikuti Sec. 3.</p>
       </div>
       <SubChips items={SUBS} value={sub} onChange={setSub} />
       <Panel show={sub === 'welder'}>

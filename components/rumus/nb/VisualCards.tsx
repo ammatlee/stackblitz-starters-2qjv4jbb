@@ -11,7 +11,7 @@ import type { Sk } from './FitUpCards';
 
 /* Visual las: profil las Rec. 47 Tabel 8.5 (batas) dan 9.9 (perbaikan), pola kartu seperti Fit-up. */
 
-export function Card({ sk, more, title, sum, fix, refText, children }: { sk: Sk; more?: Sk[]; title: string; sum: string; fix: string; refText: string; children: React.ReactNode }) {
+export function Card({ sk, more, title, sum, fix, refText, children }: { sk: Sk; more?: Sk[]; title: React.ReactNode; sum: string; fix: string; refText: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-3">
@@ -107,10 +107,10 @@ export default function VisualCards() {
   return (
     <section className="space-y-2">
       <ul className="grid gap-2 sm:grid-cols-2">
-        <Card sk="btoe" title="Butt weld: toe angle dan reinforcement" sum="Standard θ ≤ 60°, h ≤ 6 mm · Limit θ ≤ 90°" fix="θ > 90°: gerinda, las bila perlu, sampai θ ≤ 90°." refText="Rec. 47 Tabel 8.5 (hlm. 31) dan 9.9 (hlm. 42)"><ButtProfile /></Card>
-        <Card sk="ftoe" title="Fillet weld: toe angle" sum="Limit θ ≤ 90°" fix="Di area tegangan tinggi/fatigue Kelas bisa minta lebih kecil. θ > 90°: gerinda dan las." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletToe /></Card>
-        <Card sk="fleg" title="Fillet weld: kaki s dan throat a" sum="Limit s ≥ 0,9 sd, a ≥ 0,9 ad (las pendek)" fix="Kurang: tambah dengan las tumpang, short bead min. Tabel 9.14." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletSize /></Card>
-        <Card sk="bund" more={['fund']} title="Undercut" sum="Limit butt D ≤ 0,5 (strength) / 0,8 · fillet D ≤ 0,8 mm" fix="Sampai 1 mm: gerinda halus lokal atau isi las. > 1 mm: isi las." refText="Rec. 47 Tabel 8.5 dan 9.9"><Undercut /></Card>
+        <Card sk="btoe" title={<>Las tumpul (<i>butt weld</i>): sudut kaki las (<i>toe angle</i>) dan <i>reinforcement</i></>} sum="Standard θ ≤ 60°, h ≤ 6 mm · Limit θ ≤ 90°" fix="θ > 90°: gerinda, dan las bila perlu, hingga θ ≤ 90°." refText="Rec. 47 Tabel 8.5 (hlm. 31) dan 9.9 (hlm. 42)"><ButtProfile /></Card>
+        <Card sk="ftoe" title={<>Las sudut (<i>fillet weld</i>): sudut kaki las (<i>toe angle</i>)</>} sum="Limit θ ≤ 90°" fix="Di area tegangan tinggi atau rawan lelah (fatigue), Kelas dapat meminta sudut lebih kecil. θ > 90°: gerinda dan las." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletToe /></Card>
+        <Card sk="fleg" title={<>Las sudut (<i>fillet weld</i>): panjang kaki s (<i>leg</i>) dan tebal leher a (<i>throat</i>)</>} sum="Limit s ≥ 0,9 sd, a ≥ 0,9 ad (las pendek)" fix="Jika kurang: tambahkan lapisan las; panjang short bead minimum menurut Tabel 9.14." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletSize /></Card>
+        <Card sk="bund" more={['fund']} title={<>Takik las (<i>undercut</i>)</>} sum="Limit butt D ≤ 0,5 (strength) / 0,8 · fillet D ≤ 0,8 mm" fix="Sampai 1 mm: gerinda halus lokal atau isi las. > 1 mm: isi las." refText="Rec. 47 Tabel 8.5 dan 9.9"><Undercut /></Card>
       </ul>
       <p className="text-[11px] text-slate-500">Batas cacat ISO 5817 untuk uji welder dan WPS ada di grup Welding.</p>
     </section>

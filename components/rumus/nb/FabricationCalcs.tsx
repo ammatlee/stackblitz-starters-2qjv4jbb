@@ -28,7 +28,7 @@ const toneOfBand = (b: Band): string =>
   b === 'standard' || b === 'limit' ? 'border-emerald-200 bg-emerald-50' : b === 'bersyarat' || b === 'kelas' ? 'border-amber-200 bg-amber-50' : b === 'remedial' ? 'border-orange-200 bg-orange-50' : b === 'luar' ? 'border-red-200 bg-red-50' : b === 'tidak_berlaku' ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50';
 
 /** Hasil satu pemeriksaan: batas Standard/Limit, nilai terukur, dan vonis. */
-export function Result({ check, label, unit = 'mm', min = false, signed = false, extra, action = null }: { check: Check; label?: string; unit?: string; min?: boolean; signed?: boolean; extra?: React.ReactNode; action?: string | null }) {
+export function Result({ check, label, unit = 'mm', min = false, signed = false, extra, action = null }: { check: Check; label?: React.ReactNode; unit?: string; min?: boolean; signed?: boolean; extra?: React.ReactNode; action?: string | null }) {
   const { band } = check;
   return (
     <div className={cx('rounded-xl border px-3 py-2', toneOfBand(band))}>
@@ -39,8 +39,8 @@ export function Result({ check, label, unit = 'mm', min = false, signed = false,
         {limitText(check.std, check.lim, unit)}
         {check.value !== null && band !== 'belum' && band !== 'tidak_berlaku' ? ` · terukur ${fmtMm(check.value)} ${unit}` : ''}
       </p>
-      {band === 'bersyarat' && <p className="mt-1 text-[11px] font-semibold text-amber-800">Masih dalam Limit Tabel 7/8, tetapi Tabel 9.x tetap meminta tindakan di bawah.</p>}
-      {band === 'kelas' && <p className="mt-1 text-[11px] font-semibold text-amber-800">Tabel tidak memberi batas untuk nilai ini: ajukan ke Kelas (Rec. 47 Sec. 1.2).</p>}
+      {band === 'bersyarat' && <p className="mt-1 text-[11px] font-semibold text-amber-800">Masih dalam Limit Tabel 7/8, tetapi Tabel 9.x tetap mensyaratkan tindakan berikut.</p>}
+      {band === 'kelas' && <p className="mt-1 text-[11px] font-semibold text-amber-800">Tabel tidak memberi batas untuk nilai ini; ajukan ke Kelas (<i>Class</i>) — Rec. 47 Sec. 1.2.</p>}
       {band === 'remedial' && <p className="mt-1 text-[11px] font-semibold text-orange-800">Di luar Limit, tetapi Rec. 47 punya perbaikan lokal. Ikuti tindakan di bawah, lalu ukur ulang.</p>}
       {band === 'luar' && isMajorRemedy(action) && <p className="mt-1 text-[11px] font-semibold text-red-700">Perlu perbaikan besar. Laporkan ke Kelas untuk persetujuan (Rec. 47 Sec. 9, hlm. 9).</p>}
       {band === 'luar' && !isMajorRemedy(action) && <p className="mt-1 text-[11px] font-semibold text-red-700">{outsideNote(check.lim)}</p>}
@@ -70,8 +70,8 @@ export function MainDimensions() {
             <div key={m.key}>
               <p className="text-xs font-bold text-slate-700">{m.label}</p>
               <div className="mt-1 grid grid-cols-2 gap-2">
-                <NumField label="Ukuran desain" unit="m" value={v[m.key].d} onChange={set(m.key, 'd')} />
-                <NumField label="Ukuran terukur" unit="m" value={v[m.key].m} onChange={set(m.key, 'm')} />
+                <NumField label={<>Ukuran desain (<i>design</i>)</>} unit="m" value={v[m.key].d} onChange={set(m.key, 'd')} />
+                <NumField label={<>Ukuran terukur (<i>measured</i>)</>} unit="m" value={v[m.key].m} onChange={set(m.key, 'm')} />
               </div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
@@ -120,14 +120,14 @@ export function BlockDimensions() {
         <Result signed label={`Lebar: selisih ${db === null ? '—' : fmtMm(db, 1)} mm`} check={checkBlock(type, 'lb', db)} />
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <NumField label="Distortion" unit="mm" value={f.distortion} onChange={set('distortion')} />
-        <NumField label="Squareness" unit="mm" value={f.squareness} onChange={set('squareness')} />
-        <NumField label="Interior members" unit="mm" value={f.interior} onChange={set('interior')} />
+        <NumField label={<>Distorsi (<i>distortion</i>)</>} unit="mm" value={f.distortion} onChange={set('distortion')} />
+        <NumField label={<>Kesikuan (<i>squareness</i>)</>} unit="mm" value={f.squareness} onChange={set('squareness')} />
+        <NumField label={<>Komponen dalam (<i>interior members</i>)</>} unit="mm" value={f.interior} onChange={set('interior')} />
       </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
-        <Result signed label="Distortion" check={checkBlock(type, 'distortion', num(f.distortion))} />
-        <Result signed label="Squareness" check={checkBlock(type, 'squareness', num(f.squareness))} />
-        <Result signed label="Interior members" check={checkBlock(type, 'interior', num(f.interior))} />
+        <Result signed label={<>Distorsi (<i>distortion</i>)</>} check={checkBlock(type, 'distortion', num(f.distortion))} />
+        <Result signed label={<>Kesikuan (<i>squareness</i>)</>} check={checkBlock(type, 'squareness', num(f.squareness))} />
+        <Result signed label={<>Komponen dalam (<i>interior members</i>)</>} check={checkBlock(type, 'interior', num(f.interior))} />
       </div>
       <Note>Twist dan selisih pelat atas-bawah untuk assembly cubic ada di tab Levelling.</Note>
     </div>
@@ -157,8 +157,8 @@ export function KeelPanel() {
   return (
     <>
       <div>
-        <NumField label="Panjang kapal L" unit="m" value={len} onChange={setLen} hint="Panjang yang disighting." />
-        <p className="mt-3 text-xs font-semibold text-slate-600">Simpangan per titik (mm)</p>
+        <NumField label="Panjang kapal L" unit="m" value={len} onChange={setLen} hint="Panjang yang diukur dengan sighting." />
+        <p className="mt-3 text-xs font-semibold text-slate-600">Simpangan (<i>deflection</i>) per titik (mm)</p>
         <p className="text-[11px] text-slate-500">Tanda + di atas garis sighting, tanda − di bawah. Titik kosong diabaikan.</p>
         <ul className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {rows.map((v, i) => (
@@ -213,7 +213,7 @@ export function KeelPanel() {
       </div>
 
       <div className="mt-4 border-t border-slate-100 pt-3">
-        <p className="mb-2 text-xs font-bold text-slate-700">Bentuk lambung lainnya (Tabel 6.8, hanya Standard)</p>
+        <p className="mb-2 text-xs font-bold text-slate-700">Bentuk lambung (<i>hull form</i>) lainnya — Tabel 6.8, hanya Standard</p>
         <SelectField label="Parameter" value={shape} onChange={setShape} hint={sh.hint}>
           {SHAPE_CHECKS.map((s) => (
             <option key={s.key} value={s.key}>
@@ -256,7 +256,7 @@ export function LevellingPanel() {
         <NumField label={meta ? meta.label : 'Selisih pelat atas dan bawah'} unit="mm" value={ul} onChange={setUl} hint="Opsional, parameter cubic yang sama di Tabel 6.6." />
         <Result signed check={checkBlock(type, 'upperLower', num(ul))} label="Pelat atas-bawah" />
       </div>
-      <Note>Rec. 47 tidak menjelaskan cara mengukur twist. Pakai metode galangan yang tercantum di ITP dan catat metodenya di catatan item Levelling. Parameter cubic lain (distortion, squareness, interior members) ada di tab Dimensional.</Note>
+      <Note>Rec. 47 tidak menjelaskan cara mengukur twist. Gunakan metode galangan (<i>shipyard practice</i>) yang tercantum di ITP dan catat metodenya pada item Levelling. Parameter cubic lain (distortion, squareness, interior members) ada di tab Dimensional.</Note>
     </div>
   );
 }

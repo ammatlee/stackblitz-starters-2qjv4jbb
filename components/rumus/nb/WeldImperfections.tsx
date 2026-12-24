@@ -18,7 +18,7 @@ export default function WeldImperfections() {
   const setDim = (k: Dim) => (v: string) => setDims((d) => ({ ...d, [k]: v }));
 
   return (
-    <Block title="Batas cacat las (ISO 5817)" formula="Annex F, hlm. F-1 sampai F-8 · level D = grade 3, C = grade 2, B = grade 1 (Tabel 12.10)">
+    <Block title={<>Batas cacat las (<i>weld imperfections</i>) — ISO 5817</>} formula="Annex F, hlm. F-1 sampai F-8 · level D = grade 3, C = grade 2, B = grade 1 (Tabel 12.10)">
       <SelectField label="Jenis cacat" value={item.key} onChange={setKey}>
         {IMPERFECTIONS.map((i) => (
           <option key={i.key} value={i.key}>
@@ -50,7 +50,7 @@ export default function WeldImperfections() {
         })}
       </div>
       {lim === null && <p className="mt-2 text-xs text-slate-600">Isi tebal t (min. 0,5 mm){item.needs.length ? ' dan ukuran lain di atas' : ''} untuk melihat batas.</p>}
-      <Note>Uji welder dan uji prosedur dinilai level B, kecuali excess weld metal, excess penetration, convexity, dan throat berlebih: level C. Cacat internal (pori, inklusi, lack of fusion di RT/UT) dan cacat ganda ada di Annex F, belum dihitung di sini.</Note>
+      <Note>Uji welder dan uji prosedur dinilai level B, kecuali excess weld metal, excess penetration, convexity, dan throat berlebih: level C. Cacat dalam (<i>internal imperfections</i>: pori, inklusi, <i>lack of fusion</i> pada RT/UT) dan cacat ganda ada di Annex F, belum dihitung di sini.</Note>
     </Block>
   );
 }

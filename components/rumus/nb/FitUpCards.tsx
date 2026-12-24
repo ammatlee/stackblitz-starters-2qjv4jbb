@@ -87,12 +87,12 @@ function AlignCheck({ k }: { k: string }) {
       {def.usesStrength && (
         <div className="flex flex-wrap gap-2">
           <Chip selected={strength} onClick={() => setStrength(true)}>Strength member</Chip>
-          <Chip selected={!strength} onClick={() => setStrength(false)}>Lainnya</Chip>
+          <Chip selected={!strength} onClick={() => setStrength(false)}>Lainnya (<i>other</i>)</Chip>
         </div>
       )}
       <div className="mt-2 grid grid-cols-2 gap-2">
         <NumField label={def.needLabel} value={p} onChange={setP} />
-        <NumField label="Terukur a" unit="mm" value={a} onChange={setA} />
+        <NumField label={<>Terukur (<i>measured</i>) a</>} unit="mm" value={a} onChange={setA} />
       </div>
       {warn && <p className="mt-2 text-xs text-amber-800">{warn}</p>}
       {res && <div className="mt-2"><Result check={res} action={res.action} /></div>}
@@ -109,8 +109,8 @@ function GapCheckBox({ k }: { k: GapKey }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <NumField label="Gap terukur" unit="mm" value={g} onChange={setG} />
-        {def.needsT && <NumField label="Tebal pelat t" unit="mm" value={t} onChange={setT} hint="Opsional, untuk batas 1,5t." />}
+        <NumField label={<>Celah (<i>gap</i>) terukur</>} unit="mm" value={g} onChange={setG} />
+        {def.needsT && <NumField label={<>Tebal pelat (<i>plate</i>) t</>} unit="mm" value={t} onChange={setT} hint="Opsional, untuk batas 1,5t." />}
       </div>
       <div className="mt-2"><Result check={res} action={res.action} /></div>
       <ActionNote text={res.action} band={res.band} />
@@ -124,7 +124,7 @@ function DistCheck({ k }: { k: string }) {
   const chk: Check = { band: r.band, std: r.min, lim: r.limitMin, value: num(d) };
   return (
     <>
-      <NumField label="Jarak terukur d" unit="mm" value={d} onChange={setD} />
+      <NumField label={<>Jarak (<i>distance</i>) terukur d</>} unit="mm" value={d} onChange={setD} />
       <div className="mt-2"><Result min check={chk} action={r.action} /></div>
       <ActionNote text={r.action} band={r.band} />
     </>
@@ -168,7 +168,7 @@ export default function FitUpCards() {
   return (
     <section className="space-y-4">
       <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-        Standard = target kerja normal. Di atas Standard tetapi dalam Limit = diterima. Tanpa Limit, nilai di luar Standard diputuskan Kelas (Rec. 47 Sec. 1.2). Perbaikan besar dilaporkan ke Kelas (Sec. 9).
+        <i>Standard</i> = target pengerjaan normal. Nilai di atas Standard tetapi masih dalam <i>Limit</i> diterima. Jika tidak ada Limit, nilai di luar Standard diputuskan Kelas (Rec. 47 Sec. 1.2). Perbaikan besar dilaporkan ke Kelas (Sec. 9).
       </p>
       {ITEMS.map((g) => (
         <div key={g.group}>

@@ -24,7 +24,7 @@ function HoleCheck() {
         <Chip selected={strength} onClick={() => setStrength(true)}>Strength member</Chip>
         <Chip selected={!strength} onClick={() => setStrength(false)}>Lainnya</Chip>
       </div>
-      <div className="mt-2"><NumField label="Diameter lubang D" unit="mm" value={d} onChange={setD} /></div>
+      <div className="mt-2"><NumField label={<>Diameter lubang (<i>hole</i>) D</>} unit="mm" value={d} onChange={setD} /></div>
       {r && (
         <Out>
           <ul className="list-disc space-y-1 pl-4">{r.options.map((o) => <li key={o}>{o}</li>)}</ul>
@@ -64,8 +64,8 @@ function BeadCheck() {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Chip selected={use === 'scar'} onClick={() => setUse('scar')}>Goresan (scar)</Chip>
-        <Chip selected={use === 'bead'} onClick={() => setUse('bead')}>Perbaikan bead las</Chip>
+        <Chip selected={use === 'scar'} onClick={() => setUse('scar')}>Goresan (<i>scar</i>)</Chip>
+        <Chip selected={use === 'bead'} onClick={() => setUse('bead')}>Perbaikan jalur las (<i>bead</i>)</Chip>
       </div>
       <div className="mt-2">
         <SelectField label="Jenis baja" value={steel} onChange={(v) => setSteel(v as BeadSteel)}>
@@ -84,18 +84,18 @@ export default function RemedialCards() {
   return (
     <section className="space-y-3">
       <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-        Semua perbaikan besar dilaporkan galangan ke Kelas untuk disetujui sesuai work instruction bangunan baru (Rec. 47 Sec. 9). Ceq = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15.
+        Galangan wajib melaporkan semua perbaikan besar ke Kelas untuk disetujui sesuai instruksi kerja (<i>work instruction</i>) bangunan baru (Rec. 47 Sec. 9). Ceq = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15.
       </p>
       <ul className="grid gap-2 sm:grid-cols-2">
-        <Card sk="hSpigot" more={['hLap']} title="Lubang salah buat (erroneous hole)" sum="Strength, D < 200: spigot piece (Ø ≥ 75) atau insert > 300 mm · D ≥ 200: insert plate" fix="Member lain: insert > 300 mm atau lap plate (t1 = t2, overlap ≥ 50 mm)." refText="Rec. 47 Tabel 9.11 (hlm. 44)">
+        <Card sk="hSpigot" more={['hLap']} title={<>Lubang salah buat (<i>erroneous hole</i>)</>} sum="Strength, D < 200: spigot piece (Ø ≥ 75) atau insert > 300 mm · D ≥ 200: insert plate" fix="Member lain: insert > 300 mm atau lap plate (t1 = t2, overlap ≥ 50 mm)." refText="Rec. 47 Tabel 9.11 (hlm. 44)">
           <HoleCheck />
         </Card>
-        <Card sk="hInsert" title="Insert plate" sum="L dan B minimal 300 mm · R = 5t, minimal 100 mm" fix="Seam insert dilas dulu (1), seam asli dilepas dan dilas ulang minimal 100 mm (2). Built section: L ≥ 300, urutan (1)→(4)." refText="Rec. 47 Tabel 9.12 (hlm. 45)">
+        <Card sk="hInsert" title={<>Pelat sisipan (<i>insert plate</i>)</>} sum="L dan B minimal 300 mm · R = 5t, minimal 100 mm" fix="Seam insert dilas dulu (1), seam asli dilepas dan dilas ulang minimal 100 mm (2). Built section: L ≥ 300, urutan (1)→(4)." refText="Rec. 47 Tabel 9.12 (hlm. 45)">
           <InsertCheck />
         </Card>
-        <Card sk="hSpatter" title="Weld spatter dan arc strike" sum="Spatter: buang dengan scraper atau chipping hammer, sebelum dan sesudah blasting" fix="Spatter yang sulit lepas: gerinda sudut tajamnya jadi tumpul. Arc strike pada HT, cast, grade E, TMCP, low temp: buang zona keras dengan gerinda atau overlapped bead." refText="Rec. 47 Tabel 9.13 (hlm. 46) dan 4.2.4.2">
+        <Card sk="hSpatter" title={<>Percikan las (<i>weld spatter</i>) dan bekas busur (<i>arc strike</i>)</>} sum="Spatter: buang dengan scraper atau chipping hammer, sebelum dan sesudah blasting" fix="Spatter yang sulit lepas: gerinda sudut tajamnya jadi tumpul. Arc strike pada HT, cast, grade E, TMCP, low temp: buang zona keras dengan gerinda atau overlapped bead." refText="Rec. 47 Tabel 9.13 (hlm. 46) dan 4.2.4.2">
           <Out>
-            <p>Prinsipnya permukaan las tidak digerinda. Wajib bersih di shell, exposed deck, tangki muatan kimia, air tawar/minum, minyak pelumas dan hidrolik (Sec. 4.2.4.2).</p>
+            <p>Pada prinsipnya permukaan las tidak digerinda. Wajib bersih di shell, exposed deck, tangki muatan kimia, air tawar/minum, minyak pelumas dan hidrolik (Sec. 4.2.4.2).</p>
           </Out>
         </Card>
         <Card sk="hBead" title="Short bead" sum="HT/Ceq > 0,36%: ≥ 50 · grade E: ≥ 30 · TMCP/low temp Ceq ≤ 0,36%: ≥ 10 (goresan), ≥ 30 (bead) mm" fix="Preheat 100 ± 25 °C. Bead yang salah dibuat: gerinda habis." refText="Rec. 47 Tabel 9.14 (hlm. 47)">

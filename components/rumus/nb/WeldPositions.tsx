@@ -71,7 +71,7 @@ export default function WeldPositions() {
   const range = positionRange(kind, t) ?? [];
 
   return (
-    <Block title="Posisi las yang terkualifikasi (welder baja)" formula="Tabel 3.13 (butt) dan 3.14 (fillet), hlm. 3-18 · uraian posisi Annex I">
+    <Block title={<>Posisi las (<i>welding position</i>) yang terkualifikasi — juru las baja</>} formula="Tabel 3.13 (butt) dan 3.14 (fillet), hlm. 3-18 · uraian posisi Annex I">
       <div className="flex flex-wrap gap-2">
         <Chip selected={kind === 'butt'} onClick={() => setKind('butt')}>Uji butt</Chip>
         <Chip selected={kind === 'fillet'} onClick={() => setKind('fillet')}>Uji fillet</Chip>
@@ -99,7 +99,7 @@ export default function WeldPositions() {
           );
         })}
       </ul>
-      <Note>Hijau = terkualifikasi, abu-abu = tidak. Panah menunjukkan arah obor. Butt pipa mencakup sambungan cabang bersudut 60° ke atas. Ketentuan tambahan di Sec. 3 D.7 tetap berlaku. Aluminium memakai Tabel 3.15 dan 3.16.</Note>
+      <Note>Hijau = terkualifikasi, abu-abu = tidak. Panah menunjukkan arah obor. Las tumpul pipa (<i>pipe butt weld</i>) mencakup sambungan cabang (<i>branch joint</i>) bersudut 60° ke atas. Ketentuan tambahan di Sec. 3 D.7 tetap berlaku. Aluminium memakai Tabel 3.15 dan 3.16.</Note>
     </Block>
   );
 }
