@@ -45,13 +45,13 @@ function ItemRow({ it, open, onToggle }: { it: SeaItem; open: boolean; onToggle:
           {it.hint && <p>{it.hint}</p>}
           {accept.length > 0 && (
             <div>
-              <p className="font-semibold text-slate-800">Penerimaan</p>
+              <p className="font-semibold text-slate-800">Kriteria penerimaan (<i>acceptance criteria</i>)</p>
               <ul className="list-disc space-y-0.5 pl-4">{accept.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
             </div>
           )}
           {method.length > 0 && (
             <div>
-              <p className="font-semibold text-slate-800">Isi uji dan pencatatan</p>
+              <p className="font-semibold text-slate-800">Metode uji (<i>test method</i>) dan pencatatan</p>
               <ul className="list-disc space-y-0.5 pl-4">{method.map((c) => <li key={c.param}><span className="font-semibold">{c.param}:</span> {c.value}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
             </div>
           )}
@@ -69,7 +69,7 @@ export default function SeaTrialList() {
   return (
     <section className="space-y-3">
       <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-        Sumber: BKI Guidance for Sea Trials of Motor Vessels (Pt.1 Vol.B, 2019), Tabel 1. Label Statutory mengikuti kolom &ldquo;Required by&rdquo;; cakupan yang berlaku untuk kapal Anda tetap bergantung pada otorisasi flag dan aturan flag. Satu item bisa punya lebih dari satu label.
+        Sumber: BKI Guidance for Sea Trials of Motor Vessels (Pt.1 Vol.B, 2019), Tabel 1. Label Statutory mengikuti kolom &ldquo;Required by&rdquo;; cakupan yang berlaku untuk suatu kapal tetap bergantung pada otorisasi dan aturan negara bendera (<i>flag State</i>). Satu item dapat memiliki lebih dari satu label.
       </p>
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((x) => <Chip key={x.key} selected={f === x.key} onClick={() => setF(x.key)}>{x.label} ({countOf(x.key)})</Chip>)}
@@ -84,7 +84,7 @@ export default function SeaTrialList() {
           </div>
         );
       })}
-      {f !== 'all' && <p className="text-[11px] text-slate-500">Item prosedur (Persiapan) hanya tampil di filter Semua.</p>}
+      {f !== 'all' && <p className="text-[11px] text-slate-500">Item prosedur (Persiapan, <i>preparation</i>) hanya tampil pada filter Semua.</p>}
     </section>
   );
 }

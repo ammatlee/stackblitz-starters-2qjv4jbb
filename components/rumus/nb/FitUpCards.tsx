@@ -135,7 +135,7 @@ function Card({ it }: { it: Item }) {
   const [open, setOpen] = useState(false);
   const ref = it.kind === 'align' ? ALIGN_CHECKS.find((x) => x.key === it.key)?.ref : it.kind === 'gap' ? GAP_CHECKS.find((x) => x.key === it.key)?.ref : DISTANCE_CHECKS.find((x) => x.key === it.key)?.ref;
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3">
+    <li className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
       <div className="flex gap-3">
         <Sketch k={it.sk} />
         <div className="min-w-0 text-xs">

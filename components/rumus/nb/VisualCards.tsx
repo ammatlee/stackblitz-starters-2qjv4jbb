@@ -14,7 +14,7 @@ import type { Sk } from './FitUpCards';
 export function Card({ sk, more, title, sum, fix, refText, children }: { sk: Sk; more?: Sk[]; title: React.ReactNode; sum: string; fix: string; refText: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3">
+    <li className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
       <div className="flex gap-3">
         <Sketch k={sk} />
         <div className="min-w-0 text-xs">
