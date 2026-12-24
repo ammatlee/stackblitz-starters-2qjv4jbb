@@ -30,7 +30,7 @@ export const RULES = [
   ['Renewal + Docking 2', 'Boleh mulai sebelum expiry (−3 bulan = acuan pergeseran)', 'Expiry atau extension disetujui (maks. 3 bulan)', 'Inspeksi pertama dimulai setelah batas berlaku', 'Completion > 6 bulan setelah expiry asli'],
 ];
 export const CASES = [
-  ['A. Annual / Intermediate Overdue', 'Reinstatement of Class Survey dengan lingkup Intermediate Survey.', 'Dapat dilakukan afloat atau di dry dock.'],
+  ['A. Satu Annual / Intermediate Overdue', 'Re-classification Survey dengan lingkup Intermediate Survey (lingkup Annual diperluas).', 'Dapat dilakukan afloat; jika Bottom Survey juga jatuh tempo, gabungkan sesuai ketentuan docking.'],
   ['B. Recommendation Overdue', 'Reinstatement of Class Survey + penyelesaian seluruh recommendation.', 'Semua recommendation wajib diselesaikan.'],
   ['C. Dua Annual + Intermediate Terlewat', 'Reinstatement of Class Survey dengan lingkup Class Renewal.', 'Wajib dry dock; terbitkan interim certificate dan mulai class period baru.'],
   ['D. Class Renewal Overdue', 'Reinstatement of Class Survey dengan lingkup Class Renewal sesuai umur kapal.', 'Terbitkan interim certificate dan mulai class period baru.'],

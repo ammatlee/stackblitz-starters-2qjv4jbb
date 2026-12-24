@@ -30,9 +30,9 @@ export function findDifferences(A: StatusCalc): Difference[] {
     }
     if (r.key === 'REN' && w && exp) {
       const late = +co > +addM(exp, 6);
-      if (+st <= +w.end && late)
-        add('Renewal', 'Rules Sec. 2.B.2.2.1', 'Under attendance tidak auto-suspend (kapal belum boleh trading). ND poin 5c: withdrawn.');
-      if (+st <= +w.end && late)
+      if (+st >= +w.start && +st <= +w.end && late)
+        add('Renewal', 'Rules Sec. 2.B.2.2.1 vs Nota Dinas 87/SVY/III/2020 poin 4–5c', 'Perbedaan acuan: menurut Rules, Renewal yang sudah under attendance dalam time window tidak otomatis suspend selama proses penyelesaian dan kapal tidak boleh kembali trading. Namun hasil operasional RDK-Class mengikuti Nota Dinas: bila completion melewati expiry + 6 bulan, status menjadi WITHDRAWN dan lingkupnya Survey Penerimaan Kelas Kembali dengan periode baru dari completion date.');
+      if (+st >= +w.start && +st <= +w.end && late)
         add('Renewal', 'ITS Part A 1.3.4', `Dimulai saat masih berlaku/extension: ITS tetap memakai periode lama (dihitung dari expiry ${fmt(exp)}), tanpa batas 6 bulan. ND poin 5c: periode baru dari completion (${fmt(co)}). Bila selesai melewati window Annual 1, ITS meminta konfirmasi Survey Division.`);
       if (+w.end > +exp && +st <= +w.end && late)
         add('Renewal', 'Rules Sec. 3.B.1.3.1.2', 'Dengan extension: periode kelas berikutnya dihitung dari expiry sebelum extension.');
@@ -41,8 +41,8 @@ export function findDifferences(A: StatusCalc): Difference[] {
       if (+w.end > +exp && late && +co <= +addM(w.end, 6))
         add('Renewal', 'Rules Sec. 2.B.4.5', `Ada extension: 6 bulan suspend dapat dibaca sejak akhir extension (sampai ${fmt(addM(w.end, 6))}). ND: withdrawn setelah expiry + 6 bulan.`);
     }
-    if ((isAnnual(r.key) || r.key === 'INT') && w && +st <= +w.end && +co > +addM(w.end, 6))
-      add(r.label, 'Rules Sec. 2.B.2.2.1', 'Under attendance tidak auto-suspend, hitungan 6 bulan menuju withdrawn belum berjalan. Web: withdrawn (ND hanya mengatur Renewal).');
+    if ((isAnnual(r.key) || r.key === 'INT') && w && +st >= +w.start && +st <= +w.end && +co > +addM(w.end, 6))
+      add(r.label, 'Rules Sec. 2.B.2.2.1 vs Nota Dinas 87/SVY/III/2020 poin 3', `Perbedaan acuan: menurut Rules, survei yang sudah under attendance dalam time window tidak otomatis suspend dan kelas tetap VALID selama proses penyelesaian (kapal tidak boleh kembali trading sebelum selesai). Untuk hasil operasional RDK-Class, batas withdrawal tetap mengikuti Nota Dinas: completion setelah ${fmt(addM(w.end, 6))} ditampilkan WITHDRAWN meskipun survei dimulai dalam time window.`);
     if (r.key === 'INT' && w && +co < +w.start)
       add(r.label, 'ITS Part A 1.2.3', 'Intermediate lebih awal: anniversary baru dan endorsement "New anniversary date". ITS tidak menyebut selisih 3 bulan; web memakai aturan Annual (1.1.3).');
     if (r.key === 'D1' && r.status !== 'VALID' && r.status !== 'INPUT REQUIRED')

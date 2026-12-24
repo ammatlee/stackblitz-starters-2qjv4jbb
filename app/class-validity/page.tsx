@@ -24,6 +24,7 @@ import { computePropulsi } from '../../lib/classValidity/propulsiCalc';
 import { computeStatus } from '../../lib/classValidity/statusCalc';
 import { nearbySurveys } from '../../lib/classValidity/nearbySurveys';
 import { todayUTC } from '../../lib/fleet';
+import { hasClassValidityDraft } from '../../lib/classValidity/draftState';
 import StatusModule from '../../components/classValidity/StatusModule';
 import ScopeModule from '../../components/classValidity/ScopeModule';
 import PropulsiModule from '../../components/classValidity/PropulsiModule';
@@ -178,8 +179,9 @@ export default function Page() {
   const draftKey = draftUser ? `rdk-draft-v1:${draftUser.id}` : null;
   const [draftPrompt, setDraftPrompt] = useState<Draft | null>(null);
   const [draftReady, setDraftReady] = useState(false);
-  const hasContent = Boolean(agenda.trim() || visits.length > 0);
-  const snapJson = JSON.stringify({ ...snapshot, finished, master: { vType, yearBuilt, notation, propelledFlag } });
+  const draftData = { ...snapshot, finished, master: { vType, yearBuilt, notation, propelledFlag } };
+  const hasContent = hasClassValidityDraft(draftData);
+  const snapJson = JSON.stringify(draftData);
 
   useEffect(() => {
     if (!draftKey) return;
@@ -347,7 +349,7 @@ export default function Page() {
   const surveyorDefault = [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))[0]?.surveyor || '';
   const tabs: [1 | 2 | 3 | 4 | 5, string, string][] = [
     [1, 'Status', 'Validity class'],
-    [2, 'Scope', 'Checklist survei'],
+    [2, 'Lingkup', 'Checklist survei'],
     ...(propActive ? ([[3, 'Propulsi', [showClear ? 'Clearance' : '', showDmin ? 'Dimensi minimum' : '', showAnchor ? 'Jangkar' : ''].filter(Boolean).join(' · ')]] as [1 | 2 | 3 | 4 | 5, string, string][]) : []),
     [4, 'Laporan', 'Kunjungan · form · lampiran'],
     ...(memoActive ? ([[5, 'Memo', 'Memorandum owner']] as [1 | 2 | 3 | 4 | 5, string, string][]) : []),
@@ -385,7 +387,7 @@ export default function Page() {
         <h1 className="sr-only">RDK — Vessel Survey Status &amp; Class Scope</h1>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-300">Survey Workspace / Class Validity</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-teal-300">Ruang Kerja Surveyor / Status Kelas</p>
             <p className="mt-0.5 truncate text-sm font-bold">
             {name || 'Kapal belum dipilih'}
             {vType && <span className="font-normal text-slate-300"> · {vType}</span>}

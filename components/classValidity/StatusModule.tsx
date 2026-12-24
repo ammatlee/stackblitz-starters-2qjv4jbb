@@ -84,16 +84,131 @@ export default function StatusModule(p: StatusProps) {
     A.overall === 'WITHDRAWN' ? 'from-red-600 to-red-700' : A.overall === 'SUSPENDED' ? 'from-amber-500 to-amber-600' : A.overall === 'VALID' ? 'from-emerald-600 to-emerald-700' : 'from-slate-500 to-slate-600';
   return (
     <>
+      {/* ---------- INPUT ---------- */}
+      <Card title="Data Kapal & Inspeksi">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <span className="mb-1 block text-xs font-semibold text-slate-600">Nama Kapal</span>
+            <VesselNameInput className={inputCls} value={name} onChange={changeName} refreshKey={refreshKey} />
+            <span className="mt-1 block text-xs leading-snug text-slate-600">Ketik untuk mencari atau ketuk daftar kapal tersimpan.</span>
+          </div>
+          <Field label="No. Agenda"><input className={inputCls} value={agenda} onChange={(e) => setAgenda(e.target.value)} /></Field>
+          <Field label="Tanggal Mulai Survei">{dateIn(startDate, setStartDate)}</Field>
+          <Field label="Tanggal Selesai Survei">{dateIn(compDate, setCompDate)}</Field>
+        </div>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50">
+          <button
+            type="button"
+            onClick={() => setMasterOpen(!masterShown)}
+            aria-expanded={masterShown}
+            className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
+          >
+            <span className="min-w-0">
+              <span className="block text-xs font-bold text-slate-700">Data induk kapal</span>
+              <span className="block truncate text-xs text-slate-600">
+                {vType || 'Jenis belum diisi'} · {yearBuilt || '—'} · expiry {expiry ? fmt(A.exp) : '—'} · anniv. {fmtDM(A.ad, A.am)}
+                {loaded ? ' · terisi otomatis' : ''}
+              </span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-teal-700">{masterShown ? 'Tutup' : 'Ubah'}</span>
+          </button>
+          {masterShown && (
+            <div className="grid gap-3 border-t border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <span className="mb-1 block text-xs font-semibold text-slate-600">Jenis Kapal</span>
+            <VesselTypeSelect className={inputCls} value={vType} onChange={(v, info) => { setVType(v); setPropelledFlag(info?.propelled ?? null); }} />
+          </div>
+          <Field label="Tahun Pembangunan Kapal">
+            <input className={inputCls} inputMode="numeric" value={yearBuilt} onChange={(e) => setYearBuilt(e.target.value)} />
+            {A.ageInvalid && <span className="mt-1 block text-xs font-semibold text-red-600">Tahun pembangunan harus lebih awal dari tahun expiry. Periksa kembali kedua tanggal tersebut.</span>}
+          </Field>
+          <Field label="Tanggal Expiry Sertifikat Kelas">{dateIn(expiry, setExpiry)}</Field>
+          <Field label="Renewal terakhir selesai (ke-)" hint="Kosong = ikut umur kapal. Naik 1 tingkat bila periode melewati hitungan umur.">
+            <input className={inputCls} inputMode="numeric" value={lastNo ?? ''} onChange={(e) => setLastNo(e.target.value === '' ? null : Number(e.target.value) || null)} />
+          </Field>
+          <Field label="Anniversary" hint={A.anniversaryAuto ? 'Otomatis dari expiry' : 'Diubah manual'}>
+            <div className="flex gap-2">
+              <select className={inputCls} value={A.ad} onChange={(e) => setAnnivD(Number(e.target.value))}>
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+              <select className={inputCls} value={A.am} onChange={(e) => setAnnivM(Number(e.target.value))}>
+                {MON.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+              </select>
+            </div>
+            {!A.anniversaryAuto && (
+              <button className="mt-1 text-xs font-semibold text-teal-700 underline" onClick={() => { setAnnivD(null); setAnnivM(null); }}>Kembali ke otomatis</button>
+            )}
+          </Field>
+            </div>
+          )}
+        </div>
+  
+        <div className="mt-5">
+          <p className="mb-2 text-xs font-semibold text-slate-600">Lingkup survei yang dikerjakan (boleh lebih dari satu)</p>
+          <div className="flex flex-wrap gap-2">
+            {SURVEYS.filter((s) => chipVisible(s.key)).map((s) => (
+              <Chip
+                key={s.key}
+                onClick={() => setSel((p) => ({ ...p, [s.key]: !p[s.key] }))}
+                selected={sel[s.key]}
+              >
+                {sel[s.key] ? '✓ ' : ''}{s.label.replace('Annual Survey — ', 'Annual ').replace('Renewal Survey + Docking 2', 'Renewal + Docking 2')}
+              </Chip>
+            ))}
+          </div>
+          {statusInfo && <p className="mt-2 text-xs text-slate-600">Hanya survei yang belum dikerjakan pada periode ini yang ditampilkan. Untuk memilih survei yang sudah tercatat, hapus dulu pembaruan manual atau agendanya.</p>}
+          {A.a5Applicable && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900">Annual 5 diperlukan: anniversary yang dipercepat membuat Annual ke-5 jatuh sebelum jendela Renewal (expiry − 3 bulan). Pilih Annual 5 untuk menilainya.</p>}
+          {nearby.length > 0 && (
+            <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-xs font-bold text-slate-700">Jangan lupa: survei lain yang juga sudah bisa dikerjakan</p>
+              <ul className="mt-2 space-y-2">
+                {nearby.map((n) => (
+                  <li
+                    key={n.key}
+                    className={cx(
+                      'flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-xs',
+                      n.level === 'overdue' ? 'border-red-300 bg-red-50 text-red-900' : 'border-amber-300 bg-amber-50 text-amber-900'
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <b>{n.label}</b> · {n.level === 'overdue' ? 'SUDAH LEWAT WINDOW' : 'SUDAH DALAM WINDOW'}
+                      <span className="block">{n.text}</span>
+                    </span>
+                    <button type="button" onClick={() => setSel((s) => ({ ...s, [n.key]: true }))} className="shrink-0 rounded-lg border border-current px-3 py-1.5 font-semibold hover:bg-white/60">
+                      Tambahkan
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-slate-600">
+            Survei yang dipilih dinilai menggunakan tanggal mulai dan selesai di atas. Under attendance berarti survei sudah dimulai dalam time window dan masih dalam proses penyelesaian. Jika durasi survei lebih dari 30 hari, catat kunjungan pemantauan secara berkala. Survei Annual/Intermediate lain yang sudah melewati batas withdrawal akan dihitung otomatis sebagai terlewat.
+          </p>
+        </div>
+  
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <input type="checkbox" checked={notation} onChange={(e) => setNotation(e.target.checked)} className="h-4 w-4 accent-teal-600" />
+            Notasi jangkar (menampilkan modul Propulsi: clearance dan dimensi saat Renewal)
+          </label>
+          {sel.REN && (
+            <div className="w-56"><Field label="Perpanjangan Renewal yang Disetujui BKI (opsional)">{dateIn(extension, setExtension)}</Field></div>
+          )}
+        </div>
+      </Card>
+  
+
       {/* ---------- HERO ---------- */}
       <section className={cx('rounded-2xl bg-gradient-to-br p-5 text-white shadow-lg sm:p-6', tone)}>
-        <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Class Validity</p>
+        <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Status Kelas Kapal</p>
         <p className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">{A.overall}</p>
         <p className="mt-3 text-sm font-semibold">
           {A.c ? A.caseTitle[A.c] : A.dockW ? 'Docking Survey 1 melewati batas withdrawal' : A.overall === 'INPUT REQUIRED' ? 'Lengkapi tanggal & pilih survei' : A.overall === 'VALID' ? 'Tidak ada skenario withdrawal' : 'Tidak ada skenario withdrawal (status SUSPENDED)'}
         </p>
         {A.c && <p className="mt-2 text-xs leading-relaxed opacity-90">{A.trigger[A.c]}</p>}
         <div className="mt-4 flex flex-wrap gap-3 text-xs">
-          <span className="rounded-full bg-white/20 px-3 py-1">Scope: <b>{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</b></span>
+          <span className="rounded-full bg-white/20 px-3 py-1">Lingkup: <b>{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</b></span>
           <span className="rounded-full bg-white/20 px-3 py-1">Umur: <b>{A.age ?? '—'} th · {A.rnLabel}</b></span>
         </div>
         {(() => {
@@ -186,120 +301,6 @@ export default function StatusModule(p: StatusProps) {
         />
       </Fold>
   
-      {/* ---------- INPUT ---------- */}
-      <Card title="Data Kapal & Inspeksi">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <span className="mb-1 block text-xs font-semibold text-slate-600">Nama Kapal</span>
-            <VesselNameInput className={inputCls} value={name} onChange={changeName} refreshKey={refreshKey} />
-            <span className="mt-1 block text-xs leading-snug text-slate-600">Ketik untuk mencari atau ketuk daftar kapal tersimpan.</span>
-          </div>
-          <Field label="No. Agenda"><input className={inputCls} value={agenda} onChange={(e) => setAgenda(e.target.value)} /></Field>
-          <Field label="Inspection Start">{dateIn(startDate, setStartDate)}</Field>
-          <Field label="Inspection Completion">{dateIn(compDate, setCompDate)}</Field>
-        </div>
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50">
-          <button
-            type="button"
-            onClick={() => setMasterOpen(!masterShown)}
-            aria-expanded={masterShown}
-            className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
-          >
-            <span className="min-w-0">
-              <span className="block text-xs font-bold text-slate-700">Data induk kapal</span>
-              <span className="block truncate text-xs text-slate-600">
-                {vType || 'Jenis belum diisi'} · {yearBuilt || '—'} · expiry {expiry ? fmt(A.exp) : '—'} · anniv. {fmtDM(A.ad, A.am)}
-                {loaded ? ' · terisi otomatis' : ''}
-              </span>
-            </span>
-            <span className="shrink-0 text-xs font-semibold text-teal-700">{masterShown ? 'Tutup' : 'Ubah'}</span>
-          </button>
-          {masterShown && (
-            <div className="grid gap-3 border-t border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <span className="mb-1 block text-xs font-semibold text-slate-600">Jenis Kapal</span>
-            <VesselTypeSelect className={inputCls} value={vType} onChange={(v, info) => { setVType(v); setPropelledFlag(info?.propelled ?? null); }} />
-          </div>
-          <Field label="Year Built">
-            <input className={inputCls} inputMode="numeric" value={yearBuilt} onChange={(e) => setYearBuilt(e.target.value)} />
-            {A.ageInvalid && <span className="mt-1 block text-xs font-semibold text-red-600">Year Built harus lebih kecil dari tahun expiry. Periksa kembali isian Year Built dan Certificate Expiry.</span>}
-          </Field>
-          <Field label="Certificate Expiry">{dateIn(expiry, setExpiry)}</Field>
-          <Field label="Renewal terakhir selesai (ke-)" hint="Kosong = ikut umur kapal. Naik 1 tingkat bila periode melewati hitungan umur.">
-            <input className={inputCls} inputMode="numeric" value={lastNo ?? ''} onChange={(e) => setLastNo(e.target.value === '' ? null : Number(e.target.value) || null)} />
-          </Field>
-          <Field label="Anniversary" hint={A.anniversaryAuto ? 'Otomatis dari expiry' : 'Diubah manual'}>
-            <div className="flex gap-2">
-              <select className={inputCls} value={A.ad} onChange={(e) => setAnnivD(Number(e.target.value))}>
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
-              <select className={inputCls} value={A.am} onChange={(e) => setAnnivM(Number(e.target.value))}>
-                {MON.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-              </select>
-            </div>
-            {!A.anniversaryAuto && (
-              <button className="mt-1 text-xs font-semibold text-teal-700 underline" onClick={() => { setAnnivD(null); setAnnivM(null); }}>Kembali ke otomatis</button>
-            )}
-          </Field>
-            </div>
-          )}
-        </div>
-  
-        <div className="mt-5">
-          <p className="mb-2 text-xs font-semibold text-slate-600">Lingkup survei yang dikerjakan (boleh lebih dari satu)</p>
-          <div className="flex flex-wrap gap-2">
-            {SURVEYS.filter((s) => chipVisible(s.key)).map((s) => (
-              <Chip
-                key={s.key}
-                onClick={() => setSel((p) => ({ ...p, [s.key]: !p[s.key] }))}
-                selected={sel[s.key]}
-              >
-                {sel[s.key] ? '✓ ' : ''}{s.label.replace('Annual Survey — ', 'Annual ').replace('Renewal Survey + Docking 2', 'Renewal + Docking 2')}
-              </Chip>
-            ))}
-          </div>
-          {statusInfo && <p className="mt-2 text-xs text-slate-600">Hanya survei yang belum dikerjakan pada periode ini yang ditampilkan. Untuk memilih survei yang sudah tercatat, hapus dulu pembaruan manual atau agendanya.</p>}
-          {A.a5Applicable && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900">Annual 5 diperlukan: anniversary yang dipercepat membuat Annual ke-5 jatuh sebelum jendela Renewal (expiry − 3 bulan). Pilih Annual 5 untuk menilainya.</p>}
-          {nearby.length > 0 && (
-            <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs font-bold text-slate-700">Jangan lupa: survei lain yang juga sudah bisa dikerjakan</p>
-              <ul className="mt-2 space-y-2">
-                {nearby.map((n) => (
-                  <li
-                    key={n.key}
-                    className={cx(
-                      'flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-xs',
-                      n.level === 'overdue' ? 'border-red-300 bg-red-50 text-red-900' : 'border-amber-300 bg-amber-50 text-amber-900'
-                    )}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <b>{n.label}</b> · {n.level === 'overdue' ? 'SUDAH LEWAT WINDOW' : 'SUDAH DALAM WINDOW'}
-                      <span className="block">{n.text}</span>
-                    </span>
-                    <button type="button" onClick={() => setSel((s) => ({ ...s, [n.key]: true }))} className="shrink-0 rounded-lg border border-current px-3 py-1.5 font-semibold hover:bg-white/60">
-                      Tambahkan
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p className="mt-2 text-xs text-slate-600">
-            Survei yang dicentang dinilai dengan tanggal inspeksi di atas. Annual/Intermediate setelahnya yang sudah lewat batas withdrawal otomatis dihitung terlewat; bila ≥ 2 Annual + Intermediate terlewat → Case C (scope Renewal).
-          </p>
-        </div>
-  
-        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <input type="checkbox" checked={notation} onChange={(e) => setNotation(e.target.checked)} className="h-4 w-4 accent-teal-600" />
-            Notasi jangkar (menampilkan modul Propulsi: clearance dan dimensi saat Renewal)
-          </label>
-          {sel.REN && (
-            <div className="w-56"><Field label="Approved Renewal Extension (opsional)">{dateIn(extension, setExtension)}</Field></div>
-          )}
-        </div>
-      </Card>
-  
       {/* ---------- STATUS PER SURVEI ---------- */}
       <Card title="Status per Survei" sub={`${fmt(A.st)} – ${fmt(A.co)}`}>
         {A.implied.length > 0 && (
@@ -389,19 +390,19 @@ export default function StatusModule(p: StatusProps) {
         )}
       </Fold>
   
-      <Fold title="Recommendation (Case B)" sub="Opsional — isi bila ada recommendation" right={<Badge v={A.recSt} />}>
+      <Fold title="Rekomendasi (Case B)" sub="Opsional — isi jika kapal memiliki recommendation outstanding" right={<Badge v={A.recSt} />}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Due Date">{dateIn(recDue, setRecDue)}</Field>
-          <Field label="Actual Completion">{dateIn(recDone, setRecDone)}</Field>
-          <Field label="Assessment Date" hint="Bila masih terbuka">{dateIn(recAssess, setRecAssess)}</Field>
+          <Field label="Tanggal Jatuh Tempo">{dateIn(recDue, setRecDue)}</Field>
+          <Field label="Tanggal Penyelesaian Aktual">{dateIn(recDone, setRecDone)}</Field>
+          <Field label="Tanggal Pemeriksaan Status" hint="Isi jika recommendation masih terbuka">{dateIn(recAssess, setRecAssess)}</Field>
         </div>
-        <p className="mt-2 text-xs text-slate-500">Selesai setelah due date = SUSPENDED. Outstanding &gt; 6 bulan = WITHDRAWN. Penundaan rekomendasi hanya boleh 1 kali, hanya bila kapal tidak sedang dalam prosedur suspension, dan persetujuan akhir ada di BKI Pusat (ITS Part A Annex C).</p>
+        <p className="mt-2 text-xs text-slate-500">Penyelesaian setelah jatuh tempo dapat memengaruhi status kelas. Penundaan recommendation harus mengikuti persyaratan Circular BKI 14-SV-122, termasuk persetujuan BKI Pusat dan ketentuan CAP. Status pada modul ini merupakan penilaian awal; pastikan keputusan penundaan dan status formalnya sesuai persetujuan BKI.</p>
       </Fold>
   
       <Fold title="Referensi Aturan" sub="Time window dan Case A–D">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="text-slate-500"><tr><th className="py-2 pr-3">Rule</th><th className="pr-3">Window Start</th><th className="pr-3">Window End</th><th className="pr-3">Suspended</th><th>Withdrawn</th></tr></thead>
+            <thead className="text-slate-500"><tr><th className="py-2 pr-3">Jenis Survei</th><th className="pr-3">Awal Window</th><th className="pr-3">Akhir Window</th><th className="pr-3">Suspended</th><th>Withdrawn</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {RULES.map((r) => <tr key={r[0]} className="align-top">{r.map((c, i) => <td key={i} className={cx('py-2 pr-3', i === 0 && 'font-semibold')}>{c}</td>)}</tr>)}
             </tbody>

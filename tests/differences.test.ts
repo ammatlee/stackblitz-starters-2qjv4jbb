@@ -9,10 +9,10 @@ const src = (key: 'A1' | 'REN', startDate: string, compDate: string) =>
 
 describe('findDifferences', () => {
   it('tepat waktu → tanpa catatan', () => expect(src('A1', '2024-06-01', '2024-06-05')).toEqual([]));
-  it('Annual mulai saat valid, selesai > 6 bulan → catatan Rules', () => expect(src('A1', '2024-06-10', '2024-12-20')).toEqual(['Rules Sec. 2.B.2.2.1']));
+  it('Annual mulai saat valid, selesai > 6 bulan → catatan Rules', () => expect(src('A1', '2024-06-10', '2024-12-20')).toEqual(['Rules Sec. 2.B.2.2.1 vs Nota Dinas 87/SVY/III/2020 poin 3']));
   it('Annual mulai saat suspend, withdrawn → masa suspend bisa diperpanjang', () => expect(src('A1', '2024-07-01', '2024-12-20')).toEqual(['Rules Sec. 2.B.4.5']));
   it('Renewal mulai setelah expiry, selesai ≤ 6 bulan → catatan ITS', () => expect(src('REN', '2028-04-01', '2028-05-01')).toEqual(['ITS Part A 1.3.5']));
-  it('Renewal mulai saat berlaku, selesai expiry + 7 bulan → catatan Rules dan ITS', () => expect(src('REN', '2028-03-01', '2028-10-15')).toEqual(['Rules Sec. 2.B.2.2.1', 'ITS Part A 1.3.4']));
+  it('Renewal mulai saat berlaku, selesai expiry + 7 bulan → catatan Rules dan ITS', () => expect(src('REN', '2028-03-01', '2028-10-15')).toEqual(['Rules Sec. 2.B.2.2.1 vs Nota Dinas 87/SVY/III/2020 poin 4–5c', 'ITS Part A 1.3.4']));
 });
 
 describe('Intermediate lebih awal (ITS 3.B.1.2.3)', () => {

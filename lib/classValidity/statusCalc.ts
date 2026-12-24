@@ -122,6 +122,8 @@ export function computeStatus(input: StatusInput) {
       if (+st > +w.end || +co > +w.end) return DOCKING_CAN_WITHDRAW && +co > +addM(w.end, 6) ? 'WITHDRAWN' : 'SUSPENDED';
       return 'VALID';
     }
+    // Acuan status operasional mengikuti Nota Dinas/Circular: under attendance dalam window tetap dapat ditampilkan WITHDRAWN setelah batas yang ditetapkan terlampaui.
+    // Perbedaan terhadap Rules dijelaskan terpisah oleh differences.ts; jangan mengubah hasil operasional di sini.
     if (+co > +limit(k)!) return 'WITHDRAWN';
     return +st <= +w.end ? 'VALID' : 'SUSPENDED';
   };
@@ -168,13 +170,13 @@ export function computeStatus(input: StatusInput) {
     D: 'D. CLASS RENEWAL SURVEY OVERDUE',
   };
   const action: Record<string, string> = {
-    A: 'Terapkan checklist Annual diperluas dengan checklist Intermediate lengkap. Reinstatement boleh afloat atau di dry dock.',
+    A: 'Lakukan Re-classification Survey dengan lingkup Intermediate Survey. Pemeriksaan mencakup lingkup Annual yang diperluas sampai seluruh item Intermediate yang berlaku.',
     B: 'Selesaikan seluruh recommendation melalui Reinstatement of Class Survey.',
     C: 'Terapkan checklist Annual dan Class Renewal termasuk dry dock, pemeriksaan mesin, tangki, UT dan air pipe head sesuai umur. Terbitkan interim certificate dan mulai class period baru dari tanggal completion.',
     D: 'Terapkan checklist Annual dan Class Renewal sesuai umur kapal termasuk Docking, mesin, tangki, UT dan air pipe head. Terbitkan interim certificate dan mulai class period baru dari tanggal completion.',
   };
   const scopeLbl: Record<string, string> = {
-    A: 'ANNUAL + INTERMEDIATE',
+    A: 'RE-CLASSIFICATION: INTERMEDIATE SCOPE',
     B: 'SEMUA OUTSTANDING RECOMMENDATION',
     C: 'ANNUAL + RENEWAL + DOCKING + MESIN + TANGKI/UT/AIR-PIPE SESUAI UMUR',
     D: 'ANNUAL + RENEWAL + DOCKING + MESIN + TANGKI/UT/AIR-PIPE SESUAI UMUR',
@@ -182,7 +184,7 @@ export function computeStatus(input: StatusInput) {
 
   const wlist = HIST_KEYS.filter((k) => stOf(k) === 'WITHDRAWN').map((k) => SURVEYS.find((x) => x.key === k)!.label.replace('Annual Survey — ', 'Annual '));
   const reinst: Record<string, [string, string]> = {
-    A: ['Re-classification Survey dengan lingkup Intermediate Survey (checklist Annual + Intermediate lengkap).', 'Afloat; bila Bottom Survey juga jatuh tempo, dilaksanakan bersamaan (dry dock). Class reassigned and confirmed.'],
+    A: ['Re-classification Survey dengan lingkup Intermediate Survey (lingkup Annual diperluas sampai seluruh item Intermediate yang berlaku).', 'Dapat dilakukan afloat. Jika Bottom Survey juga sudah jatuh tempo, pelaksanaannya digabung sesuai ketentuan docking. Setelah persyaratan dipenuhi, class reassigned and confirmed.'],
     B: ['Re-classification Survey + seluruh recommendation diselesaikan tuntas (tanpa outstanding) sebelum kapal berangkat.', 'Endorse: Visa no.1 dealt with; Class reassigned and confirmed.'],
     C: ['Re-classification Survey dengan lingkup Renewal Survey + Bottom Survey (dry dock), mencakup Annual, Mesin & Utilitas, Tangki/UT/Air Pipe sesuai umur.', 'Dry dock WAJIB; terbitkan interim certificate dan tetapkan class period baru.'],
     D: ['Re-classification Survey dengan lingkup Renewal Survey + Bottom Survey (dry dock) sesuai umur kapal, mencakup Annual, Mesin & Utilitas, Tangki/UT/Air Pipe.', 'Terbitkan interim certificate dan tetapkan class period baru.'],

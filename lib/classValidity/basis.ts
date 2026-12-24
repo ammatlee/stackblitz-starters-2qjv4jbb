@@ -22,8 +22,8 @@ export const BASIS: Record<string, { title: string; its: string; nd: string }> =
   },
   'case-A': {
     title: 'Case A — Annual / Intermediate overdue',
-    its: 'Sec. 2.B.4.2 butir 1: satu Annual overdue → scope re-classification = Intermediate Survey; bila Bottom Survey juga jatuh tempo, dilaksanakan bersamaan.',
-    nd: 'Poin 3: suspended 6 bulan karena Annual/Intermediate/Special/survei lain overdue → kelas di-withdraw. Poin 2: setelah repair dan survey re-admission, kelas dapat diberikan kembali dengan periode baru.',
+    its: 'Sec. 2.B.4.2 butir 1: satu Annual overdue → scope Re-classification Survey = Intermediate Survey. Jika Bottom Survey juga sudah jatuh tempo, pelaksanaannya digabung sesuai ketentuan docking.',
+    nd: 'Poin 3: kelas dapat di-withdraw setelah suspension berlangsung 6 bulan karena Annual, Intermediate, Special, atau survei pemeliharaan kelas lain yang overdue. Poin 2: setelah persyaratan perbaikan dan survey penerimaan kembali dipenuhi, kelas dapat diberikan kembali dengan periode baru. Untuk under attendance, RDK-Class tetap menampilkan perbedaan terhadap Rules pada hasil asesmen.',
   },
   'case-B': {
     title: 'Case B — Recommendation overdue',

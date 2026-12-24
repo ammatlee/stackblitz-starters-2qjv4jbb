@@ -137,3 +137,19 @@ describe('computeStatus — Docking 1 WITHDRAWN: hanya status, reinstatement tet
     expect(r.dockW).toBe(true);
   });
 });
+
+
+describe('computeStatus — Nota Dinas under attendance dan Case A', () => {
+  it('Annual dimulai dalam window tetapi completion melewati batas withdrawal: hasil operasional WITHDRAWN', () => {
+    const r = computeStatus({ ...BASE, sel: pick('A1'), startDate: '2024-06-10', compDate: '2024-12-20' });
+    expect(r.rows.find((x) => x.key === 'A1')?.status).toBe('WITHDRAWN');
+    expect(r.c).toBe('A');
+  });
+
+  it('satu Annual withdrawn → Re-classification Survey dengan lingkup Intermediate', () => {
+    const r = computeStatus({ ...BASE, sel: pick('A1'), startDate: '2024-07-01', compDate: '2024-12-20' });
+    expect(r.c).toBe('A');
+    expect(r.reinst.A[0]).toContain('lingkup Intermediate Survey');
+    expect(r.reinst.A[1]).toContain('Dapat dilakukan afloat');
+  });
+});
