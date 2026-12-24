@@ -109,7 +109,7 @@ export default function DieselChecklist() {
         <input inputMode="decimal" aria-label="Bore silinder" placeholder="Bore D (mm)" className={IN} value={v.d} onChange={(e) => set('d', e.target.value)} />
         <input inputMode="decimal" aria-label="kW per silinder" placeholder="kW / silinder" className={IN} value={v.kw} onChange={(e) => set('kw', e.target.value)} />
         <select aria-label="Tipe mesin" className={IN} value={v.type} onChange={(e) => set('type', e.target.value)}><option value="trunk">Trunk piston</option><option value="cross">Crosshead</option></select>
-        <select aria-label="Penggunaan" className={IN} value={v.app} onChange={(e) => { set('app', e.target.value); setRes({}); }}>{Object.entries(FAT).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}</select>
+        <select aria-label="Penggunaan" className={IN} value={v.app} onChange={(e) => { set('app', e.target.value); setRes(() => ({})); }}>{Object.entries(FAT).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}</select>
         <input inputMode="decimal" aria-label="Tekanan kerja maksimum" placeholder="Tek. kerja maks. komponen (bar)" className={IN} value={v.p} onChange={(e) => set('p', e.target.value)} />
       </div>
       <p className="mb-2">Uji hidrolik (<i>hydraulic test</i>): <b>{p ? `${1.5 * p} bar` : '1,5 × tekanan kerja'}</b>. Bagian injeksi BBM tekanan tinggi (<i>high-pressure fuel injection</i>): <b>{p ? `${Math.min(1.5 * p, p + 300)} bar` : 'terkecil dari 1,5 × p atau p + 300 bar'}</b>.</p>
