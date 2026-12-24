@@ -25,20 +25,20 @@ function ClearancePanel() {
   const set = (i: number, k: keyof ClRow, v: string) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const formula =
     sys === 'fw'
-      ? 'Closed loop fresh water: batas dari manual pabrikan'
+      ? <>Closed loop fresh water: batas mengikuti manual pabrikan (<i>maker&apos;s manual</i>)</>
       : cond === 'new'
       ? `Baru: ${linText(SHAFT_COEF[sys].newLo)} s/d ${linText(SHAFT_COEF[sys].newHi)} mm`
       : `Maks.: ${shaftMaxRule(sys)}`;
   return (
-    <Block title="Clearance bantalan poros" formula={`D = diameter liner (bila ada, kalau tidak diameter poros). ${formula}`}>
+    <Block title={<>Clearance bantalan poros (<i>shaft bearing</i>)</>} formula={<>D = diameter liner (bila ada; jika tidak, diameter poros). {formula}</>}>
       <div className="flex flex-wrap gap-2">
         {SHAFT_SYS.map(([k, l]) => (
           <Chip key={k} selected={sys === k} onClick={() => setSys(k)}>{l}</Chip>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Chip tone="dark" selected={cond === 'new'} onClick={() => setCond('new')}>Kondisi baru</Chip>
-        <Chip tone="dark" selected={cond === 'max'} onClick={() => setCond('max')}>Dalam pemakaian (maks.)</Chip>
+        <Chip tone="dark" selected={cond === 'new'} onClick={() => setCond('new')}>Kondisi baru (<i>new</i>)</Chip>
+        <Chip tone="dark" selected={cond === 'max'} onClick={() => setCond('max')}>Dalam pemakaian (<i>in service</i>), maks.</Chip>
       </div>
       <div className="mt-3 space-y-3">
         {rows.map((r, i) => {
@@ -60,7 +60,7 @@ function ClearancePanel() {
               </div>
               <p className="mt-2 text-xs text-slate-600">
                 {c.hi === null
-                  ? sys === 'fw' ? 'Isi batas maksimum dari manual pabrikan.' : 'Isi diameter poros atau liner dulu.'
+                  ? sys === 'fw' ? 'Isi batas maksimum sesuai manual pabrikan.' : 'Isi diameter poros atau liner terlebih dahulu.'
                   : c.lo !== null ? `Batas: ${nf(c.lo)} – ${nf(c.hi)} mm` : `Batas maksimum: ${nf(c.hi)} mm`}
                 {c.manual ? ' (manual pabrikan menggantikan Rules)' : ''}
               </p>
@@ -86,11 +86,11 @@ function WearPanel() {
   const wd = wearDownFinal(num(a), num(then), num(now));
   return (
     <>
-      <Block title="Aus shaft liner (closed loop oil)" formula={`Maks. aus: ${LINER_WEAR_PCT.bearing}% tebal liner di area bearing, ${LINER_WEAR_PCT.packing}% di area packing`}>
+      <Block title={<>Keausan liner poros (<i>shaft liner wear</i>), closed loop oil</>} formula={`Keausan maks.: ${LINER_WEAR_PCT.bearing}% tebal liner di area bearing, ${LINER_WEAR_PCT.packing}% di area packing`}>
         <div className="grid grid-cols-3 gap-2">
-          <NumField label="Tebal liner original" unit="mm" value={t} onChange={setT} />
-          <NumField label="Aus area bearing" unit="mm" value={wb} onChange={setWb} />
-          <NumField label="Aus area packing" unit="mm" value={wp} onChange={setWp} />
+          <NumField label={<>Tebal liner awal (<i>original</i>)</>} unit="mm" value={t} onChange={setT} />
+          <NumField label="Keausan area bearing" unit="mm" value={wb} onChange={setWb} />
+          <NumField label="Keausan area packing" unit="mm" value={wp} onChange={setWp} />
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-200 p-3">
@@ -103,9 +103,9 @@ function WearPanel() {
           </div>
         </div>
       </Block>
-      <Block title="Wear-down gauge (oil lubricated)" formula="Wear-down akhir = clearance saat ditarik + (wear-down sekarang − wear-down saat itu)">
+      <Block title="Wear-down gauge (oil lubricated)" formula="Clearance akhir = clearance saat poros ditarik + (wear-down sekarang − wear-down saat itu)">
         <div className="grid grid-cols-3 gap-2">
-          <NumField label="Clearance saat ditarik" unit="mm" value={a} onChange={setA} />
+          <NumField label="Clearance saat poros ditarik" unit="mm" value={a} onChange={setA} />
           <NumField label="Wear-down saat itu" unit="mm" value={then} onChange={setThen} />
           <NumField label="Wear-down sekarang" unit="mm" value={now} onChange={setNow} />
         </div>
@@ -125,7 +125,7 @@ function DiameterPanel() {
   const r = dminCheck(cfg, num(da), num(pw), num(n), num(di));
   const kindLabel: Record<ShaftKind, string> = { prop: 'Propeller shaft', inter: 'Intermediate shaft', thrust: 'Thrust shaft' };
   return (
-    <Block title="Diameter minimum desain poros" formula="d ≥ F·k·∛[ Pw / (n·(1 − (di/da)⁴)) · Cw ],  Cw = 560 / (Rm + 160)">
+    <Block title={<>Diameter desain minimum poros (<i>minimum shaft diameter</i>)</>} formula="d ≥ F·k·∛[ Pw / (n·(1 − (di/da)⁴)) · Cw ],  Cw = 560 / (Rm + 160)">
       <div className="grid gap-2 sm:grid-cols-2">
         <SelectField label="Jenis poros" value={cfg.kind} onChange={(v) => { const kind = v as ShaftKind; setCfg({ ...cfg, kind, kId: K_OPTS[kind][0].id }); }}>
           {(Object.keys(kindLabel) as ShaftKind[]).map((k) => <option key={k} value={k}>{kindLabel[k]}</option>)}
@@ -161,7 +161,7 @@ function DiameterPanel() {
       {r.capped && <Notice tone="warn" size="xs" className="mt-2">Rm di atas batas Rules ({r.cap} N/mm²); dihitung dengan {r.cap}.</Notice>}
       {r.badBore && <Notice tone="error" size="xs" className="mt-2">Bore tidak mungkin sebesar atau lebih dari diameter luar.</Notice>}
       <Note>
-        Pw = daya terukur motor penggerak; n = putaran poros pada daya itu. Poros pejal: kosongkan bore. Bore ≤ 0,4·da dihitung seperti poros pejal. Bore terisi dan da kosong: dihitung diameter luar terkecil yang memenuhi rumus. Rm dibatasi 600 (propeller), 760 (carbon/CMn), 800 (alloy).
+        Pw = daya terukur (<i>rated power</i>) motor penggerak; n = putaran poros pada daya tersebut. Untuk poros pejal (<i>solid shaft</i>), kosongkan bore. Bore ≤ 0,4·da dihitung seperti poros pejal. Jika bore diisi dan da dikosongkan, yang dihitung adalah diameter luar terkecil yang memenuhi rumus. Rm dibatasi 600 (propeller), 760 (carbon/CMn), 800 (alloy).
       </Note>
     </Block>
   );
@@ -172,7 +172,7 @@ function RudderPanel() {
   const [v, setV] = useState([{ d: '', a: '' }, { d: '', a: '' }]);
   const set = (i: number, k: 'd' | 'a', x: string) => setV((s) => s.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
   return (
-    <Block title="Clearance rudder stock" formula={RUDDER_RULE_SHORT}>
+    <Block title={<>Clearance tongkat kemudi (<i>rudder stock</i>)</>} formula={RUDDER_RULE_SHORT}>
       <div className="grid gap-3 sm:grid-cols-2">
         {(['Neck Bearing', 'Pintle Bearing'] as const).map((item, i) => {
           const r = rudderCheck(item, num(v[i].d), num(v[i].a));
@@ -203,21 +203,21 @@ function AnchorPanel() {
   const C = chainCheck(num(co), num(ca), num(len));
   return (
     <>
-      <Block title="Berat jangkar" formula={`Minimum ${ANCHOR_MIN_RATIO * 100}% dari berat original`} right={<Verdict v={A.v} />}>
+      <Block title={<>Berat jangkar (<i>anchor mass</i>)</>} formula={`Minimum ${ANCHOR_MIN_RATIO * 100}% dari berat awal`} right={<Verdict v={A.v} />}>
         <div className="grid grid-cols-3 gap-2">
-          <NumField label="Original" unit="kg" value={ao} onChange={setAo} />
+          <NumField label="Awal (original)" unit="kg" value={ao} onChange={setAo} />
           <NumField label="Aktual" unit="kg" value={aa} onChange={setAa} />
           <Out label="Minimum" value={nf(A.min, 1)} unit="kg" tone={toneOf(A.v)} />
         </div>
       </Block>
-      <Block title="Rantai jangkar" formula={`Diameter minimum ${CHAIN_MIN_RATIO * 100}% dari original; panjang dibulatkan ke segel utuh (${idn(SEGEL_M)} m)`} right={<Verdict v={C.v} />}>
+      <Block title={<>Rantai jangkar (<i>anchor chain</i>)</>} formula={<>Diameter minimum {CHAIN_MIN_RATIO * 100}% dari diameter awal; panjang dibulatkan ke atas menjadi segel (<i>shackle</i>) utuh, {idn(SEGEL_M)} m</>} right={<Verdict v={C.v} />}>
         <div className="grid grid-cols-3 gap-2">
-          <NumField label="Ø original" unit="mm" value={co} onChange={setCo} />
+          <NumField label="Ø awal (original)" unit="mm" value={co} onChange={setCo} />
           <NumField label="Ø aktual" unit="mm" value={ca} onChange={setCa} />
           <Out label="Ø minimum" value={nf(C.min, 1)} unit="mm" tone={toneOf(C.v)} />
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <NumField label="Panjang minimum" unit="m" value={len} onChange={setLen} hint="Hasil hitung engineer." />
+          <NumField label="Panjang minimum" unit="m" value={len} onChange={setLen} hint="Hasil perhitungan engineer." />
           <Out label="Jumlah segel" value={C.segels === null ? '—' : String(C.segels)} />
           <Out label="Panjang dipesan" value={nf(C.lenFinal, 1)} unit="m" />
         </div>
@@ -239,16 +239,16 @@ function TankPanel() {
   const propelled = propPick ?? !isNonPropelled(vt || null);
   const T = rn === null ? null : renewalTables(rn, ageN !== null && ageN > 0 ? ageN : null, vt || undefined, propelled);
   const shown = <R extends { scope: string }>(list: R[]): R[] => (all ? list : list.filter((x) => x.scope !== 'NONE' && x.scope !== 'N/A'));
-  const sections: { title: string; rows: { id: string; item: string; scope: string; note: string }[] }[] = T
+  const sections: { key: string; title: React.ReactNode; rows: { id: string; item: string; scope: string; note: string }[] }[] = T
     ? [
-        { title: 'Tangki: pemeriksaan internal', rows: T.tanks.filter((x) => x.cat === 'Internal') },
-        { title: 'Tangki: pressure test', rows: T.tanks.filter((x) => x.cat === 'Pressure Test') },
-        { title: 'Thickness measurement (UT)', rows: T.ut },
-        { title: 'Air pipe head', rows: T.air },
+        { key: 'int', title: <>Tangki: pemeriksaan bagian dalam (<i>internal examination</i>)</>, rows: T.tanks.filter((x) => x.cat === 'Internal') },
+        { key: 'press', title: <>Tangki: uji tekan (<i>pressure test</i>)</>, rows: T.tanks.filter((x) => x.cat === 'Pressure Test') },
+        { key: 'ut', title: <>Pengukuran ketebalan (<i>thickness measurement</i>, UT)</>, rows: T.ut },
+        { key: 'air', title: <>Kepala pipa udara (<i>air pipe head</i>)</>, rows: T.air },
       ]
     : [];
   return (
-    <Block title="Tangki, UT, dan air pipe head" formula="Lingkup menurut nomor Renewal, umur, dan jenis kapal (BKI Rules)">
+    <Block title="Tangki, UT, dan air pipe head" formula={<>Lingkup (<i>scope</i>) menurut nomor Renewal, umur, dan jenis kapal (BKI Rules)</>}>
       <div className="flex flex-wrap items-center gap-2">
         {RN.map((n) => (
           <Chip key={n} selected={n === 4 ? (rn ?? 0) >= 4 : rn === n} onClick={() => setRnPick(rnPick === n ? null : n)}>{n === 4 ? 'Renewal IV+' : `Renewal ${roman(n)}`}</Chip>
@@ -256,27 +256,27 @@ function TankPanel() {
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <NumField label="Umur kapal" unit="tahun" value={age} onChange={setAge} hint={rnPick === null && rn !== null ? `Umur ${age} tahun → Renewal ${roman(rn)}` : 'Mengisi nomor Renewal otomatis dan dipakai air pipe head.'} />
-        <SelectField label="Jenis kapal" value={vt} onChange={setVt}>
+        <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vt} onChange={setVt}>
           <option value="">— pilih —</option>
           {VESSEL_TYPES.map((t) => <option key={t}>{t}</option>)}
         </SelectField>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Chip tone="dark" selected={!propelled} onClick={() => setPropPick(propelled ? false : null)}>Tanpa penggerak</Chip>
-        <Chip tone="dark" selected={all} onClick={() => setAll(!all)}>Tampilkan yang NONE / N/A</Chip>
+        <Chip tone="dark" selected={!propelled} onClick={() => setPropPick(propelled ? false : null)}>Tanpa penggerak (<i>non-propelled</i>)</Chip>
+        <Chip tone="dark" selected={all} onClick={() => setAll(!all)}>Tampilkan juga NONE / N/A</Chip>
       </div>
       {T === null ? (
         <Notice tone="info" size="xs" className="mt-3">Pilih nomor Renewal atau isi umur kapal.</Notice>
       ) : (
         <div className="mt-3 space-y-3">
-          {!vt && <Notice tone="warn" size="xs">Jenis kapal belum dipilih: baris FO cargo area dan hatch cover tampil N/A.</Notice>}
+          {!vt && <Notice tone="warn" size="xs">Jenis kapal belum dipilih, sehingga baris tangki FO di area muat (<i>cargo area</i>) dan hatch cover tampil N/A.</Notice>}
           {sections.map((s) => {
             const list = shown(s.rows);
             return (
-              <div key={s.title}>
+              <div key={s.key}>
                 <p className="text-xs font-bold text-slate-700">{s.title}</p>
                 {list.length === 0 ? (
-                  <p className="mt-1 text-xs text-slate-500">Tidak ada pada kondisi ini.</p>
+                  <p className="mt-1 text-xs text-slate-500">Tidak ada lingkup pada kondisi ini.</p>
                 ) : (
                   <ul className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {list.map((r) => (
@@ -310,7 +310,7 @@ function MethodPanel() {
   const sysName: Record<Sys, string> = { open: 'Open loop', oil: 'Closed loop — oil', fw: 'Closed loop — fresh water' };
   const choices: PlanKey[] = [...V.methods, ...V.exts];
   return (
-    <Block title="Method dan extension survei poros" formula="Interval, Method yang boleh, extension, dan lingkup (ITS Part A 1.4.1–1.4.2)">
+    <Block title={<>Metode (<i>method</i>) dan perpanjangan (<i>extension</i>) survei poros</>} formula={<>Interval, Method yang diizinkan, extension, dan lingkup (<i>scope</i>) — ITS Part A 1.4.1–1.4.2</>}>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(sysName) as Sys[]).map((k) => (
           <Chip key={k} selected={sys === k} onClick={() => { setSys(k); setPlan(''); }}>{sysName[k]}</Chip>
@@ -323,7 +323,7 @@ function MethodPanel() {
       </div>
       {sys === 'open' && (
         <div className="mt-2">
-          <SelectField label="Konfigurasi poros (menentukan interval)" value={cfg} onChange={(v) => setCfg(v as OpenCfg | '')}>
+          <SelectField label={<>Konfigurasi poros (<i>shaft arrangement</i>), menentukan interval</>} value={cfg} onChange={(v) => setCfg(v as OpenCfg | '')}>
             <option value="">— pilih —</option>
             {(Object.keys(OPEN_CFG_LABEL) as OpenCfg[]).map((k) => <option key={k} value={k}>{OPEN_CFG_LABEL[k]}</option>)}
           </SelectField>
@@ -331,7 +331,7 @@ function MethodPanel() {
       )}
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <Out label="Interval survei penuh" value={V.interval === null ? '—' : `${V.interval}`} unit="tahun" />
-        <Out label="Method yang boleh" value={V.methods.length ? V.methods.map((k) => PLANS[k].title.replace('Method ', 'M')).join(' · ') : '—'} />
+        <Out label="Method yang diizinkan" value={V.methods.length ? V.methods.map((k) => PLANS[k].title.replace('Method ', 'M')).join(' · ') : '—'} />
       </div>
       <p className="mt-3 text-xs font-bold text-slate-700">Extension</p>
       <ul className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -351,7 +351,7 @@ function MethodPanel() {
       )}
       {conn && choices.length > 0 && (
         <>
-          <p className="mt-4 text-xs font-bold text-slate-700">Lihat lingkup dan prasyarat</p>
+          <p className="mt-4 text-xs font-bold text-slate-700">Lihat lingkup (<i>scope</i>) dan prasyarat</p>
           <div className="mt-1 flex flex-wrap gap-2">
             {choices.map((k) => <Chip key={k} selected={plan === k} onClick={() => setPlan(plan === k ? '' : k)}>{PLANS[k].title}</Chip>)}
           </div>
@@ -366,7 +366,7 @@ function MethodPanel() {
           </div>
           {V.prereq.length > 0 && (
             <div>
-              <p className="text-xs font-bold text-slate-700">Prasyarat dokumen</p>
+              <p className="text-xs font-bold text-slate-700">Prasyarat dokumen (<i>document prerequisites</i>)</p>
               <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-700">{V.prereq.map((s, i) => <li key={`${s.k}-${i}`}>{s.t}</li>)}</ul>
             </div>
           )}

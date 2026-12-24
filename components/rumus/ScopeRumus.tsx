@@ -41,23 +41,23 @@ export default function ScopeRumus() {
 
   return (
     <>
-      <Block title="Scope survei cepat" formula="Pilih survei yang dikerjakan; checklist scope muncul sesuai jenis kapal dan umur">
+      <Block title={<>Lingkup survei cepat (<i>quick survey scope</i>)</>} formula="Pilih survei yang dikerjakan; checklist scope muncul sesuai jenis dan umur kapal">
         <div className="grid gap-2 sm:grid-cols-2">
-          <SelectField label="Jenis kapal" value={vType} onChange={setVType}>
+          <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vType} onChange={setVType}>
             <option value="">— pilih —</option>
             {VESSEL_TYPES.map((t) => <option key={t}>{t}</option>)}
           </SelectField>
-          <NumField label="Umur kapal" unit="tahun" value={age} onChange={setAge} hint={rnPick === null && A.rn !== null ? `Umur ${age} tahun → Renewal ${roman(A.rn)}` : 'Menentukan nomor Renewal, tangki, UT, air pipe head.'} />
+          <NumField label="Umur kapal" unit="tahun" value={age} onChange={setAge} hint={rnPick === null && A.rn !== null ? `Umur ${age} tahun → Renewal ${roman(A.rn)}` : 'Menentukan nomor Renewal serta lingkup tangki, UT, dan air pipe head.'} />
         </div>
 
-        <p className="mb-1 mt-3 text-xs font-semibold text-slate-600">Survei</p>
+        <p className="mb-1 mt-3 text-xs font-semibold text-slate-600">Jenis survei (<i>survey type</i>)</p>
         <div className="flex flex-wrap gap-2">
           {QUICK_SURVEYS.filter((s) => s.key !== 'PS' || propelled).map((s) => <Chip key={s.key} selected={!!picked[s.key]} onClick={() => toggle(s.key)}>{s.label}</Chip>)}
         </div>
 
         {picked.REN && (
           <>
-            <p className="mb-1 mt-3 text-xs font-semibold text-slate-600">Nomor Renewal (kosongkan untuk ikut umur)</p>
+            <p className="mb-1 mt-3 text-xs font-semibold text-slate-600">Nomor Renewal (kosongkan agar mengikuti umur)</p>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4].map((n) => (
                 <Chip key={n} tone="dark" selected={n === 4 ? (rnPick ?? 0) >= 4 : rnPick === n} onClick={() => setRnPick(rnPick === n ? null : n)}>{n === 4 ? 'Renewal IV+' : `Renewal ${roman(n)}`}</Chip>
@@ -67,11 +67,11 @@ export default function ScopeRumus() {
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <Chip tone="dark" selected={!propelled} onClick={() => setPropFlag(propelled ? false : null)}>Tanpa penggerak</Chip>
-          <Chip tone="dark" selected={notation} onClick={() => setNotation(!notation)}>Notasi jangkar</Chip>
+          <Chip tone="dark" selected={!propelled} onClick={() => setPropFlag(propelled ? false : null)}>Tanpa penggerak (<i>non-propelled</i>)</Chip>
+          <Chip tone="dark" selected={notation} onClick={() => setNotation(!notation)}>Notasi jangkar (<i>anchor notation</i>)</Chip>
         </div>
-        {!vType && <Notice tone="warn" size="xs" className="mt-3">Jenis kapal belum dipilih: sebagian item (hatch, kargo, towing) tampil N/A.</Notice>}
-        {needAge && <Notice tone="info" size="xs" className="mt-3">Isi umur kapal atau pilih nomor Renewal untuk scope tangki dan UT.</Notice>}
+        {!vType && <Notice tone="warn" size="xs" className="mt-3">Jenis kapal belum dipilih, sehingga sebagian item (hatch, muatan, towing) tampil N/A.</Notice>}
+        {needAge && <Notice tone="info" size="xs" className="mt-3">Isi umur kapal atau pilih nomor Renewal untuk menampilkan lingkup (<i>scope</i>) tangki dan UT.</Notice>}
       </Block>
 
       {vType === 'General Cargo' && <DryCargoCard A={A} />}
