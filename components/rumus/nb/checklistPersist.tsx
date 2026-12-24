@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { clearChecklistDraft, loadChecklistDraft, saveChecklistDraft } from '../../../lib/checklistDraft';
 import { safeFileName } from '../../../lib/checklistReport';
 import type { ChecklistReport } from '../../../lib/checklistReport';
@@ -11,12 +11,48 @@ import { todayIso } from '../../../lib/todayIso';
 /** Pilihan L/TL ringkas di semua checklist: tinggi 40 px (batas ketuk minimum di globals.css), tanpa padding tambahan. */
 export const STATUS_SELECT_CLS = 'h-10 w-full rounded border border-slate-300 bg-slate-50 px-1 py-0 text-xs';
 
+/** Awalan kunci draft di tracker material (proyek dan item), supaya isian satu kapal tidak muncul di kapal lain. Kosong di halaman Rumus. */
+export const DraftScope = createContext('');
+
+/**
+ * State checklist yang ikut tersimpan di perangkat (7 hari). Selama masih sama dengan isian awal, tidak ada yang disimpan.
+ * Dibaca setelah tampil (bukan saat render awal) supaya sama dengan hasil render server.
+ */
+export function useDraftState<T>(name: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>, () => void] {
+  const key = useContext(DraftScope) + name;
+  const [start] = useState(initial);
+  const [value, setValue] = useState<T>(start);
+  const [loaded, setLoaded] = useState('');
+  useEffect(() => {
+    let next = start;
+    try {
+      const saved = loadChecklistDraft(key)?.vals.json;
+      if (saved) next = JSON.parse(saved) as T;
+    } catch {
+      /* draft rusak: mulai dari awal */
+    }
+    setValue(next);
+    setLoaded(key);
+  }, [key, start]);
+  useEffect(() => {
+    if (loaded !== key) return;
+    const json = JSON.stringify(value);
+    saveChecklistDraft(key, { gid: name, ctx: {}, vals: { json: json === JSON.stringify(start) ? '' : json } });
+  }, [loaded, key, name, value, start]);
+  const reset = () => {
+    setValue(start);
+    clearChecklistDraft(key);
+  };
+  return [value, setValue, reset];
+}
+
 /**
  * Draft isian checklist komponen mesin di perangkat (localStorage), dengan aturan yang sama seperti checklist material:
  * dibaca sekali setelah tampil, baru disimpan setelah pembacaan selesai untuk kunci yang sama (supaya berpindah prosedur
  * tidak menimpa draft prosedur lain), dibuang setelah 7 hari.
  */
-export function useMachineryDraft(key: string, v: Record<string, string>, res: Record<string, string>, setV: (x: Record<string, string>) => void, setRes: (x: Record<string, string>) => void) {
+export function useMachineryDraft(name: string, v: Record<string, string>, res: Record<string, string>, setV: (x: Record<string, string>) => void, setRes: (x: Record<string, string>) => void) {
+  const key = useContext(DraftScope) + name;
   const [loaded, setLoaded] = useState('');
   const [restoredAt, setRestoredAt] = useState<number | null>(null);
   useEffect(() => {
@@ -43,6 +79,16 @@ export function useMachineryDraft(key: string, v: Record<string, string>, res: R
     setRestoredAt(null);
   };
   return { restoredAt, clearAll, hasData: Object.values(v).some((x) => x !== '') || Object.values(res).some((x) => x !== '') };
+}
+
+/** Keterangan singkat untuk checklist yang hanya tersimpan di perangkat. */
+export function DeviceNote({ onClear }: { onClear: () => void }) {
+  return (
+    <p className="mt-1 text-[11px] text-slate-500">
+      Isian tersimpan otomatis di perangkat ini, dibuang setelah 7 hari.{' '}
+      <button type="button" className="font-semibold underline" onClick={onClear}>Kosongkan isian</button>
+    </p>
+  );
 }
 
 /** Keterangan draft, tombol kosongkan, dan tombol unduh Word. */

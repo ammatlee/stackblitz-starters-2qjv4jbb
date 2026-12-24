@@ -1,9 +1,10 @@
 'use client';
 
 import { Fold } from '../parts';
-import { STATUS_SELECT_CLS } from './checklistPersist';
+import { DeviceNote, STATUS_SELECT_CLS, useDraftState } from './checklistPersist';
 import React, { useState } from 'react';
 import { ringExpandMin } from '../../../lib/pipeRules';
+import { useDialog } from '../../DialogProvider';
 
 /** Pipa baja: seluruh kelompok di Vol.V Juli 2026 Sec. 5 (B umum, C suhu tinggi, D suhu rendah, E austenitik). */
 type Cat = 'B' | 'C' | 'D' | 'E';
@@ -88,10 +89,17 @@ const SECTION: Record<string, React.ReactNode> = {
 type Row = { id: string; test: string; sample: string; req: string; by: string; min?: number; max?: number };
 
 export default function PipeChecklist() {
-  const [grade, setGrade] = useState('KI-R 360');
-  const [type, setType] = useState('seamless');
-  const [info, setInfo] = useState({ n: '', od: '', t: '', p: '' });
-  const [res, setRes] = useState<Record<string, string>>({});
+  const [form, setForm, reset] = useDraftState('pipe', { grade: 'KI-R 360', type: 'seamless', info: { n: '', od: '', t: '', p: '' }, res: {} as Record<string, string> });
+  const { grade, type, info, res } = form;
+  const setType = (x: string) => setForm((o) => ({ ...o, type: x }));
+  const setInfo = (f: (o: typeof info) => typeof info) => setForm((o) => ({ ...o, info: f(o.info) }));
+  const setRes = (f: (o: Record<string, string>) => Record<string, string>) => setForm((o) => ({ ...o, res: f(o.res) }));
+  const { confirm } = useDialog();
+  const filled = Object.values(res).some((x) => x !== '');
+  const changeGrade = async (id: string) => {
+    if (filled && !(await confirm({ message: 'Ganti grade akan mengosongkan hasil uji pipa. Lanjutkan?', confirmText: 'Ganti grade', tone: 'danger' }))) return;
+    setForm((o) => ({ ...o, grade: id, res: {} }));
+  };
   const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
   const n = num(info.n), od = num(info.od), t = num(info.t), p = num(info.p);
   const g = PIPES.find((x) => x.id === grade)!;
@@ -148,7 +156,7 @@ export default function PipeChecklist() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-1 text-xs">
-        <select aria-label="Grade" className={IN} value={grade} onChange={(e) => { setGrade(e.target.value); setRes({}); }}>
+        <select aria-label="Grade" className={IN} value={grade} onChange={(e) => void changeGrade(e.target.value)}>
           {(Object.keys(CAT) as Cat[]).map((c) => <optgroup key={c} label={CAT[c]}>{PIPES.filter((x) => x.cat === c).map((x) => <option key={x.id}>{x.id}</option>)}</optgroup>)}
         </select>
         <select aria-label="Jenis pipa" className={IN} value={type} onChange={(e) => setType(e.target.value)}>
@@ -187,6 +195,7 @@ export default function PipeChecklist() {
         </table>
       </div>
       <p className={`mt-1 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus (TL, <i>failed</i>). Uji ulang (<i>retest</i>): A.8.9 dan Sec. 2 H (uji impak: nilai tunggal minimal 70 % dari rata-rata wajib).</p>
+      <DeviceNote onClear={reset} />
     </div>
   );
 }

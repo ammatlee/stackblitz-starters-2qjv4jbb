@@ -1,8 +1,8 @@
 'use client';
 
 import { Fold } from '../parts';
-import { STATUS_SELECT_CLS } from './checklistPersist';
-import React, { useState } from 'react';
+import { DeviceNote, STATUS_SELECT_CLS, useDraftState } from './checklistPersist';
+import React from 'react';
 
 /** Mesin diesel: Vol.III Juli 2026 Sec. 2 (Tabel 2.6, E.2.3 FAT dan E.3 sea trial). */
 type App = 'D>300' | 'D<=300' | 'D>400' | 'all' | 'CH' | 'CH400' | 'kw400' | 'kw800' | 'acc';
@@ -67,11 +67,12 @@ const TD = 'border border-slate-200 px-2 py-1 align-top';
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
 
 export default function DieselChecklist() {
-  const [v, setV] = useState({ d: '', kw: '', type: 'trunk', app: 'prop', p: '' });
-  const [res, setRes] = useState<Record<string, string>>({});
+  const [form, setForm, reset] = useDraftState('diesel', { v: { d: '', kw: '', type: 'trunk', app: 'prop', p: '' }, res: {} as Record<string, string> });
+  const { v, res } = form;
+  const setRes = (f: (o: Record<string, string>) => Record<string, string>) => setForm((o) => ({ ...o, res: f(o.res) }));
   const num = (s: string) => Number(s.replace(',', '.')) || 0;
   const d = num(v.d), kw = num(v.kw), p = num(v.p);
-  const set = (k: keyof typeof v, val: string) => setV((o) => ({ ...o, [k]: val }));
+  const set = (k: keyof typeof v, val: string) => setForm((o) => ({ ...o, v: { ...o.v, [k]: val } }));
   const parts = d > 0 && kw > 0 ? PARTS.filter((x) => applies(x[5], d, kw, v.type === 'cross')) : [];
   const failed = Object.values(res).filter((x) => x === 'TL').length;
 

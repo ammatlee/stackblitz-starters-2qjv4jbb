@@ -17,6 +17,10 @@ import type { CheckStore } from '../../../lib/checklistStore';
 import { useRemoteRow } from './useRemoteRow';
 import { todayIso } from '../../../lib/todayIso';
 import { NumField, Out, Fold } from '../parts';
+import { Bi } from '../Bi';
+import { TEST_EN } from '../../../lib/bilingual';
+import { useDialog } from '../../DialogProvider';
+import { DraftScope } from './checklistPersist';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
 import PipeWallThickness from './PipeWallThickness';
@@ -366,7 +370,7 @@ function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
             <tr><th className={`${TD} bg-teal-50 text-left`}>{g}</th></tr>
             {p.tests.filter((t) => (t.group ?? 'Semua jenis') === g).map((t) => (
               <tr key={t.name}>
-                <td className={TD}><Fold title={<span className="font-semibold">{t.name}</span>}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></Fold></td>
+                <td className={TD}><Fold title={<span className="font-semibold"><Bi t={t.name} en={TEST_EN} /></span>}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></Fold></td>
               </tr>
             ))}
           </tbody>
@@ -408,7 +412,7 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
   // server menang atas simpanan perangkat, dan penyimpanan baru jalan setelah pembacaan selesai agar tidak menimpa apa pun.
   const draftKey = `${store ? `${store.projectId}|${store.itemKey}|` : ''}${scope ?? 'self'}|${p.id}`;
   const rr = useRemoteRow(store, scope, p.id);
-  const { save: rrSave, exists: rrExists, available: rrAvailable } = rr;
+  const { save: rrSave, exists: rrExists, keeps: rrKeeps } = rr;
   const [ready, setReady] = useState(false);
   const [restoredAt, setRestoredAt] = useState<number | null>(null);
   const first = useRef(true);
@@ -435,8 +439,8 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
   useEffect(() => {
     if (!ready) return;
     saveChecklistDraft(draftKey, { gid, ctx, vals });
-    if (rrAvailable && (hasEntries(vals) || rrExists())) rrSave({ gid, ctx, vals: Object.fromEntries(Object.entries(vals).filter(([, v]) => v !== '')) });
-  }, [ready, draftKey, gid, ctx, vals, rrAvailable, rrSave, rrExists]);
+    if (rrKeeps && (hasEntries(vals) || rrExists())) rrSave({ gid, ctx, vals: Object.fromEntries(Object.entries(vals).filter(([, v]) => v !== '')) });
+  }, [ready, draftKey, gid, ctx, vals, rrKeeps, rrSave, rrExists]);
   const emptyAll = () => {
     clear();
     clearChecklistDraft(draftKey);
@@ -468,7 +472,10 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
     }
   };
 
-  const pick = (id: string) => {
+  const { confirm } = useDialog();
+  const pick = async (id: string) => {
+    if (id === gid) return;
+    if (hasEntries(vals) && !(await confirm({ message: 'Ganti grade akan mengosongkan isian checklist ini. Lanjutkan?', confirmText: 'Ganti grade', tone: 'danger' }))) return;
     setGid(id);
     clear();
     setRestoredAt(null);
@@ -538,13 +545,13 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
             value={grade.family}
             onChange={(e) => {
               const first = set.grades.find((g) => g.family === e.target.value);
-              if (first) pick(first.id);
+              if (first) void pick(first.id);
             }}
           >
             {families.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         )}
-        <select aria-label="Grade" className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={grade.id} onChange={(e) => pick(e.target.value)}>
+        <select aria-label="Grade" className="w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={grade.id} onChange={(e) => void pick(e.target.value)}>
           {inFamily.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
         </select>
       </div>
@@ -557,7 +564,8 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
             {rr.available
               ? `Isian tersimpan otomatis di proyek ini${rr.status === 'saving' ? ' (menyimpan…)' : rr.status === 'saved' ? ' ✓' : ''}.`
               : `Isian tersimpan otomatis di perangkat ini${restoredAt !== null ? ` (dipulihkan, terakhir ${fmtDraftTime(restoredAt)})` : ''}, dibuang setelah 7 hari.`}
-            {(rr.status === 'error' || rr.status === 'conflict') && <span className="text-red-700"> {rr.status !== 'error' ? rr.message : rr.available ? `Gagal menyimpan ke server (${rr.message}); isian tetap ada di perangkat ini.` : `Server tidak terbaca (${rr.message}). Isian hanya tersimpan di perangkat ini dan bisa tertimpa data server saat dibuka lagi.`}</span>}{' '}
+            {(rr.status === 'error' || rr.status === 'conflict') && <span className="text-red-700"> {rr.status !== 'error' ? rr.message : rr.available ? `Belum terkirim ke server (${rr.message}).` : `Server tidak terbaca (${rr.message}).`}{rr.status === 'error' && ' Isian disimpan di perangkat ini dan dikirim saat sinyal kembali selama checklist ini terbuka, atau saat dibuka lagi.'}</span>}{' '}
+            {rr.status === 'error' && <><button type="button" className="font-semibold underline" onClick={rr.retry}>Coba kirim lagi</button>{' '}</>}
             <button type="button" className="font-semibold underline" onClick={emptyAll}>Kosongkan isian</button>
           </span>
         )}
@@ -566,6 +574,13 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
         </button>
       </div>
       {exportMsg && <p className="mt-1 text-[11px] text-red-700">{exportMsg}</p>}
+      {rr.hasStash && (
+        <Notice tone="warn" size="xs" className="mt-2">
+          Ada isian di perangkat ini yang belum terkirim, sedangkan data di proyek sudah diubah dari tempat lain. Yang tampil sekarang data proyek.{' '}
+          <button type="button" className="font-semibold underline" onClick={rr.applyStash}>Pakai isian perangkat</button>{' · '}
+          <button type="button" className="font-semibold underline" onClick={async () => { if (await confirm({ message: 'Buang isian perangkat yang belum terkirim?', confirmText: 'Buang', tone: 'danger' })) rr.dropStash(); }}>Buang</button>
+        </Notice>
+      )}
       {numeric(<>Komposisi kimia (<i>chemical composition</i>)</>, res.chemistry, chemEv)}
       {numeric(<>Sifat mekanik (<i>mechanical properties</i>)</>, res.mechanical, mechEv)}
       {others.length > 0 && (
@@ -575,7 +590,7 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
             return (
               <div key={k} className="flex items-start justify-between gap-2 px-2 py-1.5">
                 <div className="min-w-0 text-xs">
-                  <span className="font-semibold text-slate-800">{t.name}</span>
+                  <span className="font-semibold text-slate-800"><Bi t={t.name} en={TEST_EN} /></span>
                   {t.group && <span className="block text-[10px] text-slate-500">{t.group}</span>}
                   <span className="block text-[11px] text-slate-600">{t.refs.map((r) => r.text).join('; ')}</span>
                 </div>
@@ -613,7 +628,7 @@ function ComponentMaterial({ id, store }: { id: string; store?: CheckStore }) {
   // supaya tidak kembali ke "Pilih material" setiap pindah tab. Data server menang atas simpanan perangkat.
   const kindKey = `${store ? `${store.projectId}|${store.itemKey}|` : ''}${id}`;
   const rr = useRemoteRow(store, id, KIND_SLOT);
-  const { save: rrSave, exists: rrExists, available: rrAvailable } = rr;
+  const { save: rrSave, exists: rrExists, keeps: rrKeeps } = rr;
   const [kindReady, setKindReady] = useState(false);
   useEffect(() => {
     if (!rr.loaded) return;
@@ -624,8 +639,8 @@ function ComponentMaterial({ id, store }: { id: string; store?: CheckStore }) {
   useEffect(() => {
     if (!kindReady) return;
     saveMaterialKind(kindKey, kind);
-    if (rrAvailable && (kind !== '' || rrExists())) rrSave({ kind });
-  }, [kindReady, kindKey, kind, rrAvailable, rrSave, rrExists]);
+    if (rrKeeps && (kind !== '' || rrExists())) rrSave({ kind });
+  }, [kindReady, kindKey, kind, rrKeeps, rrSave, rrExists]);
   const src = PROCEDURES.find((x) => x.id === MATERIAL_KIND[kind]?.[1]);
   const set = src && acceptanceFor(src.id);
   return (
@@ -636,7 +651,7 @@ function ComponentMaterial({ id, store }: { id: string; store?: CheckStore }) {
         <option value="">Pilih material</option>
         {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
       </select>
-      {kind === 'pipe' && <PipeChecklist />}
+      {kind === 'pipe' && <DraftScope.Provider value={`${store ? `${store.projectId}|${store.itemKey}|` : ''}${id}|`}><PipeChecklist /></DraftScope.Provider>}
       {src && set && <GradeChecklist key={src.id} p={src} set={set} scope={id} store={store} />}
     </div>
   );
@@ -659,6 +674,8 @@ export function ProcedureView({ p, refDate, store }: { p: Procedure; refDate?: s
     { id: 'langkah', label: 'Alur sertifikasi' },
   ];
   return (
+    // checklist tanpa simpanan server tetap dipisah per proyek dan item
+    <DraftScope.Provider value={store ? `${store.projectId}|${store.itemKey}|` : ''}>
     <div className="rounded-2xl border border-slate-200 bg-white p-3">
       <p className="text-[11px] font-bold uppercase tracking-wide text-teal-700">{p.id}</p>
       <h3 className="text-base font-extrabold text-slate-900">{p.title}</h3>
@@ -699,6 +716,7 @@ export function ProcedureView({ p, refDate, store }: { p: Procedure; refDate?: s
         )}
       </div>
     </div>
+    </DraftScope.Provider>
   );
 }
 

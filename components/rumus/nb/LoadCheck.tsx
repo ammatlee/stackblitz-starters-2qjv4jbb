@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
+import { DeviceNote, useDraftState } from './checklistPersist';
 
 /** Vol.V Juli 2026 Tabel 12.1: [massa kg, beban uji kN]. */
 export const ANCHOR: number[][] = [[50,23.2],[55,25.2],[60,27.1],[65,28.9],[70,30.7],[75,32.4],[80,33.9],[90,36.3],[100,39.1],[120,44.3],[140,49],[160,53.3],[180,57.4],[200,61.3],[225,65.8],[250,70.4],[275,74.9],[300,79.5],[325,84.1],[350,88.8],[375,93.4],[400,97.9],[425,103],[450,107],[475,112],[500,116],[550,124],[600,132],[650,140],[700,149],[750,158],[800,166],[850,175],[900,182],[950,191],[1000,199],[1050,208],[1100,216],[1150,224],[1200,231],[1250,239],[1300,247],[1350,255],[1400,262],[1450,270],[1500,278],[1600,292],[1700,307],[1800,321],[1900,335],[2000,349],[2100,362],[2200,376],[2300,388],[2400,401],[2500,414],[2600,427],[2700,438],[2800,450],[2900,462],[3000,474],[3100,484],[3200,495],[3300,506],[3400,517],[3500,528],[3600,537],[3700,547],[3800,557],[3900,567],[4000,577],[4100,586],[4200,595],[4300,604],[4400,613],[4500,622],[4600,631],[4700,638],[4800,645],[4900,653],[5000,661],[5100,669],[5200,677],[5300,685],[5400,691],[5500,699],[5600,706],[5700,713],[5800,721],[5900,728],[6000,735],[6100,740],[6200,747],[6300,754],[6400,760],[6500,767],[6600,773],[6700,779],[6800,786],[6900,794],[7000,804],[7200,818],[7400,832],[7600,845],[7800,861],[8000,877],[8200,892],[8400,908],[8600,922],[8800,936],[9000,949],[9200,961],[9400,975],[9600,987],[9800,998],[10000,1010],[10500,1040],[11000,1070],[11500,1090],[12000,1110],[12500,1130],[13000,1160],[13500,1180],[14000,1210],[14500,1230],[15000,1260],[15500,1280],[16000,1300],[16500,1330],[17000,1360],[17500,1390],[18000,1410],[18500,1440],[19000,1470],[19500,1490],[20000,1520],[21000,1570],[22000,1620],[23000,1670],[24000,1720],[25000,1770],[26000,1800],[27000,1850],[28000,1900],[29000,1940],[30000,1990],[31000,2030],[32000,2070],[34000,2160],[36000,2250],[38000,2330],[40000,2410],[42000,2490],[44000,2570],[46000,2650],[48000,2730]];
@@ -21,8 +22,8 @@ const TD = 'border border-slate-200 px-2 py-1';
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
 const num = (s: string) => Number(s.replace(',', '.'));
 
-function Check({ rows, children }: { rows: [string, number | null][]; children: React.ReactNode }) {
-  const [act, setAct] = useState<Record<string, string>>({});
+function Check({ name, rows, onClear, children }: { name: string; rows: [string, number | null][]; onClear: () => void; children: React.ReactNode }) {
+  const [act, setAct, resetAct] = useDraftState(`${name}-aktual`, {} as Record<string, string>);
   return (
     <div className="mb-3 text-xs">
       <div className="grid grid-cols-2 gap-1">{children}</div>
@@ -43,16 +44,19 @@ function Check({ rows, children }: { rows: [string, number | null][]; children: 
           })}
         </tbody>
       </table>
+      <DeviceNote onClear={() => { resetAct(); onClear(); }} />
     </div>
   );
 }
 
 export function AnchorLoad() {
-  const [mass, setMass] = useState('');
-  const [k, setK] = useState('1');
+  const [form, setForm, reset] = useDraftState('anchor', { mass: '', k: '1' });
+  const { mass, k } = form;
+  const setMass = (x: string) => setForm((o) => ({ ...o, mass: x }));
+  const setK = (x: string) => setForm((o) => ({ ...o, k: x }));
   const load = anchorLoad(num(mass) * Number(k));
   return (
-    <Check rows={[['Proof load jangkar', load]]}>
+    <Check name="anchor" onClear={reset} rows={[['Proof load jangkar', load]]}>
       <input inputMode="decimal" aria-label="Massa jangkar" placeholder="Massa jangkar (kg)" className={IN} value={mass} onChange={(e) => setMass(e.target.value)} />
       <select aria-label="Tipe jangkar" className={IN} value={k} onChange={(e) => setK(e.target.value)}>
         <option value="1">Stockless, atau stocked (massa tanpa stock)</option>
@@ -64,11 +68,13 @@ export function AnchorLoad() {
 }
 
 export function ChainLoad() {
-  const [d, setD] = useState('');
-  const [g, setG] = useState(0);
+  const [form, setForm, reset] = useDraftState('chain', { d: '', g: 0 });
+  const { d, g } = form;
+  const setD = (x: string) => setForm((o) => ({ ...o, d: x }));
+  const setG = (x: number) => setForm((o) => ({ ...o, g: x }));
   const row = CHAIN.find((r) => r[0] === num(d));
   return (
-    <Check rows={[['Proof load', row ? row[1 + g * 2] : null], ['Breaking load', row ? row[2 + g * 2] : null]]}>
+    <Check name="chain" onClear={reset} rows={[['Proof load', row ? row[1 + g * 2] : null], ['Breaking load', row ? row[2 + g * 2] : null]]}>
       <select aria-label="Diameter rantai" className={IN} value={d} onChange={(e) => setD(e.target.value)}>
         <option value="">Diameter (mm)</option>
         {CHAIN.map((r) => <option key={r[0]} value={r[0]}>{r[0]}</option>)}
