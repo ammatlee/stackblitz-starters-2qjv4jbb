@@ -29,6 +29,10 @@ describe('baca notasi Vol.B', () => {
     for (const g of CHARACTER) for (const o of g.options) expect(labels(o.v)).toEqual([o.v]);
     expect(labels('[✠] A100 (II) D(0,6)')).toEqual(['□', '✠', 'A100', '(II)', 'D(0,6)']);
   });
+  it('penanda istilah *...* selalu berpasangan', () => {
+    const all = [...ENTRIES.map((e) => e.text), ...SHIP_TYPES.flatMap((t) => [t.text, ...t.qualifiers.map((q) => q[1]), ...t.specials.map((q) => q[1])])];
+    expect(all.filter((s) => (s.split('*').length - 1) % 2 !== 0)).toEqual([]);
+  });
   it('menandai yang tidak dikenal dan yang dihapus', () => {
     expect(unknowns('A100 XYZ')).toEqual(['XYZ']);
     expect(decodeNotation('HLP')[0].cat).toBe('lama');

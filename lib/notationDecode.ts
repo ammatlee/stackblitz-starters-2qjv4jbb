@@ -44,7 +44,7 @@ const fromEntry = (raw: string, pool: Cat[] | null): Token | null => {
   return hit ? { raw, cat: hit.e.cat, label: hit.e.code, text: hit.e.text, page: hit.e.page } : null;
 };
 
-const unknown = (raw: string): Token => ({ raw, cat: 'asing', label: raw, text: 'Tidak dikenali. Periksa ejaan atau buka Vol.B.' });
+const unknown = (raw: string): Token => ({ raw, cat: 'asing', label: raw, text: 'Tidak dikenali. Periksa ejaannya atau cari di Vol.B.' });
 
 function qualifierToken(q: string, t: ShipType | null): Token {
   const key = (s: string) => norm(s.replace(/,/g, '').replace(/°\s?c/gi, '').replace(/…\s?[mt]?/g, '')).replace(/ /g, '');
@@ -86,9 +86,9 @@ function matchWords(seg: string, types: ShipType[]): Token[] {
     for (; j > i; j--) {
       const part = w.slice(i, j).join(' ');
       if (REMOVED.includes(part.toUpperCase().replace(/\(.*$/, ''))) {
-        tok = { raw: part, cat: 'lama', label: part, text: 'Dihapus di edisi Juli 2026. Diganti paling lambat saat Class Renewal (Sec.1 A.4.2).', page: 'v' };
+        tok = { raw: part, cat: 'lama', label: part, text: 'Sudah dihapus di edisi Juli 2026. Diganti paling lambat saat pembaruan kelas (*Class Renewal*), Sec.1 A.4.2.', page: 'v' };
       } else tok = specialToken(part, types) ?? fromEntry(part, null);
-      if (!tok && /^ESP$/i.test(part)) tok = { raw: part, cat: 'qualifier', label: 'ESP', text: 'Program survei diperketat (qualifier tipe kapal).', page: '2-7' };
+      if (!tok && /^ESP$/i.test(part)) tok = { raw: part, cat: 'qualifier', label: 'ESP', text: 'Program survei diperketat (*Enhanced Survey Programme*); ditulis sebagai *qualifier* tipe kapal.', page: '2-7' };
       if (tok) break;
     }
     if (tok) {
@@ -144,11 +144,11 @@ export function checkNotation(tokens: Token[]): string[] {
   const type = (...n: string[]) => tokens.some((t) => t.cat === 'tipe' && n.includes(t.label));
   const special = (...n: string[]) => tokens.some((t) => t.cat === 'special' && n.includes(t.label));
   const w: string[] = [];
-  if (type('Oil Tanker', 'Product Tanker', 'Chemical Tanker') && !has(/^ESP$/)) w.push('Tanker minyak/kimia tanpa ESP: ESP wajib untuk 500 GT ke atas (hal. 2-25).');
+  if (type('Oil Tanker', 'Product Tanker', 'Chemical Tanker') && !has(/^ESP$/)) w.push('Tanker minyak atau kimia belum mencantumkan ESP. ESP wajib untuk 500 GT ke atas (hal. 2-25).');
   if (type('Oil Tanker') && !special('Crude', 'Storage Service')) w.push('Oil Tanker harus diikuti "Crude" atau "Storage Service" (hal. 2-25).');
   if (type('NLS Tanker') && !special('Z(18)')) w.push('NLS Tanker harus diikuti Z(18) (hal. 2-32).');
-  if (type('FOI', 'FPSO', 'FPO', 'FSO', 'FOLGT', 'Floating Aquaculture Installation') && !has(/^POSMOSYS/)) w.push('POSMOSYS wajib untuk instalasi ini, kecuali dibebaskan BKI.');
-  if (type('Self-Elevating Unit', 'Column Stabilized Unit') && !tokens.some((t) => t.cat === 'special')) w.push('Special notation wajib untuk unit ini.');
+  if (type('FOI', 'FPSO', 'FPO', 'FSO', 'FOLGT', 'Floating Aquaculture Installation') && !has(/^POSMOSYS/)) w.push('Instalasi ini wajib memiliki notasi POSMOSYS, kecuali dibebaskan BKI.');
+  if (type('Self-Elevating Unit', 'Column Stabilized Unit') && !tokens.some((t) => t.cat === 'special')) w.push('Unit ini wajib memiliki *special notation*.');
   if (special('Crane', 'Offshore Crane') && !has(/^LA/)) w.push('Special notation Crane / Offshore Crane harus disertai notasi LA (hal. 3-10).');
   if (special('Oil Storage Service') && !has(/^in \(/)) w.push('Barge "Oil Storage Service" harus disertai "in (lokasi)".');
   if (special('BC-A', 'BC-B') && !special('GRAB(X)') && !tokens.some((t) => /^GRAB/i.test(t.raw))) w.push('BC-A / BC-B mewajibkan GRAB(X) (hal. 2-8).');

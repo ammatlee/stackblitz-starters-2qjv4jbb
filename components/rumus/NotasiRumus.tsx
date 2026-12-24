@@ -50,7 +50,7 @@ function CharPicker({ value, onPick }: { value: Picked; onPick: (key: string, v:
                 <button type="button" aria-pressed={!value[g.key]} className={`${btn(!value[g.key])} !font-sans !text-xs`} onClick={() => onPick(g.key, undefined)}>{g.none.label}</button>
               )}
               {options.map((o) => (
-                <button key={o.v} type="button" title={o.text} aria-pressed={value[g.key] === o.v} className={btn(value[g.key] === o.v)} onClick={() => onPick(g.key, value[g.key] === o.v ? undefined : o.v)}><Sym v={o.v} /></button>
+                <button key={o.v} type="button" title={plain(o.text)} aria-pressed={value[g.key] === o.v} className={btn(value[g.key] === o.v)} onClick={() => onPick(g.key, value[g.key] === o.v ? undefined : o.v)}><Sym v={o.v} /></button>
               ))}
               {g.key === 'konstruksi' && (
                 <button type="button" aria-pressed={!!value.kotak} className={`${btn(!!value.kotak)} gap-1 !font-sans !text-xs`} onClick={() => onPick('kotak', value.kotak ? undefined : '□')}><Sym v="□" /> Kotak</button>
@@ -66,13 +66,19 @@ function CharPicker({ value, onPick }: { value: Picked; onPick: (key: string, v:
   );
 }
 
+/** Buang penanda *istilah* (untuk pencarian dan tooltip). */
+const plain = (s: string) => s.replace(/\*/g, '');
+
+/** Teks dengan istilah Inggris (ditulis *seperti ini* di data) dicetak miring. */
+const Txt = ({ t }: { t: string }) => <>{t.split('*').map((part, i) => (i % 2 ? <i key={i}>{part}</i> : part))}</>;
+
 /** Satu baris hasil: kode di kiri, arti di kanan. */
 function Row({ code, text, page, bad, children }: { code: React.ReactNode; text: string; page?: string; bad?: boolean; children?: React.ReactNode }) {
   return (
     <li className={`grid grid-cols-[5rem_1fr] gap-x-3 px-3 py-2 sm:grid-cols-[11rem_1fr] ${bad ? 'bg-amber-50' : ''}`}>
       <span className="break-words font-mono text-[13px] font-bold text-slate-900">{code}</span>
       <div className="text-sm leading-snug text-slate-700">
-        {text}
+        <Txt t={text} />
         {page && <span className="ml-1 whitespace-nowrap text-[11px] text-slate-400">hal. {page}</span>}
         {children}
       </div>
@@ -138,7 +144,7 @@ function Decoder() {
 
       {warnings.length > 0 && (
         <Notice tone="warn" size="xs" className="mt-3">
-          <ul className="space-y-1">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <ul className="space-y-1">{warnings.map((w) => <li key={w}><Txt t={w} /></li>)}</ul>
         </Notice>
       )}
 
@@ -154,7 +160,7 @@ function Decoder() {
                 <Row key={`${t.raw}-${i}`} code={t.cat === 'konstruksi' || t.cat === 'jangkar' || t.label.endsWith('_') ? <Sym v={t.label} /> : t.cat === 'tipe' || t.cat === 'special' ? t.label : t.raw} text={t.text} page={t.page} bad={t.cat === 'asing' || t.cat === 'lama'}>
                   {t.sub?.map((q) => (
                     <p key={q.raw} className={`mt-1 border-l-2 pl-2 text-xs ${q.cat === 'asing' ? 'border-amber-400 text-amber-900' : 'border-teal-300'}`}>
-                      <b>{q.raw}</b>: {q.text}
+                      <b>{q.raw}</b>: <Txt t={q.text} />
                     </p>
                   ))}
                 </Row>
@@ -184,14 +190,14 @@ function Decoder() {
 
 /** Tipe kapal: saat mencari, terbuka sendiri dan hanya menampilkan baris yang cocok bila kecocokannya ada di dalam. */
 function TypeRow({ t, q }: { t: ShipType; q: string }) {
-  const match = (s: string) => s.toLowerCase().includes(q);
+  const match = (s: string) => plain(s).toLowerCase().includes(q);
   const onTitle = q === '' || match(`${t.name} ${t.text}`);
   return (
     <li className="px-3 py-2 text-sm">
       <details open={!onTitle} className="group/t">
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="mr-1.5 inline-block text-slate-400 transition-transform group-open/t:rotate-90">›</span>
-          <b className="text-slate-900">{t.name}</b> <span className="text-slate-600">{t.text}</span>
+          <b className="text-slate-900">{t.name}</b> <span className="text-slate-600"><Txt t={t.text} /></span>
         </summary>
         <div className="mt-2 overflow-hidden rounded-lg border border-slate-200">
           {([['Qualifier', 'ditulis dalam kurung', t.qualifiers], ['Special notation', 'setelah nama kapal', t.specials]] as const).map(([label, hint, all]) => {
@@ -205,7 +211,7 @@ function TypeRow({ t, q }: { t: ShipType; q: string }) {
                   {list.map(([n, d]) => (
                     <tr key={n} className="border-b border-slate-100 align-top last:border-0 even:bg-slate-50">
                       <th scope="row" className="w-[38%] break-words px-2.5 py-1.5 font-semibold text-slate-900 sm:w-56">{n}</th>
-                      <td className="px-2.5 py-1.5 text-slate-700">{d}</td>
+                      <td className="px-2.5 py-1.5 text-slate-700"><Txt t={d} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -224,7 +230,7 @@ function Dictionary() {
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<(typeof CATS)[number]['key'] | null>(null);
   const q = query.trim().toLowerCase();
-  const hit = (...s: string[]) => s.join(' ').toLowerCase().includes(q);
+  const hit = (...s: string[]) => plain(s.join(' ')).toLowerCase().includes(q);
   const open = q !== '' || cat !== null;
   const types = SHIP_TYPES.filter((t) => hit(t.name, t.text, ...t.qualifiers.flat(), ...t.specials.flat()));
 
