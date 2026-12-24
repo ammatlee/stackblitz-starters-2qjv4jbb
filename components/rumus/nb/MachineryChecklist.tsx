@@ -101,7 +101,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     const test = vesselTestPressure(pb, n('pr'));
     const cls = v.med ? pressureVesselClass(v.med as PvMedium, n('pr') ?? pb, t, v.rg ? (Number(v.rg) as 1 | 2) : null) : airVesselClass(n('pr') ?? pb, t);
     inputs = [
-      inp('pb', 'MAWP (bar)'), inp('pr', 'Tek. desain (bar)'), inp('t', 'Suhu desain (°C)'),
+      inp('pb', 'MAWP (bar)'), inp('pr', 'Tekanan desain (bar)'), inp('t', 'Suhu desain (°C)'),
       sel('med', 'Media (kosong = udara tekan)', (Object.keys(PV_MEDIUM_LABEL) as PvMedium[]).map((k) => [k, PV_MEDIUM_LABEL[k]] as [string, string])),
       ...(v.med === 'refrigerant' ? [sel('rg', 'Grup refrigeran', [['1', 'Grup 1'], ['2', 'Grup 2']])] : []),
     ];
@@ -120,7 +120,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     const cert = valveCertificate({ material: (v.mat || '') as ValveMaterial | '', cls: eff, tempC: v.tc ? Number(v.tc.replace(',', '.')) : null, pb: n('pb'), dn: n('dn') });
     const mat = valveMaterialCheck({ material: (v.mat || '') as ValveMaterial | '', cls, tempC: v.tc ? Number(v.tc.replace(',', '.')) : null, shipSide: ship, restricted: v.rs === 'ya', a5: n('a5') });
     inputs = [
-      inp('p', 'Tek. desain (bar)'), sel('cls', 'Kelas pipa', [['I', 'I'], ['II', 'II'], ['III', 'III']]), sel('ship', 'Valve sisi kapal?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
+      inp('p', 'Tekanan desain (bar)'), sel('cls', 'Kelas pipa', [['I', 'I'], ['II', 'II'], ['III', 'III']]), sel('ship', 'Valve sisi kapal?', [['ya', 'Ya'], ['tidak', 'Tidak']]),
       sel('mat', 'Material casing', (Object.keys(VALVE_MATERIAL_LABEL) as ValveMaterial[]).map((k) => [k, VALVE_MATERIAL_LABEL[k]] as [string, string])),
       inp('tc', 'Suhu desain (°C)'), inp('pb', 'PB (bar)'), inp('dn', 'DN'),
       ...(v.mat === 'nodular' ? [inp('a5', 'Elongasi A5 (%)')] : []),
@@ -172,7 +172,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     const two = steeringNeedsTwoPowerUnits((v.sk || '') as 'tanker' | 'other' | '', n('gt'));
     const aux = auxSteeringTrialSpeed(n('vm'));
     inputs = [
-      inp('pc', 'Tek. desain pc (bar)'), inp('rm', 'Rm komponen penerus gaya (N/mm²)'), inp('a', 'Elongasi komponen (%)'),
+      inp('pc', 'Tekanan desain pc (bar)'), inp('rm', 'Rm komponen penerus gaya (N/mm²)'), inp('a', 'Elongasi komponen (%)'),
       sel('sk', 'Jenis kapal', [['tanker', 'Tanker, kimia, atau gas'], ['other', 'Kapal lain']]), inp('gt', 'GT'), inp('vm', 'Kecepatan maks. kapal (knot)'),
     ];
     rows = [
@@ -194,7 +194,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
   } else if (id === 'C-M12E') {
     const pc = n('pc'), tp = hydraulicComponentTestPressure(pc);
     const kw = n('kw');
-    inputs = [inp('pc', 'Tek. desain pc (bar)'), inp('kw', 'Daya penggerak (kW)')];
+    inputs = [inp('pc', 'Tekanan desain pc (bar)'), inp('kw', 'Daya penggerak (kW)')];
     rows = [
       ['Uji tekan komponen bertekanan', tp ? `${bar(tp.bar)} (pc ${pc} bar). ${tp.basis} Uji kekedapan pada komponen yang sesuai.` : 'isi tekanan desain pc untuk menghitung tekanan uji', 'Sec. 14 A.6.2'],
       ['Uji pompa dan motor hidrolik di pabrik', kw === null ? 'isi daya' : kw >= 50 ? 'Menurut Vol.W Sec. 3 L, disaksikan surveyor (daya ≥ 50 kW)' : 'Menurut Vol.W Sec. 3 L, tanpa saksi wajib (daya < 50 kW)', 'Sec. 14 A.6.1.3'],
@@ -243,7 +243,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     ];
   } else if (id === 'C-M05E') {
     const pc = n('pc'), pd = n('pw'), di = n('di');
-    inputs = [inp('pc', 'Tek. desain pc (bar)'), inp('pw', 'MAWP (bar)'), inp('di', 'Diameter dalam Di (mm)')];
+    inputs = [inp('pc', 'Tekanan desain pc (bar)'), inp('pw', 'MAWP (bar)'), inp('di', 'Diameter dalam Di (mm)')];
     rows = [
       ['Uji material disaksikan BKI', pd && di ? `p × Di = ${Math.round(pd * di)}: ${pd * di > 20000 ? 'wajib (> 20.000)' : 'tidak wajib (≤ 20.000)'}` : 'isi data', 'Sec. 14 F.2.2'],
       ['Uji tekan', hydraulicComponentTestPressure(pc) ? `${bar(hydraulicComponentTestPressure(pc)?.bar ?? null)}. ${hydraulicComponentTestPressure(pc)?.basis}` : 'isi data', 'Sec. 14 A.6.2'],
@@ -381,13 +381,13 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       {inputs.length > 0 && <div className="mb-2 grid grid-cols-2 gap-1">{inputs}</div>}
       <table className="w-full table-fixed border-collapse">
         <colgroup><col /><col className="w-16" /></colgroup>
-        <thead><tr>{['Pengujian (ketuk untuk batas terima)', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
+        <thead><tr>{[<>Pengujian (<i>test</i>), ketuk untuk batas terima</>, 'L/TL'].map((h, i) => <th key={i} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(([name, req, ref]) => (
             <tr key={name}>
               <td className={TD}>
                 <Fold title={<><span className="font-semibold">{name}</span><span className="block truncate text-[11px] font-normal text-teal-700">{req.split('. ')[0]}</span></>}>
-                  <p>Batas terima: {req}</p>
+                  <p>Batas terima (<i>acceptance criteria</i>): {req}</p>
                   <p className="text-[10px] text-slate-500">{/^Sec\./.test(ref) ? `Vol.III ${ref}` : ref}</p>
                 </Fold>
               </td>
@@ -400,7 +400,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
           ))}
         </tbody>
       </table>
-      <p className={`mt-1 font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus</p>
+      <p className={`mt-1 font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus (TL, <i>failed</i>)</p>
       <DraftBar
         restoredAt={draft.restoredAt}
         hasData={draft.hasData}

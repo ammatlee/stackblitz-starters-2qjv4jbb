@@ -79,6 +79,12 @@ export function ringTest(od: number, t: number): string {
 const TH = 'border border-slate-200 bg-slate-100 px-2 py-1 text-left font-bold';
 const TD = 'border border-slate-200 px-2 py-1 align-top';
 const IN = 'w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1';
+const SECTION: Record<string, React.ReactNode> = {
+  'Komposisi kimia (%)': <>Komposisi kimia (<i>chemical composition</i>), %</>,
+  'Mekanik dan teknologi': <>Uji mekanik dan teknologi (<i>mechanical and technological tests</i>)</>,
+  Pemeriksaan: <>Pemeriksaan (<i>inspection</i>)</>,
+  Dokumen: <>Dokumen (<i>documents</i>)</>,
+};
 type Row = { id: string; test: string; sample: string; req: string; by: string; min?: number; max?: number };
 
 export default function PipeChecklist() {
@@ -157,14 +163,14 @@ export default function PipeChecklist() {
           <thead><tr>{['Pengujian (ketuk untuk detail)', 'Hasil', 'L/TL'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => typeof r === 'string' ? (
-              <tr key={r}><th colSpan={3} className={`${TD} bg-teal-50 text-left`}>{r}</th></tr>
+              <tr key={r}><th colSpan={3} className={`${TD} bg-teal-50 text-left`}>{SECTION[r] ?? r}</th></tr>
             ) : (
               <tr key={r.id}>
                 <td className={TD}>
                   <Fold title={<span className="font-semibold">{r.test}</span>}>
-                    <p><span className="font-semibold">Sampel:</span> {r.sample}</p>
-                    <p><span className="font-semibold">Batas terima:</span> {r.req}</p>
-                    <p><span className="font-semibold">Pelaksana:</span> {r.by}</p>
+                    <p><span className="font-semibold">Sampel (<i>sample</i>):</span> {r.sample}</p>
+                    <p><span className="font-semibold">Batas terima (<i>acceptance criteria</i>):</span> {r.req}</p>
+                    <p><span className="font-semibold">Pelaksana (<i>carried out by</i>):</span> {r.by}</p>
                   </Fold>
                 </td>
                 <td className={`${TD} w-20`}><input aria-label={`Hasil ${r.test}`} className={`${IN} w-full`} value={res[r.id] === 'L' || res[r.id] === 'TL' ? '' : res[r.id] ?? ''} disabled={verdict(r) === null} onChange={(e) => setRes((o) => ({ ...o, [r.id]: e.target.value }))} /></td>
@@ -180,7 +186,7 @@ export default function PipeChecklist() {
           </tbody>
         </table>
       </div>
-      <p className={`mt-1 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus. Retest: A.8.9 dan Sec. 2 H (impak: nilai tunggal min. 70 % dari rata-rata wajib).</p>
+      <p className={`mt-1 text-xs font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus (TL, <i>failed</i>). Uji ulang (<i>retest</i>): A.8.9 dan Sec. 2 H (uji impak: nilai tunggal minimal 70 % dari rata-rata wajib).</p>
     </div>
   );
 }
@@ -209,8 +215,8 @@ export function PipeParams() {
       <select aria-label="Kelompok pipa" className={`${IN} mb-2 text-xs`} value={cat} onChange={(e) => setCat(e.target.value as Cat)}>
         {(Object.keys(CAT) as Cat[]).map((c) => <option key={c} value={c}>{CAT[c]}</option>)}
       </select>
-      {table('Komposisi kimia, %', ['Grade', ...els], list.map((g) => [g.id, ...els.map((el) => { const c = g.chem.find((x) => x[0] === el); return c ? lim(c) : '—'; })]))}
-      {table('Sifat mekanik', ['Grade', 'Rm N/mm²', 'Yield/proof min', 'A5 long/transv %', 'Impak', 'Catatan'],
+      {table('Komposisi kimia (chemical composition), %', ['Grade', ...els], list.map((g) => [g.id, ...els.map((el) => { const c = g.chem.find((x) => x[0] === el); return c ? lim(c) : '—'; })]))}
+      {table('Sifat mekanik (mechanical properties)', ['Grade', 'Rm N/mm²', 'Yield/proof min', 'A5 long/transv %', 'Impak', 'Catatan'],
         list.map((g) => [g.id, rmText(g), g.re, `${g.aL}/${g.aT}`, cat === 'E' ? 'per standar' : `41/27 J ${g.kvT ?? (cat === 'B' ? '0 °C' : 'suhu ruang')}`, g.note ?? '—']))}
       <div className="mb-2 grid grid-cols-3 gap-1 text-xs">
         {([['n', 'Jumlah pipa'], ['od', 'OD (mm)'], ['t', 'Tebal (mm)']] as const).map(([k, l]) => (

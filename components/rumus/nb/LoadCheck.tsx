@@ -27,7 +27,7 @@ function Check({ rows, children }: { rows: [string, number | null][]; children: 
     <div className="mb-3 text-xs">
       <div className="grid grid-cols-2 gap-1">{children}</div>
       <table className="mt-1 w-full border-collapse">
-        <thead><tr>{['Beban', 'Minimum (kN)', 'Aktual (kN)', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
+        <thead><tr>{[<>Beban (<i>load</i>)</>, 'Minimum (kN)', <>Aktual (<i>actual</i>), kN</>, 'L/TL'].map((h, i) => <th key={i} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(([label, min]) => {
             const x = num(act[label] ?? '');
@@ -55,7 +55,7 @@ export function AnchorLoad() {
     <Check rows={[['Proof load jangkar', load]]}>
       <input inputMode="decimal" aria-label="Massa jangkar" placeholder="Massa jangkar (kg)" className={IN} value={mass} onChange={(e) => setMass(e.target.value)} />
       <select aria-label="Tipe jangkar" className={IN} value={k} onChange={(e) => setK(e.target.value)}>
-        <option value="1">Stockless / stocked (tanpa stock)</option>
+        <option value="1">Stockless, atau stocked (massa tanpa stock)</option>
         <option value="1.33">HHP atau mooring (×1,33)</option>
         <option value="2">VHHP (×2,0)</option>
       </select>

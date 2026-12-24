@@ -86,7 +86,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
   const failed = rows.filter(([name]) => res[name] === 'TL').length;
   return (
     <div className="mt-3 text-xs">
-      <p className="font-bold text-slate-800">Pipa menurut Vol.III Sec. 11 (kelas, tebal, sertifikat, tekanan uji)</p>
+      <p className="font-bold text-slate-800">Pipa menurut Vol.III Sec. 11: kelas (<i>pipe class</i>), tebal (<i>wall thickness</i>), sertifikat, dan tekanan uji (<i>test pressure</i>)</p>
       <div className="my-1 grid grid-cols-2 gap-1">
         {sel('med', 'Media (kelas dari Tabel 11.1)', (Object.keys(PIPE_MEDIUM_LABEL) as PipeMedium[]).map((k) => [k, PIPE_MEDIUM_LABEL[k]] as [string, string]))}
         {sel('cls', 'Kelas pipa', [['I', 'I'], ['II', 'II'], ['III', 'III']])}
@@ -103,7 +103,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         {kind === 'steel' && inp('st', 'σperm suhu desain (uji, bila suhu > 300 °C)')}
         {(kind === 'copper' || kind === 'alloy') && sel('cu', 'Bahan (Tabel 11.9)', Object.keys(COPPER_SIGMA).map((k) => [k, COPPER_SIGMA[k].label] as [string, string]))}
         {inp('t', 'Suhu desain (°C)')}
-        {inp('pc', 'Tek. desain pc (bar; PB untuk BBM)')}
+        {inp('pc', 'Tekanan desain pc (bar; PB untuk BBM)')}
         {inp('v', 'Faktor las v (kosong = 1)')}
         {sel('cc', 'Sistem untuk korosi c', CORROSION_ALLOWANCE.map((x) => [x.key, `${x.label}: ${x.c} mm`] as [string, string]))}
         {inp('c', 'Korosi c (mm)')}
@@ -115,7 +115,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
       </div>
       <table className="w-full table-fixed border-collapse">
         <colgroup><col className="w-[34%]" /><col /><col className="w-16" /></colgroup>
-        <thead><tr>{['Pemeriksaan', 'Hasil', 'L/TL'].map((h) => <th key={h} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
+        <thead><tr>{[<>Pemeriksaan (<i>check</i>)</>, <>Hasil (<i>result</i>)</>, 'L/TL'].map((h, i) => <th key={i} className={`${TD} bg-slate-100 text-left`}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(([a, b, c]) => (
             <tr key={a}>
@@ -130,7 +130,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
           ))}
         </tbody>
       </table>
-      <p className={`mt-1 font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus</p>
+      <p className={`mt-1 font-bold ${failed ? 'text-red-700' : 'text-slate-600'}`}>{failed} item tidak lulus (TL, <i>failed</i>)</p>
       <DraftBar
         restoredAt={draft.restoredAt}
         hasData={draft.hasData}
@@ -138,7 +138,7 @@ export default function PipeWallThickness({ title = 'Pipa baja' }: { title?: str
         fileBase="Pipa-Vol3"
         report={() => buildMachineryReport({ procedureTitle: title, heading: 'Pipa, Vol.III Sec. 11 Juli 2026', fields, v, rows: rows.map(([a, b, c]) => [a, b, c] as [string, string, string]), res, source: 'Rules for Machinery Installations (Pt.1, Vol.III), BKI edisi Juli 2026, Sec. 11' })}
       />
-      <p className="mt-1 text-[11px] text-slate-500">Tabel 11.22a hanya baris pipa udara, overflow, dan sounding yang otomatis; untuk pipa pembuangan dan sanitary pilih kelompok A, B, C manual dari tabel.</p>
+      <p className="mt-1 text-[11px] text-slate-500">Pada Tabel 11.22a, hanya baris pipa udara (<i>air pipe</i>), <i>overflow</i>, dan <i>sounding</i> yang terisi otomatis; untuk pipa pembuangan (<i>discharge</i>) dan <i>sanitary</i>, pilih kelompok A, B, atau C secara manual dari tabel.</p>
     </div>
   );
 }
