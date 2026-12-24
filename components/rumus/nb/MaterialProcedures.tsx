@@ -28,8 +28,8 @@ const nOrNull = (s: string) => (s.trim() === '' ? null : num(s));
 
 const STATUS_STYLE: Record<RefStatus, { label: string; cls: string; hint: string }> = {
   ok: { label: 'Cocok', cls: 'bg-teal-100 text-teal-800', hint: 'Sudah dicocokkan dengan Rules edisi Juli 2026' },
-  diperbarui: { label: 'Diperbarui', cls: 'bg-amber-100 text-amber-800', hint: 'ITS menyebut nomor lama; yang tampil sudah disesuaikan' },
-  menunggu: { label: 'Belum dicek', cls: 'bg-slate-200 text-slate-700', hint: 'Merujuk Rules lain yang belum diupload' },
+  diperbarui: { label: 'Diperbarui', cls: 'bg-amber-100 text-amber-800', hint: 'ITS masih menyebut nomor lama; nomor yang tampil sudah disesuaikan' },
+  menunggu: { label: 'Belum dicek', cls: 'bg-slate-200 text-slate-700', hint: 'Merujuk Rules lain yang belum diunggah' },
   eksternal: { label: 'Standar luar', cls: 'bg-sky-100 text-sky-800', hint: 'ISO, ASTM, atau IACS: dikutip dari ITS' },
 };
 
@@ -60,7 +60,7 @@ function refCounts(p: Procedure): Record<RefStatus, number> {
 const VERDICT_CLS = { lulus: 'text-teal-700', tidak: 'font-bold text-red-700', kosong: 'text-slate-400', info: 'text-slate-500' } as const;
 const fmtVal = (n: number | null) => (n === null ? '—' : String(Math.round(n * 1000) / 1000).replace('.', ','));
 
-function AccTable({ title, params, gradeId, section, vals, setVal }: { title: string; params: AccParam[]; gradeId: string; section: 'c' | 'm'; vals: Record<string, string>; setVal: (k: string, v: string) => void }) {
+function AccTable({ title, params, gradeId, section, vals, setVal }: { title: React.ReactNode; params: AccParam[]; gradeId: string; section: 'c' | 'm'; vals: Record<string, string>; setVal: (k: string, v: string) => void }) {
   const k = (p: AccParam) => `${gradeId}|${section}|${p.key}`;
   const raw = Object.fromEntries(params.filter((p) => !p.derive).map((p) => [p.key, nOrNull(vals[k(p)] ?? '')]));
   const { rows, summary } = evaluate(params, raw);
@@ -158,17 +158,17 @@ function AcceptancePanel({ set }: { set: AcceptanceSet }) {
 
   return (
     <div>
-      <p className="mb-2 text-xs text-slate-600">{set.grades.length} grade dalam {families.length} kelompok. Ketuk grade untuk cek hasil uji.</p>
+      <p className="mb-2 text-xs text-slate-600">{set.grades.length} grade dalam {families.length} kelompok. Ketuk grade untuk memeriksa hasil uji.</p>
       {!grade && <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={null} family={families[0]} />}
-      <GradeMatrix set={set} ctx={ctx} section="chemistry" title="Komposisi kimia" gid={gid} onPick={setGid} />
-      <GradeMatrix set={set} ctx={ctx} section="mechanical" title="Sifat mekanik" gid={gid} onPick={setGid} />
+      <GradeMatrix set={set} ctx={ctx} section="chemistry" title={<>Komposisi kimia (<i>chemical composition</i>)</>} gid={gid} onPick={setGid} />
+      <GradeMatrix set={set} ctx={ctx} section="mechanical" title={<>Sifat mekanik (<i>mechanical properties</i>)</>} gid={gid} onPick={setGid} />
       {grade && res && (
         <div>
           <CtxInputs set={set} ctx={ctx} setCtx={setCtx} gradeId={grade.id} family={grade.family} />
           {res.warnings?.map((w, i) => <Notice key={i} tone="info" size="xs" className="mt-2">{w}</Notice>)}
-          <AccTable title="Komposisi kimia" params={res.chemistry} gradeId={grade.id} section="c" vals={vals} setVal={setVal} />
-          <AccTable title="Sifat mekanik" params={res.mechanical} gradeId={grade.id} section="m" vals={vals} setVal={setVal} />
-          {overall && <Notice tone={overall.tone} size="xs" className="mt-3">{overall.text} Alat bantu cek cepat; keputusan penerimaan tetap pada surveyor.</Notice>}
+          <AccTable title={<>Komposisi kimia (<i>chemical composition</i>)</>} params={res.chemistry} gradeId={grade.id} section="c" vals={vals} setVal={setVal} />
+          <AccTable title={<>Sifat mekanik (<i>mechanical properties</i>)</>} params={res.mechanical} gradeId={grade.id} section="m" vals={vals} setVal={setVal} />
+          {overall && <Notice tone={overall.tone} size="xs" className="mt-3">{overall.text} Ini alat bantu pemeriksaan cepat; keputusan penerimaan tetap pada surveyor.</Notice>}
           {res.notes?.map((n, i) => <p key={i} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
           <button type="button" className="mt-2 text-[11px] font-semibold text-slate-500 underline" onClick={() => setVals((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith(`${grade.id}|`))))}>
             Kosongkan isian {grade.id}
@@ -240,7 +240,7 @@ function CalcTable({ only }: { only?: string }) {
 }
 
 /** Semua grade berdampingan: satu baris per jenis material, satu kolom per parameter. */
-function GradeMatrix({ set, ctx, section, title, gid, onPick }: { set: AcceptanceSet; ctx: AccCtx; section: 'chemistry' | 'mechanical'; title: string; gid: string | null; onPick: (id: string) => void }) {
+function GradeMatrix({ set, ctx, section, title, gid, onPick }: { set: AcceptanceSet; ctx: AccCtx; section: 'chemistry' | 'mechanical'; title: React.ReactNode; gid: string | null; onPick: (id: string) => void }) {
   const rows = set.grades.map((g) => ({ g, params: resolveGrade(g, ctx)[section] }));
   const cols = new Map<string, AccParam>();
   rows.forEach((r) => r.params.forEach((p) => cols.set(p.key, p)));
@@ -292,17 +292,17 @@ function StepsTab({ p }: { p: Procedure }) {
       <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-700">
         {(scheme === 'acs' ? (p.acsSteps ?? ACS_STEPS) : p.prerequisites).map((t, i) => <li key={i}>{t}</li>)}
       </ul>
-      {p.materialFrom && <p className="mt-2 text-xs text-slate-700"><b>Uji material mengikuti:</b> {p.materialFrom.join('; ')}</p>}
+      {p.materialFrom && <p className="mt-2 text-xs text-slate-700"><b>Uji material mengikuti (<i>base material testing</i>):</b> {p.materialFrom.join('; ')}</p>}
       <p className="mt-3 text-xs text-slate-700"><b>Laporan:</b> {p.report} · <b>Sertifikat:</b> {p.certificate}</p>
       {p.certificateNote && <Notice tone="warn" size="xs" className="mt-1">{p.certificateNote}</Notice>}
       {p.marking && (
         <details className="mt-2 text-xs text-slate-700">
-          <summary className="cursor-pointer font-semibold">Marking</summary>
+          <summary className="cursor-pointer font-semibold">Penandaan (<i>marking</i>)</summary>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">{p.marking.map((m, i) => <li key={i}>{m}</li>)}</ul>
         </details>
       )}
       <details className="mt-2 text-xs text-slate-700">
-        <summary className="cursor-pointer font-semibold">Dokumen yang diunggah ke OGS</summary>
+        <summary className="cursor-pointer font-semibold">Dokumen yang diunggah (<i>upload</i>) ke OGS</summary>
         <ul className="mt-1 list-disc space-y-0.5 pl-4">{(scheme === 'acs' ? [...p.ogsDocs.slice(0, 3), 'Sertifikat dan laporan uji dari manufaktur'] : p.ogsDocs).map((d, i) => <li key={i}>{d}</li>)}</ul>
       </details>
       {p.notes?.map((n, i) => <p key={i} className="mt-2 text-[11px] text-slate-600">{n}</p>)}
@@ -334,12 +334,12 @@ const SPECIMENS: Record<string, string[][]> = {
 
 function SpecimenTable({ id, bare }: { id: string; bare?: boolean }) {
   const rows = SPECIMENS[id];
-  if (!rows) return <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>;
+  if (!rows) return <p className="mt-2 text-xs text-slate-500">Jumlah benda uji (<i>test piece</i>) produk ini belum dimasukkan.</p>;
   return (
     <div className="mt-3 overflow-x-auto">
-      {!bare && <p className="text-xs font-bold text-slate-800">Jumlah test piece</p>}
+      {!bare && <p className="text-xs font-bold text-slate-800">Jumlah benda uji (<i>test piece</i>)</p>}
       <table className="mt-1 w-full border-collapse text-xs">
-        <thead><tr><th className={TH}>Jenis</th><th className={TH}>Uji tarik</th><th className={TH}>Uji impak</th></tr></thead>
+        <thead><tr><th className={TH}>Jenis</th><th className={TH}>Uji tarik (<i>tensile</i>)</th><th className={TH}>Uji impak (<i>impact</i>)</th></tr></thead>
         <tbody>
           {rows.map(([jenis, tarik, impak, ref]) => (
             <tr key={jenis}>
@@ -381,7 +381,7 @@ function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
 const GRID = 'md:grid md:grid-cols-[1fr_7rem_6rem_3rem] md:items-center md:gap-2';
 
 /** Bagian yang bisa dilipat, dengan ringkasan satu baris di judulnya. */
-function SectionBox({ title, summary, defaultOpen = true, children }: { title: string; summary: string; defaultOpen?: boolean; children: React.ReactNode }) {
+function SectionBox({ title, summary, defaultOpen = true, children }: { title: React.ReactNode; summary: string; defaultOpen?: boolean; children: React.ReactNode }) {
   return (
     <details open={defaultOpen} className="mt-2 rounded-lg border border-slate-200 bg-white">
       <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-xs font-bold text-slate-800">
@@ -489,7 +489,7 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
   const failed = chemEv.summary.tidak + mechEv.summary.tidak + otherFailed;
   const empty = chemEv.summary.kurang + mechEv.summary.kurang + otherEmpty;
 
-  const numeric = (title: string, params: AccParam[], ev: ReturnType<typeof evaluate>) => {
+  const numeric = (title: React.ReactNode, params: AccParam[], ev: ReturnType<typeof evaluate>) => {
     if (params.length === 0) return null;
     const { rows, summary } = ev;
     return (
@@ -566,10 +566,10 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
         </button>
       </div>
       {exportMsg && <p className="mt-1 text-[11px] text-red-700">{exportMsg}</p>}
-      {numeric('Komposisi kimia', res.chemistry, chemEv)}
-      {numeric('Sifat mekanik', res.mechanical, mechEv)}
+      {numeric(<>Komposisi kimia (<i>chemical composition</i>)</>, res.chemistry, chemEv)}
+      {numeric(<>Sifat mekanik (<i>mechanical properties</i>)</>, res.mechanical, mechEv)}
       {others.length > 0 && (
-        <SectionBox title="Pemeriksaan" summary={`${otherFailed} tidak · ${otherEmpty} belum`} defaultOpen={false}>
+        <SectionBox title={<>Pemeriksaan (<i>inspection</i>)</>} summary={`${otherFailed} tidak · ${otherEmpty} belum`} defaultOpen={false}>
           {others.map((t) => {
             const k = otherKey(t);
             return (
@@ -595,11 +595,11 @@ function GradeChecklist({ p, set, scope, store }: { p: Procedure; set: Acceptanc
       )}
       {sampling ? (
         <details className="mt-2 rounded-lg border border-slate-200 bg-white">
-          <summary className="cursor-pointer px-2 py-1.5 text-xs font-bold text-slate-800">Jumlah test piece</summary>
+          <summary className="cursor-pointer px-2 py-1.5 text-xs font-bold text-slate-800">Jumlah benda uji (<i>test piece</i>)</summary>
           <div className="border-t border-slate-200 px-2 pb-2"><SpecimenTable id={p.id} bare /></div>
         </details>
       ) : (
-        <p className="mt-2 text-xs text-slate-500">Jumlah test piece produk ini belum dimasukkan.</p>
+        <p className="mt-2 text-xs text-slate-500">Jumlah benda uji (<i>test piece</i>) produk ini belum dimasukkan.</p>
       )}
       {res.notes?.map((n) => <p key={n} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
       <p className="mt-1 text-[11px] text-slate-500">Sumber: {set.source}.</p>
@@ -630,8 +630,8 @@ function ComponentMaterial({ id, store }: { id: string; store?: CheckStore }) {
   const set = src && acceptanceFor(src.id);
   return (
     <div className="mb-3">
-      <p className="text-xs font-bold text-slate-800">Material komponen</p>
-      <p className="text-[11px] text-slate-500">Pilih bahan komponen ini; batasnya mengikuti prosedur material dasar.</p>
+      <p className="text-xs font-bold text-slate-800">Material komponen (<i>component material</i>)</p>
+      <p className="text-[11px] text-slate-500">Pilih bahan komponen ini; batas penerimaannya mengikuti prosedur material dasar (<i>base material</i>).</p>
       <select aria-label="Material komponen" className="my-1 w-full rounded border border-slate-300 bg-yellow-50 px-1 py-1 text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
         <option value="">Pilih material</option>
         {COMPONENT_MATERIALS[id].map((k) => <option key={k} value={k}>{MATERIAL_KIND[k][0]}</option>)}
@@ -679,8 +679,8 @@ export function ProcedureView({ p, refDate, store }: { p: Procedure; refDate?: s
             {acc && <AcceptancePanel set={acc} />}
             {p.id === 'C-H05E' && <><PipeParams /><PipeWallThickness title={p.title} /></>}
             {COMPONENT_MATERIALS[p.id] && <p className="mb-2 text-[11px] text-slate-500">Pilih material dasar komponen ini di tab Checklist.</p>}
-            {p.id === 'C-M18E' && <p className="mt-2 text-[11px] text-slate-500">Cek khas stern tube (kekedapan 2,0 bar, panjang bearing dari diameter poros) ada di tab Checklist.</p>}
-            {!acc && p.id !== 'C-H05E' && !COMPONENT_MATERIALS[p.id] && <p className="text-xs text-slate-600">Angka batas material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
+            {p.id === 'C-M18E' && <p className="mt-2 text-[11px] text-slate-500">Pemeriksaan khusus stern tube (uji kekedapan, <i>tightness test</i>, 2,0 bar dan panjang bearing menurut diameter poros) ada di tab Checklist.</p>}
+            {!acc && p.id !== 'C-H05E' && !COMPONENT_MATERIALS[p.id] && <p className="text-xs text-slate-600">Batas penerimaan (<i>acceptance criteria</i>) material untuk prosedur ini belum dimasukkan. Nomor tabel acuannya ada di tab Pengujian.</p>}
             {hasCalc && <CalcTable only={p.id} />}
           </div>
         )}
@@ -728,8 +728,8 @@ export default function MaterialProcedures({ refDate, contractDate }: { refDate?
 
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
-      <p className="text-sm font-extrabold text-slate-900">Material komponen (ITS Part C)</p>
-      <p className="mt-0.5 text-xs text-slate-600">Pilih produk: kriteria penerimaan, langkah sertifikasi, dan acuan Rules-nya. Kriteria berangka tersedia untuk pelat, aluminium, baja cor, round bar/tempa, rantai, shaft liner, propeller, dan stern tube (lewat material dasarnya). Checklist Vol.III Juli 2026 tersedia untuk steering gear, pompa hidrolik, valve, bejana tekan, kopling, roda gigi, kompresor, poros, dan tebal pipa; produk lain menyusul.</p>
+      <p className="text-sm font-extrabold text-slate-900">Material dan komponen (<i>materials and components</i>) — ITS Part C</p>
+      <p className="mt-0.5 text-xs text-slate-600">Pilih produk untuk melihat kriteria penerimaan (<i>acceptance criteria</i>), alur sertifikasi, dan acuan Rules-nya. Kriteria berupa angka tersedia untuk pelat, aluminium, baja cor, round bar/tempa, rantai, shaft liner, propeller, dan stern tube (lewat material dasarnya). Checklist Vol.III Juli 2026 tersedia untuk steering gear, pompa hidrolik, valve, bejana tekan, kopling, roda gigi, kompresor, poros, dan tebal pipa (<i>wall thickness</i>); produk lain menyusul.</p>
       <Notice tone={ed.level === 'warn' ? 'warn' : 'info'} size="xs" className="mt-2">{ed.text}</Notice>
       <input
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"

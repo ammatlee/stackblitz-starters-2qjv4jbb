@@ -80,7 +80,7 @@ export default function MaterialRequirements({ tipe }: { tipe: MatTipe }) {
   return (
     <div className="mt-4 border-t border-slate-100 pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h4 className="text-sm font-bold text-slate-900">Persyaratan · tipe {tipe}</h4>
+        <h4 className="text-sm font-bold text-slate-900">Persyaratan (<i>requirements</i>) · tipe {tipe}</h4>
         <span className="text-xs text-slate-500">
           {rows.length} item{hidden > 0 ? ` · ${hidden} disembunyikan` : ''}
         </span>
@@ -116,7 +116,7 @@ export default function MaterialRequirements({ tipe }: { tipe: MatTipe }) {
         <>
       {threeCols && (
         <p className="mt-2 text-[11px] leading-snug text-slate-500">
-          <b className="text-teal-800">V</b> Sertifikat BKI · <b className="text-sky-700">X</b> BKI / IACS · <b className="text-amber-700">M</b> Sertifikat manufaktur · – tidak disyaratkan
+          <b className="text-teal-800">V</b> Sertifikat BKI · <b className="text-sky-700">X</b> BKI / IACS · <b className="text-amber-700">M</b> Sertifikat manufaktur (<i>manufacturer certificate</i>) · – tidak disyaratkan
         </p>
       )}
       <details className="mt-1.5 rounded-xl border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900">
