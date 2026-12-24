@@ -12,7 +12,7 @@ export function DimensionalCards() {
   return (
     <section className="space-y-3">
       <Intro text="Tabel 6.9 hanya memuat Standard: nilai di luar itu diputuskan Kelas. Tabel 6.6 memuat Standard dan Limit per jenis block. Kedua tabel tidak bergambar; sketsa di sini hanya ilustrasi." />
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
         <Card sk="sMain" title={<>Dimensi utama kapal (<i>main dimensions</i>): L, B, D</>} sum="Standard ± X/1000 mm (X dalam mm), tanpa Limit" fix="Berlaku L ≥ 100 m, B ≥ 15 m di upper deck, D ≥ 10 m sampai upper deck." refText="Rec. 47 Tabel 6.9 (hlm. 20)">
           <MainDimensions />
         </Card>

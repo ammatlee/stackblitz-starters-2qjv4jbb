@@ -15,9 +15,9 @@ export function Card({ sk, more, title, sum, fix, refText, children }: { sk: Sk;
   const [open, setOpen] = useState(false);
   return (
     <li className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Sketch k={sk} />
-        <div className="min-w-0 text-xs">
+        <div className="min-w-[12rem] flex-1 text-xs">
           <p className="text-sm font-bold text-slate-900">{title}</p>
           <p className="mt-0.5 tabular-nums text-slate-800">{sum}</p>
           <p className="mt-0.5 text-slate-600">{fix}</p>
@@ -106,7 +106,7 @@ function Undercut() {
 export default function VisualCards() {
   return (
     <section className="space-y-2">
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
         <Card sk="btoe" title={<>Las tumpul (<i>butt weld</i>): sudut kaki las (<i>toe angle</i>) dan <i>reinforcement</i></>} sum="Standard θ ≤ 60°, h ≤ 6 mm · Limit θ ≤ 90°" fix="θ > 90°: gerinda, dan las bila perlu, hingga θ ≤ 90°." refText="Rec. 47 Tabel 8.5 (hlm. 31) dan 9.9 (hlm. 42)"><ButtProfile /></Card>
         <Card sk="ftoe" title={<>Las sudut (<i>fillet weld</i>): sudut kaki las (<i>toe angle</i>)</>} sum="Limit θ ≤ 90°" fix="Di area tegangan tinggi atau rawan lelah (fatigue), Kelas dapat meminta sudut lebih kecil. θ > 90°: gerinda dan las." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletToe /></Card>
         <Card sk="fleg" title={<>Las sudut (<i>fillet weld</i>): panjang kaki s (<i>leg</i>) dan tebal leher a (<i>throat</i>)</>} sum="Limit s ≥ 0,9 sd, a ≥ 0,9 ad (las pendek)" fix="Jika kurang: tambahkan lapisan las; panjang short bead minimum menurut Tabel 9.14." refText="Rec. 47 Tabel 8.5 dan 9.9"><FilletSize /></Card>

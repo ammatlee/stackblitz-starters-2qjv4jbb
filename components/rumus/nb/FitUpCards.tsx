@@ -51,7 +51,7 @@ const ITEMS: { group: string; items: Item[] }[] = [
 export function Sketch({ k, small }: { k: Sk; small?: boolean }) {
   if (isFigKey(k)) {
     return (
-      <svg viewBox="0 0 160 100" className={small ? 'h-auto w-28 shrink-0 rounded-md bg-white' : 'h-auto w-36 shrink-0 self-start rounded-md bg-white sm:w-44'} role="img" aria-label="Sketsa kondisi sesuai Rec. 47" dangerouslySetInnerHTML={{ __html: FIGURES[k] }} />
+      <svg viewBox="0 0 160 100" className={small ? 'h-auto w-28 shrink-0 rounded-md bg-white' : 'h-auto w-36 shrink-0 self-start rounded-md bg-white'} role="img" aria-label="Sketsa kondisi sesuai Rec. 47" dangerouslySetInnerHTML={{ __html: FIGURES[k] }} />
     );
   }
   const p = 'fill-slate-200 stroke-slate-500';
@@ -136,9 +136,9 @@ function Card({ it }: { it: Item }) {
   const ref = it.kind === 'align' ? ALIGN_CHECKS.find((x) => x.key === it.key)?.ref : it.kind === 'gap' ? GAP_CHECKS.find((x) => x.key === it.key)?.ref : DISTANCE_CHECKS.find((x) => x.key === it.key)?.ref;
   return (
     <li className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Sketch k={it.sk} />
-        <div className="min-w-0 text-xs">
+        <div className="min-w-[12rem] flex-1 text-xs">
           <p className="text-sm font-bold text-slate-900">{it.title}</p>
           <p className="mt-0.5 tabular-nums text-slate-800">{it.sum}</p>
           <p className="mt-0.5 text-slate-600">{it.fix}</p>
@@ -173,7 +173,7 @@ export default function FitUpCards() {
       {ITEMS.map((g) => (
         <div key={g.group}>
           <h3 className="mb-2 text-xs font-bold text-slate-700">{g.group}</h3>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
             {g.items.map((it) => <Card key={it.id} it={it} />)}
           </ul>
         </div>

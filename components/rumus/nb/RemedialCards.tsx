@@ -86,7 +86,7 @@ export default function RemedialCards() {
       <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
         Galangan wajib melaporkan semua perbaikan besar ke Kelas untuk disetujui sesuai instruksi kerja (<i>work instruction</i>) bangunan baru (Rec. 47 Sec. 9). Ceq = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15.
       </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
         <Card sk="hSpigot" more={['hLap']} title={<>Lubang salah buat (<i>erroneous hole</i>)</>} sum="Strength, D < 200: spigot piece (Ø ≥ 75) atau insert > 300 mm · D ≥ 200: insert plate" fix="Member lain: insert > 300 mm atau lap plate (t1 = t2, overlap ≥ 50 mm)." refText="Rec. 47 Tabel 9.11 (hlm. 44)">
           <HoleCheck />
         </Card>

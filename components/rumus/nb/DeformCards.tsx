@@ -88,7 +88,7 @@ export default function DeformCards() {
     <section className="space-y-4">
       <div>
         <h3 className="mb-2 text-xs font-bold text-slate-700">Kelurusan pelat (<i>plate fairness</i>)</h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
           <Card sk="dFairBetween" title="Antar frame (lenturan maksimum)" sum="Umumnya Standard 4–7 · Limit 6–9 mm, tergantung bagian" fix="Tabel tidak memuat cara perbaikan; jika di luar Limit, ajukan ke Kelas." refText="Rec. 47 Tabel 6.10 (hlm. 21)">
             <Rows rows={FAIR_BETWEEN.map((f) => ({ label: f.label, val: `${f.std} / ${f.lim}` }))} />
             <div className="mt-2"><FairBetween /></div>
@@ -101,7 +101,7 @@ export default function DeformCards() {
       </div>
       <div>
         <h3 className="mb-2 text-xs font-bold text-slate-700">Deformasi komponen (<i>member deformation</i>)</h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
           {MEMBER_CHECKS.map((m) => (
             <Card key={m.key} sk={MEMBER_SUM[m.key]?.sk ?? 'flange'} title={m.label} sum={MEMBER_SUM[m.key]?.sum ?? ''} fix={m.basis ? `Ukur ${m.basis}.` : 'Ukur langsung.'} refText={`Rec. 47 ${m.ref}`}>
               <Member k={m.key} />

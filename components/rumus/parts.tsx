@@ -90,7 +90,7 @@ export function Tabs<T extends string>({ items, value, onChange, level }: { item
     );
   }
   return (
-    <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <div role="tablist" className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
       {items.map((t) => (
         <button
           key={t.key}

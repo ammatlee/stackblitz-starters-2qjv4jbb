@@ -392,7 +392,7 @@ export default function SurveyRumus() {
   const [sub, setSub] = useState<Sub>('clear');
   return (
     <div>
-      <div className="sticky top-0 z-10 -mx-4 bg-slate-100/95 px-4 py-2 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-3 bg-slate-100/95 px-3 py-2 backdrop-blur">
         <Tabs level={2} items={SUBS} value={sub} onChange={setSub} />
       </div>
       <div className="mt-2">
