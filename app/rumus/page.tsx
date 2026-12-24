@@ -22,7 +22,7 @@ export default function RumusPage() {
   ];
   const current = sections.find((item) => item.key === top)!;
   return (
-    <main className="rdk-page rdk-tools-page">
+    <main className="rdk-page rdk-tools-page rdk-rumus-page">
       <header className="rdk-tools-hero">
         <div className="rdk-tools-hero-copy">
           <p className="rdk-eyebrow">Technical Resources / Calculation Tools</p>

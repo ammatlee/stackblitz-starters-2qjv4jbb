@@ -51,7 +51,7 @@ const ITEMS: { group: string; items: Item[] }[] = [
 export function Sketch({ k, small }: { k: Sk; small?: boolean }) {
   if (isFigKey(k)) {
     return (
-      <svg viewBox="0 0 160 100" className={small ? 'h-auto w-28 shrink-0 rounded-md bg-white' : 'h-auto w-36 shrink-0 self-start rounded-md bg-white'} role="img" aria-label="Sketsa kondisi sesuai Rec. 47" dangerouslySetInnerHTML={{ __html: FIGURES[k] }} />
+      <svg viewBox="0 0 160 100" className={small ? 'h-auto w-28 max-w-full shrink-0 rounded-md bg-white' : 'h-auto w-full max-w-[9rem] self-start rounded-md bg-white'} role="img" aria-label="Sketsa kondisi sesuai Rec. 47" dangerouslySetInnerHTML={{ __html: FIGURES[k] }} />
     );
   }
   const p = 'fill-slate-200 stroke-slate-500';
@@ -136,17 +136,19 @@ function Card({ it }: { it: Item }) {
   const ref = it.kind === 'align' ? ALIGN_CHECKS.find((x) => x.key === it.key)?.ref : it.kind === 'gap' ? GAP_CHECKS.find((x) => x.key === it.key)?.ref : DISTANCE_CHECKS.find((x) => x.key === it.key)?.ref;
   return (
     <li className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap gap-3">
-        <Sketch k={it.sk} />
-        <div className="min-w-[12rem] flex-1 text-xs">
-          <p className="text-sm font-bold text-slate-900">{it.title}</p>
-          <p className="mt-0.5 tabular-nums text-slate-800">{it.sum}</p>
-          <p className="mt-0.5 text-slate-600">{it.fix}</p>
-          <p className="mt-0.5 text-[11px] text-slate-400">Rec. 47 {ref}</p>
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-start">
+        <div className="flex min-w-0 justify-center rounded-lg bg-slate-50 p-2 sm:justify-start">
+          <Sketch k={it.sk} />
+        </div>
+        <div className="min-w-0 break-words text-xs [overflow-wrap:anywhere]">
+          <p className="text-sm font-bold leading-snug text-slate-900">{it.title}</p>
+          <p className="mt-1 tabular-nums leading-relaxed text-slate-800">{it.sum}</p>
+          <p className="mt-1 leading-relaxed text-slate-600">{it.fix}</p>
+          <p className="mt-1 text-[11px] text-slate-400">Rec. 47 {ref}</p>
         </div>
       </div>
       {it.more && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Variasi bentuk menurut Rec. 47">
+        <div className="mt-2 flex min-w-0 flex-wrap items-start gap-2 border-t border-slate-100 pt-2" aria-label="Variasi bentuk menurut Rec. 47">
           {it.more.map((m) => <Sketch key={m} k={m} small />)}
         </div>
       )}
@@ -173,7 +175,7 @@ export default function FitUpCards() {
       {ITEMS.map((g) => (
         <div key={g.group}>
           <h3 className="mb-2 text-xs font-bold text-slate-700">{g.group}</h3>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-2">
+          <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-2">
             {g.items.map((it) => <Card key={it.id} it={it} />)}
           </ul>
         </div>

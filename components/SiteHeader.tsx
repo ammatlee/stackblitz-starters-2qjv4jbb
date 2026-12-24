@@ -32,6 +32,26 @@ export default function SiteHeader() {
   const path = usePathname();
   const [pending, setPending] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Read persisted preference after mount to avoid a server/client hydration mismatch.
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(window.localStorage.getItem('rdk-sidebar-collapsed') === 'true');
+    } catch {
+      setSidebarCollapsed(false);
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try {
+      window.localStorage.setItem('rdk-sidebar-collapsed', String(next));
+    } catch {
+      // Keep the control usable when browser storage is unavailable.
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -67,11 +87,20 @@ export default function SiteHeader() {
   return (
     <>
       {/* Desktop enterprise sidebar */}
-      <aside className="rdk-sidebar print:hidden">
-        <Link href="/" className="rdk-brand">
-          <span className="rdk-brand-mark"><Icon name="fleet" size={23} /></span>
-          <span className="min-w-0"><strong>RDK-CLASS</strong><small>CLASS &amp; TECHNICAL</small></span>
-        </Link>
+      <aside className={cx("rdk-sidebar print:hidden", sidebarCollapsed && "is-collapsed")} aria-label="Sidebar utama">
+        <div className="rdk-sidebar-brand-row">
+          <Link href="/" className="rdk-brand" aria-label="RDK-Class — Dashboard">
+            <span className="rdk-brand-mark"><Icon name="fleet" size={23} /></span>
+            <span className="rdk-brand-copy"><strong>RDK-CLASS</strong><small>CLASS &amp; TECHNICAL</small></span>
+          </Link>
+          <button type="button" className="rdk-sidebar-toggle" onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Perbesar sidebar' : 'Perkecil sidebar'}
+            aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? 'Perbesar sidebar' : 'Perkecil sidebar'}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {sidebarCollapsed ? <><path d="M9 5l7 7-7 7"/><path d="M4 5v14"/></> : <><path d="M15 5l-7 7 7 7"/><path d="M20 5v14"/></>}
+            </svg>
+          </button>
+        </div>
         <div className="rdk-sidebar-caption">SURVEYOR WORKSPACE</div>
         <nav aria-label="Navigasi utama" className="rdk-side-nav">
           {grouped.map((group) => {
@@ -79,18 +108,18 @@ export default function SiteHeader() {
             if (!items.length) return null;
             return <section key={group} className="rdk-nav-group">
               <p className="rdk-nav-heading">{group}</p>
-              {items.map((n) => <Link key={n.href} href={n.href} aria-current={isOn(n.href) ? 'page' : undefined} className={cx('rdk-nav-link', isOn(n.href) && 'is-active')}>
-                <Icon name={n.icon} /><span>{n.label}</span>{n.badge ? <span className="rdk-nav-badge">{n.badge}</span> : null}
+              {items.map((n) => <Link key={n.href} href={n.href} aria-current={isOn(n.href) ? 'page' : undefined} aria-label={n.label} title={sidebarCollapsed ? n.label : undefined} className={cx('rdk-nav-link', isOn(n.href) && 'is-active')}>
+                <Icon name={n.icon} /><span className="rdk-nav-label">{n.label}</span>{n.badge ? <span className="rdk-nav-badge">{n.badge}</span> : null}
               </Link>)}
             </section>;
           })}
         </nav>
         <div className="rdk-sidebar-footer">
           {configured && user ? <>
-            <div className="rdk-user-row"><span className="rdk-avatar">{(user.email || 'U').slice(0, 1).toUpperCase()}</span><span className="min-w-0"><strong>{user.email || 'User'}</strong><small>{isAdmin ? 'Administrator' : approved ? 'Surveyor workspace' : 'Menunggu persetujuan'}</small></span></div>
-            <Button onClick={() => signOut()} size="sm" variant="secondary" className="w-full">Keluar dari akun</Button>
-          </> : <div className="rdk-demo-note"><span className="rdk-status-dot" /> Mode demo / akses terbatas</div>}
-          {!user && <Link href="/login" className="rdk-login-link">Masuk ke RDK-Class <span>→</span></Link>}
+            <div className="rdk-user-row"><span className="rdk-avatar" title={user.email || 'User'}>{(user.email || 'U').slice(0, 1).toUpperCase()}</span><span className="rdk-user-copy min-w-0"><strong>{user.email || 'User'}</strong><small>{isAdmin ? 'Administrator' : approved ? 'Surveyor workspace' : 'Menunggu persetujuan'}</small></span></div>
+            <Button onClick={() => signOut()} size="sm" variant="secondary" className="rdk-logout-button w-full" title="Keluar dari akun">Keluar dari akun</Button>
+          </> : <div className="rdk-demo-note" title="Mode demo / akses terbatas"><span className="rdk-status-dot" /><span className="rdk-demo-copy">Mode demo / akses terbatas</span></div>}
+          {!user && <Link href="/login" className="rdk-login-link" title="Masuk ke RDK-Class"><span className="rdk-login-copy">Masuk ke RDK-Class</span><span>→</span></Link>}
           <p className="rdk-version">RDK-Class · Surveyor Assistant</p>
         </div>
       </aside>

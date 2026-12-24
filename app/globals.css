@@ -215,3 +215,62 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
   .rdk-app-content { margin:0 !important; padding:0 !important; }
   body,html { background:#fff !important; }
 }
+
+
+/* Phase 7 — collapsible desktop sidebar */
+.rdk-sidebar-brand-row { position: relative; display: flex; align-items: center; }
+.rdk-brand { min-width: 0; flex: 1 1 auto; }
+.rdk-brand-copy { min-width: 0; }
+.rdk-sidebar-toggle {
+  display: inline-flex; width: 30px; height: 30px; flex: 0 0 auto; align-items: center; justify-content: center;
+  border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #526174;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.rdk-sidebar-toggle:hover { border-color: #cbd5e1; background: #f8fafc; color: #102b46; }
+.rdk-sidebar-toggle:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+.rdk-nav-label, .rdk-user-copy, .rdk-demo-copy, .rdk-login-copy { min-width: 0; }
+.rdk-nav-label { overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .rdk-sidebar { transition: width .2s ease; }
+  .rdk-app-content { transition: margin-left .2s ease; }
+  .rdk-sidebar.is-collapsed { width: 72px; }
+  .rdk-sidebar.is-collapsed .rdk-sidebar-brand-row { flex-direction: column; gap: 8px; padding: 15px 8px 10px; }
+  .rdk-sidebar.is-collapsed .rdk-brand { flex: 0 0 auto; justify-content: center; padding: 0; }
+  .rdk-sidebar.is-collapsed .rdk-brand-mark { width: 42px; height: 42px; }
+  .rdk-sidebar.is-collapsed .rdk-brand-copy,
+  .rdk-sidebar.is-collapsed .rdk-sidebar-caption,
+  .rdk-sidebar.is-collapsed .rdk-nav-heading,
+  .rdk-sidebar.is-collapsed .rdk-nav-label,
+  .rdk-sidebar.is-collapsed .rdk-user-copy,
+  .rdk-sidebar.is-collapsed .rdk-demo-copy,
+  .rdk-sidebar.is-collapsed .rdk-login-copy,
+  .rdk-sidebar.is-collapsed .rdk-version { display: none; }
+  .rdk-sidebar.is-collapsed .rdk-sidebar-toggle { width: 30px; height: 30px; }
+  .rdk-sidebar.is-collapsed .rdk-side-nav { padding-right: 9px; padding-left: 9px; }
+  .rdk-sidebar.is-collapsed .rdk-nav-group { margin-top: 10px; }
+  .rdk-sidebar.is-collapsed .rdk-nav-link { position: relative; justify-content: center; gap: 0; min-height: 44px; padding: 10px 7px; }
+  .rdk-sidebar.is-collapsed .rdk-nav-link.is-active { box-shadow: inset 0 0 0 1px rgb(13 148 136 / 22%); }
+  .rdk-sidebar.is-collapsed .rdk-nav-badge { position: absolute; top: 1px; right: 1px; min-width: 16px; padding: 1px 4px; font-size: 9px; }
+  .rdk-sidebar.is-collapsed .rdk-sidebar-footer { padding: 12px 8px; }
+  .rdk-sidebar.is-collapsed .rdk-user-row { justify-content: center; margin-bottom: 10px; }
+  .rdk-sidebar.is-collapsed .rdk-avatar { width: 34px; height: 34px; }
+  .rdk-sidebar.is-collapsed .rdk-logout-button { overflow: hidden; padding-right: 3px; padding-left: 3px; font-size: 0; }
+  .rdk-sidebar.is-collapsed .rdk-logout-button::after { content: '↪'; font-size: 16px; }
+  .rdk-sidebar.is-collapsed .rdk-demo-note { justify-content: center; }
+  .rdk-sidebar.is-collapsed .rdk-login-link { justify-content: center; padding: 10px 4px; }
+  body:has(.rdk-sidebar.is-collapsed) .rdk-app-content { margin-left: 72px; }
+}
+
+/* Phase 7 — technical content containment and readable wrapping */
+.rdk-rumus-page { min-width: 0; }
+.rdk-rumus-page .rdk-tools-workspace,
+.rdk-rumus-page .rdk-tools-content,
+.rdk-rumus-page .rdk-tools-nav { min-width: 0; }
+.rdk-rumus-page img,
+.rdk-rumus-page svg { max-width: 100%; }
+.rdk-rumus-page table { max-width: 100%; }
+.rdk-rumus-page th,
+.rdk-rumus-page td { overflow-wrap: anywhere; }
+.rdk-rumus-page p,
+.rdk-rumus-page li,
+.rdk-rumus-page label { overflow-wrap: break-word; }
