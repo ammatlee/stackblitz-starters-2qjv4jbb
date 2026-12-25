@@ -12,12 +12,6 @@ const URG: Record<Urgency, { dot: string; text: string }> = {
   'AKAN DATANG': { dot: 'bg-slate-300', text: 'text-slate-600' },
 };
 
-const URG_BADGE: Record<Urgency, string> = {
-  OVERDUE: 'border-red-200 bg-red-50 text-red-700',
-  'DALAM WINDOW': 'border-amber-200 bg-amber-50 text-amber-800',
-  'AKAN DATANG': 'border-slate-200 bg-slate-50 text-slate-600',
-};
-
 const SEC_TONE: Record<FleetSectionKey, string> = {
   overdue: 'text-red-700',
   d30: 'text-amber-800',
@@ -62,14 +56,16 @@ function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
             </span>
             <span className="block truncate text-xs text-slate-500">
               {foreign && <span className="font-semibold text-violet-700">Akun lain · </span>}
+              {it.type || 'Jenis kapal belum diisi'}
+              <span aria-hidden="true"> · </span>
               {n ? n.kind : it.expiry ? 'Tidak ada survei menunggu' : 'Tanggal sertifikat belum diisi'}
             </span>
           </span>
           {n && u && (
-            <span className="flex shrink-0 flex-col items-end gap-1">
-              <span className={`rounded-full border px-2 py-1 text-[10px] font-bold ${URG_BADGE[n.urgency]}`}>{n.urgency}</span>
-              <span className={`text-xs font-semibold ${u.text}`}>{daysLabel(n.days)}</span>
-              <span className="text-[10px] text-slate-500">Batas {dmy(n.deadline)}</span>
+            <span className="shrink-0 text-right">
+              <span className="sr-only">{n.urgency}: </span>
+              <span className={`block text-xs font-semibold ${u.text}`}>{daysLabel(n.days)}</span>
+              <span className="block text-xs text-slate-500">{dmy(n.deadline)}</span>
             </span>
           )}
           <span aria-hidden className="shrink-0 text-xs text-slate-400 transition group-open:rotate-180">
@@ -81,13 +77,7 @@ function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
             {it.type || 'Jenis belum diisi'}
             {it.expiry ? ` · sertifikat s/d ${dmy(it.expiry)}` : ''}
           </p>
-          {hint.length > 0 && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5">
-              <p className="font-semibold text-sky-900">Rekomendasi survei yang dapat dipertimbangkan</p>
-              <p className="mt-1 text-sky-800">Survei berikut memiliki window yang sudah terbuka atau telah melewati batas waktu: {hint.map((p) => p.kind).join(', ')}.</p>
-              <p className="mt-1 text-[11px] text-sky-700">Periksa kesesuaian lingkup dan ketentuan kredit sebelum menjadwalkan dalam kunjungan yang sama.</p>
-            </div>
-          )}
+          {hint.length > 0 && <p className="font-medium text-sky-800">💡 Sudah bisa dikerjakan dalam kunjungan yang sama: {hint.map((p) => p.kind).join(', ')}</p>}
           {it.pending.length > 0 ? (
             <ul className="divide-y divide-slate-100">
               {it.pending.map((p) => (
@@ -164,19 +154,26 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <label className="sr-only" htmlFor="fleet-search">Cari nama atau jenis kapal</label>
-        <input
-          id="fleet-search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari nama atau jenis kapal…"
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-        />
-        {q.trim() && (
-          <button type="button" onClick={() => setQ('')} className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50" aria-label="Hapus pencarian">
-            Hapus
-          </button>
-        )}
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-100">
+          <span aria-hidden="true" className="text-slate-400">⌕</span>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari nama atau jenis kapal…"
+            aria-label="Cari nama atau jenis kapal"
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
+          />
+          {q && (
+            <button
+              type="button"
+              onClick={() => setQ('')}
+              aria-label="Hapus pencarian"
+              className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            >
+              Hapus
+            </button>
+          )}
+        </div>
         <details className="relative shrink-0">
           <summary className={`inline-flex cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${SUMMARY_RESET}`}>Ekspor ▾</summary>
           <div className="absolute right-0 z-10 mt-1 w-60 space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">

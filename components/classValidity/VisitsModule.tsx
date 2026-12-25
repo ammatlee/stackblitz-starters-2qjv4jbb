@@ -234,6 +234,52 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
 
       {sorted.length === 0 && <p className="mb-3 text-sm text-slate-500">Belum ada kunjungan. Tambahkan satu untuk setiap hari inspeksi; agenda tetap berstatus Berjalan sampai kamu menekan Finish.</p>}
 
+      {sorted.length > 0 && (
+        <section className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Timeline kunjungan survey">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Timeline kunjungan</h3>
+              <p className="text-xs text-slate-500">Urutan aktivitas inspeksi berdasarkan tanggal dan jam mulai.</p>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">{sorted.length} kunjungan</span>
+          </div>
+          <ol className="space-y-0">
+            {sorted.map((v, i) => {
+              const activities = v.act.split('\n').map((item) => item.trim()).filter(Boolean).slice(0, 2);
+              return (
+                <li key={`timeline-${v.id}`} className="relative flex gap-3 pb-3 last:pb-0">
+                  <div className="flex w-5 shrink-0 flex-col items-center">
+                    <span className={cx('mt-1 h-3 w-3 rounded-full ring-4 ring-slate-100', v.stage === 'Completion' ? 'bg-emerald-500' : 'bg-sky-500')} />
+                    {i < sorted.length - 1 && <span className="mt-1 w-px flex-1 bg-slate-300" />}
+                  </div>
+                  <div className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">Kunjungan {i + 1} · {dmy(v.ds)}{v.ts ? ` · ${v.ts}` : ''}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {v.de && v.de !== v.ds ? `Selesai ${dmy(v.de)}${v.te ? ` · ${v.te}` : ''}` : v.te ? `Selesai ${v.te}` : 'Waktu selesai belum diisi'}
+                          {v.place ? ` · ${v.place}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-bold', v.stage === 'Completion' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800')}>{v.stage}</span>
+                        <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-bold', v.sent ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900')}>{v.sent ? 'Di web BKI' : 'Belum di web BKI'}</span>
+                      </div>
+                    </div>
+                    {activities.length > 0 ? (
+                      <ul className="mt-2 space-y-1 text-xs text-slate-700">
+                        {activities.map((activity, activityIndex) => <li key={`${v.id}-activity-${activityIndex}`} className="truncate">• {activity}</li>)}
+                      </ul>
+                    ) : <p className="mt-2 text-xs italic text-slate-400">Kegiatan belum diisi.</p>}
+                    {v.act.split('\n').filter((item) => item.trim()).length > 2 && <p className="mt-1 text-[11px] text-slate-400">+ {v.act.split('\n').filter((item) => item.trim()).length - 2} item lainnya</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
       <div className="space-y-2">
         {sorted.map((v, i) => (
           <details key={v.id} open={i === sorted.length - 1} className="group rounded-xl border border-slate-200 bg-white">

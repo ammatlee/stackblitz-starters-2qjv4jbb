@@ -80,6 +80,21 @@ export default function SiteHeader() {
     ...(isAdmin ? [{ href: '/admin', label: pending > 0 ? `Persetujuan (${pending})` : 'Administrasi', short: 'Admin', icon: 'admin', group: 'Administration', badge: pending }] : []),
   ];
   const isOn = (href: string) => href === '/' ? path === '/' : path.startsWith(href);
+
+  // Keep the mobile overflow menu in sync with navigation and keyboard use.
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [path]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreOpen]);
+
   const mobilePrimary = nav.filter((n) => ['/', '/fleet', '/class-validity', '/rumus'].includes(n.href));
   const mobileMore = nav.filter((n) => !mobilePrimary.some((p) => p.href === n.href));
   const grouped = ['Workspace', 'Survey Management', 'Technical Resources', 'Administration'];
@@ -141,15 +156,15 @@ export default function SiteHeader() {
         {mobilePrimary.map((n) => <Link key={n.href} href={n.href} aria-current={isOn(n.href) ? 'page' : undefined} className={cx('rdk-mobile-link', isOn(n.href) && 'is-active')}>
           <Icon name={n.icon} size={20} /><span>{n.short}</span>
         </Link>)}
-        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} className={cx('rdk-mobile-link', (moreOpen || mobileMore.some((n) => isOn(n.href))) && 'is-active')}>
+        <button type="button" aria-expanded={moreOpen} aria-controls="rdk-mobile-more-menu" onClick={() => setMoreOpen((v) => !v)} className={cx('rdk-mobile-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700', (moreOpen || mobileMore.some((n) => isOn(n.href))) && 'is-active')}>
           <Icon name="more" size={20} /><span>Lainnya</span>
         </button>
       </nav>
       {moreOpen && <>
-        <button aria-label="Tutup menu" className="fixed inset-0 z-40 bg-slate-950/20 md:hidden" onClick={() => setMoreOpen(false)} />
-        <div className="rdk-mobile-more print:hidden">
-          {mobileMore.map((n) => <Link key={n.href} href={n.href} onClick={() => setMoreOpen(false)} className={cx('rdk-more-link', isOn(n.href) && 'is-active')}><Icon name={n.icon} size={18}/><span>{n.label}</span>{n.badge ? <span className="rdk-nav-badge">{n.badge}</span> : null}</Link>)}
-        </div>
+        <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-40 bg-slate-950/20 md:hidden" onClick={() => setMoreOpen(false)} />
+        <nav id="rdk-mobile-more-menu" aria-label="Menu lainnya" className="rdk-mobile-more print:hidden">
+          {mobileMore.map((n) => <Link key={n.href} href={n.href} onClick={() => setMoreOpen(false)} aria-current={isOn(n.href) ? 'page' : undefined} className={cx('rdk-more-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700', isOn(n.href) && 'is-active')}><Icon name={n.icon} size={18}/><span>{n.label}</span>{n.badge ? <span className="rdk-nav-badge">{n.badge}</span> : null}</Link>)}
+        </nav>
       </>}
     </>
   );

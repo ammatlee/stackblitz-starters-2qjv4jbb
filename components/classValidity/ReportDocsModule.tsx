@@ -212,6 +212,18 @@ export default function ReportDocsModule({ vType, sel, name, agenda, docs, setDo
         <p className="text-xs text-slate-600">
           Jenis survei terdeteksi: <b>{cols.length ? cols.map(labelOf).join(', ') : 'belum ada (pilih lingkup survei di tab Status)'}</b>
         </p>
+        {relevant.length > 0 && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Progress kelengkapan form dan lampiran">
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-slate-700">Progress kelengkapan</span>
+              <span className="tabular-nums font-bold text-slate-800">{ready} dari {relevant.length} item · {pct}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Kelengkapan form dan lampiran" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <div className="h-full rounded-full bg-teal-600 transition-all duration-300" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">Item berstatus N/A tidak dihitung sebagai item yang perlu dilengkapi.</p>
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
           <span className="self-center text-slate-500">Tambahkan:</span>
           {(['EC', 'OS'] as Col[]).map((c) => (
