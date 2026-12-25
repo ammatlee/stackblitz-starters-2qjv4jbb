@@ -7,7 +7,7 @@
  *
  * Contoh: Annual 1 terlambat dan dikerjakan saat window Annual 2 sudah terbuka → Annual 2 diingatkan agar dikerjakan juga.
  */
-import { SURVEYS } from './surveyRules';
+import { SURVEYS, isAnnual } from './surveyRules';
 import type { Sel, SurveyKey } from './surveyRules';
 import { addM, daysBetween, fmt } from './dateUtils';
 
@@ -42,8 +42,11 @@ export function nearbySurveys(i: NearbyInput): Nearby[] {
   const out: Nearby[] = [];
   for (const k of i.candidates) {
     if (i.sel[k] || i.skip?.includes(k)) continue;
-    // Intermediate dan Class Renewal tidak boleh dikreditkan bersamaan
+    // Intermediate dan Class Renewal tidak boleh dikreditkan bersamaan.
     if ((k === 'INT' && i.sel.REN) || (k === 'REN' && i.sel.INT)) continue;
+    // Annual scope sudah tercakup ketika Intermediate atau Class Renewal dipilih;
+    // jangan tampilkan Annual terpisah sebagai rekomendasi tambahan.
+    if (isAnnual(k) && (i.sel.INT || i.sel.REN)) continue;
     const label = short(SURVEYS.find((s) => s.key === k)!.label);
 
     if (k === 'PS') {

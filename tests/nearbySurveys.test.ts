@@ -40,6 +40,10 @@ describe('nearbySurveys — aturan khusus', () => {
     expect(run(sel('REN'), '2027-12-01', ['INT'])).toHaveLength(0);
     expect(run(sel('INT'), '2027-12-01', ['REN'])).toHaveLength(0);
   });
+  it('Annual tidak direkomendasikan terpisah bila Intermediate atau Renewal sudah dipilih karena scope Annual sudah tercakup', () => {
+    expect(run(sel('INT'), '2026-12-20', ['A4'])).toHaveLength(0);
+    expect(run(sel('REN'), '2026-12-20', ['A4'])).toHaveLength(0);
+  });
   it('survei yang sudah dicentang tidak diingatkan', () => expect(run(sel('A3'), '2026-12-20', ['A3'])).toHaveLength(0));
   it('survei di daftar skip (sudah terlewat otomatis / reinstatement) tidak diulang', () => {
     expect(run(sel('A3'), '2026-12-20', ['A2', 'A4'], { skip: ['A2'] }).map((x) => x.key)).toEqual(['A4']);
