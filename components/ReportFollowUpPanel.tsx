@@ -5,28 +5,24 @@ import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
 import { fetchAllRows } from '../lib/fetchAll';
+import { reportDue } from './classValidity/VisitsModule';
 
-const REPORT_DAYS = 7;
+type AgendaSnapshot = { reportDone?: unknown; visits?: unknown } | null;
 type AgendaRow = {
   agenda_no: string | null;
   inspection_completion: string | null;
-  data: { reportDone?: unknown; compDate?: unknown } | null;
+  data: AgendaSnapshot;
   vessels: { name?: string | null } | { name?: string | null }[] | null;
 };
 type FollowUp = { vessel: string; agenda: string; completion: string; due: string; days: number };
 
-const pad = (n: number) => String(n).padStart(2, '0');
 const formatDate = (value: string) => value.split('-').reverse().join('.');
-function getDaysUntil(due: string) {
-  const [y, m, d] = due.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((date.getTime() - start.getTime()) / 86400000);
-}
 function vesselNameOf(row: AgendaRow) {
   const vessel = Array.isArray(row.vessels) ? row.vessels[0] : row.vessels;
   return vessel?.name?.trim() || 'Nama kapal tidak tersedia';
+}
+function visitCount(data: AgendaSnapshot) {
+  return data && Array.isArray(data.visits) ? data.visits.length : 0;
 }
 
 export default function ReportFollowUpPanel() {
@@ -50,9 +46,9 @@ export default function ReportFollowUpPanel() {
         supabase!
           .from('agendas')
           .select('agenda_no,inspection_completion,data,vessels(name)')
-          .eq('owner', user.id)
           .eq('finished', true)
           .order('inspection_completion', { ascending: true })
+          .order('id')
           .range(from, to)
       );
       if (cancelled) return;
@@ -62,27 +58,27 @@ export default function ReportFollowUpPanel() {
         return;
       }
 
+      // Samakan kriteria dengan AgendaPanel: Finish, reportDone kosong,
+      // tanggal penyelesaian valid, dan agenda lama tanpa kunjungan dibatasi 30 hari.
       const rows = result.data as AgendaRow[];
       const followUps = rows.flatMap((row) => {
         const reportDone = typeof row.data?.reportDone === 'string' ? row.data.reportDone : '';
         if (reportDone) return [];
-        const completion = typeof row.inspection_completion === 'string' && row.inspection_completion
-          ? row.inspection_completion
-          : typeof row.data?.compDate === 'string' ? row.data.compDate : '';
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(completion)) return [];
-        const [y, m, d] = completion.split('-').map(Number);
-        const dueDate = new Date(y, m - 1, d + REPORT_DAYS);
-        const due = `${dueDate.getFullYear()}-${pad(dueDate.getMonth() + 1)}-${pad(dueDate.getDate())}`;
+
+        const dueInfo = reportDue(row.inspection_completion, null);
+        if (!dueInfo) return [];
+        if (visitCount(row.data) === 0 && dueInfo.days < -30) return [];
+
         return [{
           vessel: vesselNameOf(row),
           agenda: row.agenda_no || '—',
-          completion,
-          due,
-          days: getDaysUntil(due),
+          completion: row.inspection_completion as string,
+          due: dueInfo.dueISO,
+          days: dueInfo.days,
         }];
       });
       followUps.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
-      setItems(followUps);
+      if (!cancelled) setItems(followUps);
     }
 
     void load();
