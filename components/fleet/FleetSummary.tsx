@@ -61,30 +61,17 @@ export default function FleetSummary() {
           const urgent = items.filter((i) => i.next).slice(0, 5);
           return (
             <>
-              <div className="mt-3 grid grid-cols-3 gap-3">
-                <StatLink value={c.overdue} label="Ada survei OVERDUE" tone="text-red-700" />
-                <StatLink value={c.d30} label="Jatuh tempo ≤ 30 hari" tone="text-amber-700" />
-                <StatLink value={c.d90} label="Jatuh tempo ≤ 90 hari" tone="text-teal-700" />
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2" aria-label="Pembagian prioritas survei">
-                <div className="rounded-lg border border-red-100 bg-red-50/70 px-3 py-2">
-                  <p className="text-lg font-bold text-red-800">{c.overdue}</p>
-                  <p className="text-[11px] font-medium text-red-700">Perlu tindak lanjut</p>
-                </div>
-                <div className="rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2">
-                  <p className="text-lg font-bold text-amber-900">{c.d30}</p>
-                  <p className="text-[11px] font-medium text-amber-800">Prioritas 30 hari</p>
-                </div>
-                <div className="rounded-lg border border-teal-100 bg-teal-50/70 px-3 py-2">
-                  <p className="text-lg font-bold text-teal-900">{c.d90}</p>
-                  <p className="text-[11px] font-medium text-teal-800">Rencana 90 hari</p>
-                </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <StatLink value={c.total} label="Total kapal" tone="text-slate-900" />
+                <StatLink value={c.overdue} label="Overdue" tone="text-red-700" />
+                <StatLink value={c.d30} label="≤ 30 hari" tone="text-amber-700" />
+                <StatLink value={items.filter((i) => !i.expiry || !i.type.trim()).length} label="Data perlu dilengkapi" tone="text-slate-700" />
               </div>
               {urgent.length > 0 ? (
                 <>
                   <div className="mt-4 flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Prioritas pekerjaan</p>
-                    <span className="text-[11px] text-slate-500">5 kapal teratas</span>
+                    <span className="text-[11px] text-slate-500">5 prioritas teratas</span>
                   </div>
                   <ul className="mt-1 divide-y divide-slate-200">
                     {urgent.map((it) => {

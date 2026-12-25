@@ -122,16 +122,38 @@ function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
 }
 
 export default function FleetView({ items, currentUserId }: { items: FleetItem[]; currentUserId?: string }) {
-  const [filter, setFilter] = useState<FleetFilter>('all');
+  const [filter, setFilter] = useState<FleetFilter | 'incomplete'>('all');
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState<'urgency' | 'name' | 'nearest' | 'farthest'>('urgency');
   const counts = useMemo(() => countFleet(items), [items]);
+  // Kriteria kelengkapan yang dapat dipastikan dari data Dashboard Armada:
+  // tanggal sertifikat dan jenis kapal. Data teknis lain tetap dikelola di Class Validity.
+  const incompleteCount = useMemo(() => items.filter((i) => !i.expiry || !i.type.trim()).length, [items]);
   const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return items.filter((i) => matchesFilter(i, filter) && (!s || i.name.toLowerCase().includes(s) || i.type.toLowerCase().includes(s)));
-  }, [items, filter, q]);
+    const s = q.trim().toLocaleLowerCase('id-ID');
+    const filtered = items.filter((i) => {
+      const incomplete = !i.expiry || !i.type.trim();
+      const matches = filter === 'incomplete' ? incomplete : matchesFilter(i, filter);
+      const searchText = [i.name, i.type, ...i.pending.map((p) => p.kind)].join(' ').toLocaleLowerCase('id-ID');
+      return matches && (!s || searchText.includes(s));
+    });
+    return [...filtered].sort((a, b) => {
+      if (sort === 'name') return a.name.localeCompare(b.name, 'id');
+      if (sort === 'nearest' || sort === 'farthest') {
+        if (!a.next && !b.next) return a.name.localeCompare(b.name, 'id');
+        if (!a.next) return 1;
+        if (!b.next) return -1;
+        const delta = a.next.deadline.getTime() - b.next.deadline.getTime();
+        return (sort === 'nearest' ? delta : -delta) || a.name.localeCompare(b.name, 'id');
+      }
+      // Urgensi: overdue, dalam window, akan datang; data tanpa jadwal di bagian akhir.
+      const rank = (it: FleetItem) => !it.next ? 3 : it.next.urgency === 'OVERDUE' ? 0 : it.next.urgency === 'DALAM WINDOW' ? 1 : 2;
+      return rank(a) - rank(b) || (a.next?.deadline.getTime() ?? Number.MAX_SAFE_INTEGER) - (b.next?.deadline.getTime() ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name, 'id');
+    });
+  }, [items, filter, q, sort]);
   const sections = useMemo(() => groupFleet(shown), [shown]);
 
-  const chip = (f: FleetFilter, label: string, n: number) => (
+  const chip = (f: FleetFilter | 'incomplete', label: string, n: number) => (
     <Chip tone="dark" selected={filter === f} onClick={() => setFilter(f)}>
       {label} <span className="opacity-70">{n}</span>
     </Chip>
@@ -184,15 +206,31 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
         {chip('overdue', 'Overdue', counts.overdue)}
         {chip('d30', '≤ 30 hari', counts.d30)}
         {chip('d90', '≤ 90 hari', counts.d90)}
+        {chip('incomplete', 'Data perlu dilengkapi', incompleteCount)}
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari nama atau jenis kapal…"
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500"
-        />
+      <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_190px_auto]">
+        <div className="relative min-w-0">
+          <label htmlFor="fleet-search" className="sr-only">Cari kapal atau jenis survei</label>
+          <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+          <input
+            id="fleet-search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari nama kapal, jenis kapal, atau survei…"
+            className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-9 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+          />
+          {q && <button type="button" onClick={() => setQ('')} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-lg leading-none text-slate-400 hover:text-slate-700">×</button>}
+        </div>
+        <div>
+          <label htmlFor="fleet-sort" className="sr-only">Urutkan daftar kapal</label>
+          <select id="fleet-sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100">
+            <option value="urgency">Urutkan: paling mendesak</option>
+            <option value="nearest">Tenggat terdekat</option>
+            <option value="farthest">Tenggat terjauh</option>
+            <option value="name">Nama kapal (A–Z)</option>
+          </select>
+        </div>
         <details className="relative shrink-0">
           <summary className={`inline-flex cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${SUMMARY_RESET}`}>Ekspor ▾</summary>
           <div className="absolute right-0 z-10 mt-1 w-60 space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
@@ -209,9 +247,11 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
 
       {shown.length === 0 && (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-          {items.length === 0 ? 'Belum ada kapal. Tambahkan lewat menu Class Validity → Kapal baru.' : 'Tidak ada kapal yang cocok dengan filter ini.'}
+          {items.length === 0 ? 'Belum ada kapal. Tambahkan lewat menu Class Validity → Kapal baru.' : 'Tidak ada kapal yang cocok. Coba ubah filter atau kata pencarian.'}
         </p>
       )}
+
+      {shown.length > 0 && <p className="text-[11px] text-slate-500">Menampilkan {shown.length} kapal. Filter dan pencarian juga diterapkan pada file ekspor.</p>}
 
       {sections.map((sec) => (
         <section key={sec.key} aria-label={sec.title}>
