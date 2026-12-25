@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
@@ -35,53 +35,59 @@ export default function ReportFollowUpPanel() {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
 
-  const load = useCallback(async () => {
-    if (!supabase || !user || !configured || !approved) {
-      setItems([]);
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      if (!supabase || !user || !configured || !approved) {
+        setItems([]);
+        setError('');
+        return;
+      }
+      setItems(null);
       setError('');
-      return;
-    }
-    setItems(null);
-    setError('');
-    const result = await fetchAllRows((from, to) =>
-      supabase!
-        .from('agendas')
-        .select('agenda_no,inspection_completion,data,vessels(name)')
-        .eq('owner', user.id)
-        .eq('finished', true)
-        .order('inspection_completion', { ascending: true })
-        .range(from, to)
-    );
-    if (result.error) {
-      setError(result.error.message);
-      setItems([]);
-      return;
+      const result = await fetchAllRows((from, to) =>
+        supabase!
+          .from('agendas')
+          .select('agenda_no,inspection_completion,data,vessels(name)')
+          .eq('owner', user.id)
+          .eq('finished', true)
+          .order('inspection_completion', { ascending: true })
+          .range(from, to)
+      );
+      if (cancelled) return;
+      if (result.error) {
+        setError(result.error.message);
+        setItems([]);
+        return;
+      }
+
+      const rows = result.data as AgendaRow[];
+      const followUps = rows.flatMap((row) => {
+        const reportDone = typeof row.data?.reportDone === 'string' ? row.data.reportDone : '';
+        if (reportDone) return [];
+        const completion = typeof row.inspection_completion === 'string' && row.inspection_completion
+          ? row.inspection_completion
+          : typeof row.data?.compDate === 'string' ? row.data.compDate : '';
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(completion)) return [];
+        const [y, m, d] = completion.split('-').map(Number);
+        const dueDate = new Date(y, m - 1, d + REPORT_DAYS);
+        const due = `${dueDate.getFullYear()}-${pad(dueDate.getMonth() + 1)}-${pad(dueDate.getDate())}`;
+        return [{
+          vessel: vesselNameOf(row),
+          agenda: row.agenda_no || '—',
+          completion,
+          due,
+          days: getDaysUntil(due),
+        }];
+      });
+      followUps.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
+      setItems(followUps);
     }
 
-    const rows = result.data as AgendaRow[];
-    const followUps = rows.flatMap((row) => {
-      const reportDone = typeof row.data?.reportDone === 'string' ? row.data.reportDone : '';
-      if (reportDone) return [];
-      const completion = typeof row.inspection_completion === 'string' && row.inspection_completion
-        ? row.inspection_completion
-        : typeof row.data?.compDate === 'string' ? row.data.compDate : '';
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(completion)) return [];
-      const [y, m, d] = completion.split('-').map(Number);
-      const dueDate = new Date(y, m - 1, d + REPORT_DAYS);
-      const due = `${dueDate.getFullYear()}-${pad(dueDate.getMonth() + 1)}-${pad(dueDate.getDate())}`;
-      return [{
-        vessel: vesselNameOf(row),
-        agenda: row.agenda_no || '—',
-        completion,
-        due,
-        days: getDaysUntil(due),
-      }];
-    });
-    followUps.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
-    setItems(followUps);
+    void load();
+    return () => { cancelled = true; };
   }, [user, configured, approved, retry]);
-
-  useEffect(() => { void load(); }, [load]);
 
   if (!configured || !user || !approved) return null;
 

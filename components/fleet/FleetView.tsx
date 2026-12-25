@@ -56,9 +56,7 @@ function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
             </span>
             <span className="block truncate text-xs text-slate-500">
               {foreign && <span className="font-semibold text-violet-700">Akun lain · </span>}
-              {it.type || 'Jenis kapal belum diisi'}
-              <span aria-hidden="true"> · </span>
-              {n ? n.kind : it.expiry ? 'Tidak ada survei menunggu' : 'Tanggal sertifikat belum diisi'}
+              {it.type || 'Jenis kapal belum diisi'} · {n ? n.kind : it.expiry ? 'Tidak ada survei menunggu' : 'Tanggal sertifikat belum diisi'}
             </span>
           </span>
           {n && u && (
@@ -72,21 +70,51 @@ function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
             ▼
           </span>
         </summary>
-        <div className="space-y-1.5 border-t border-slate-100 py-3 pl-8 pr-3 text-xs text-slate-600">
-          <p>
-            {it.type || 'Jenis belum diisi'}
-            {it.expiry ? ` · sertifikat s/d ${dmy(it.expiry)}` : ''}
-          </p>
-          {hint.length > 0 && <p className="font-medium text-sky-800">💡 Sudah bisa dikerjakan dalam kunjungan yang sama: {hint.map((p) => p.kind).join(', ')}</p>}
-          {it.pending.length > 0 ? (
-            <ul className="divide-y divide-slate-100">
-              {it.pending.map((p) => (
-                <PendingLine key={p.kind} p={p} />
-              ))}
-            </ul>
-          ) : (
-            <p>{it.expiry ? 'Tidak ada survei yang menunggu.' : 'Lengkapi lewat Class Validity → Edit data kapal.'}</p>
+        <div className="border-t border-slate-100 bg-slate-50/60 py-3 pl-4 pr-3 sm:pl-8">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Identitas kapal</p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">{it.name}</p>
+              <p className="mt-0.5 text-xs text-slate-600">{it.type || 'Jenis kapal belum diisi'}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Sertifikat klasifikasi</p>
+              {it.expiry ? (
+                <p className="mt-1 text-sm font-semibold text-slate-900">Berlaku sampai {dmy(it.expiry)}</p>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm font-semibold text-amber-800">Tanggal belum tersedia</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Lengkapi data kapal melalui Class Validity.</p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {hint.length > 0 && (
+            <div className="mt-2 rounded-xl border border-sky-200 bg-sky-50 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-sky-800">Potensi penggabungan kunjungan</p>
+              <p className="mt-1 text-xs font-medium text-sky-900">Survei berikut dapat dipertimbangkan dalam kunjungan yang sama: {hint.map((p) => p.kind).join(', ')}.</p>
+              <p className="mt-1 text-[10px] text-sky-700">Ini hanya saran perencanaan berdasarkan data jadwal, bukan perubahan lingkup survei.</p>
+            </div>
           )}
+
+          <div className="mt-3">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Daftar survei dan tenggat</p>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">{it.pending.length} agenda menunggu</span>
+            </div>
+            {it.pending.length > 0 ? (
+              <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-3">
+                {it.pending.map((p) => (
+                  <PendingLine key={p.kind} p={p} />
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+                {it.expiry ? 'Tidak ada survei yang menunggu berdasarkan data yang tersedia.' : 'Lengkapi tanggal sertifikat melalui Class Validity agar jadwal survei dapat ditampilkan.'}
+              </p>
+            )}
+          </div>
         </div>
       </details>
     </li>
@@ -115,7 +143,7 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
 
   return (
     <div className="space-y-5">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ringkasan status armada">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Ringkasan status armada">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total kapal</p>
           <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{counts.total}</p>
@@ -136,6 +164,11 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
           <p className="mt-2 text-3xl font-extrabold tracking-tight text-teal-900">{counts.d90}</p>
           <p className="mt-1 text-xs text-teal-800">Perlu perencanaan</p>
         </div>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Data belum lengkap</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-800">{counts.noData}</p>
+          <p className="mt-1 text-xs text-slate-600">Tanggal sertifikat belum tersedia</p>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
@@ -154,26 +187,12 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-100">
-          <span aria-hidden="true" className="text-slate-400">⌕</span>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari nama atau jenis kapal…"
-            aria-label="Cari nama atau jenis kapal"
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
-          />
-          {q && (
-            <button
-              type="button"
-              onClick={() => setQ('')}
-              aria-label="Hapus pencarian"
-              className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-            >
-              Hapus
-            </button>
-          )}
-        </div>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Cari nama atau jenis kapal…"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500"
+        />
         <details className="relative shrink-0">
           <summary className={`inline-flex cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${SUMMARY_RESET}`}>Ekspor ▾</summary>
           <div className="absolute right-0 z-10 mt-1 w-60 space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">

@@ -493,7 +493,8 @@ export default function Page() {
           </div>
         )}
         {shownTab === 5 && (
-          <div id="class-validity-panel-5" role="tabpanel" aria-labelledby="class-validity-tab-5"> ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
+          <div id="class-validity-panel-5" role="tabpanel" aria-labelledby="class-validity-tab-5">
+            <MemoModule ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
           </div>
         )}
         <p className="pb-6 text-center text-xs text-slate-600">Alat bantu perhitungan; keputusan akhir mengacu pada aturan BKI dan penilaian Surveyor. · Versi 2026.10.21-a</p>
