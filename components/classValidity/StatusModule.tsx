@@ -160,7 +160,8 @@ export default function StatusModule(p: StatusProps) {
           {A.a5Applicable && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900">Annual 5 diperlukan: anniversary yang dipercepat membuat Annual ke-5 jatuh sebelum jendela Renewal (expiry − 3 bulan). Pilih Annual 5 untuk menilainya.</p>}
           {nearby.length > 0 && (
             <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs font-bold text-slate-700">Jangan lupa: survei lain yang juga sudah bisa dikerjakan</p>
+              <p className="text-xs font-bold text-slate-700">Rekomendasi survei yang dapat dipertimbangkan untuk dikerjakan bersamaan</p>
+              <p className="mt-1 text-xs text-slate-600">Survei berikut sudah memasuki time window atau telah melewati batas window. Periksa kesesuaian aturan kredit dan persyaratan tiap survei sebelum menggabungkannya dalam satu rangkaian pekerjaan.</p>
               <ul className="mt-2 space-y-2">
                 {nearby.map((n) => (
                   <li
@@ -175,7 +176,7 @@ export default function StatusModule(p: StatusProps) {
                       <span className="block">{n.text}</span>
                     </span>
                     <button type="button" onClick={() => setSel((s) => ({ ...s, [n.key]: true }))} className="shrink-0 rounded-lg border border-current px-3 py-1.5 font-semibold hover:bg-white/60">
-                      Tambahkan
+                      Tambahkan ke agenda
                     </button>
                   </li>
                 ))}
@@ -183,7 +184,7 @@ export default function StatusModule(p: StatusProps) {
             </div>
           )}
           <p className="mt-2 text-xs text-slate-600">
-            Survei yang dipilih dinilai menggunakan tanggal mulai dan selesai di atas. Under attendance berarti survei sudah dimulai dalam time window dan masih dalam proses penyelesaian. Jika durasi survei lebih dari 30 hari, catat kunjungan pemantauan secara berkala. Survei Annual/Intermediate lain yang sudah melewati batas withdrawal akan dihitung otomatis sebagai terlewat.
+            Survei yang dipilih dinilai menggunakan tanggal mulai dan selesai di atas. Start Date adalah tanggal inspeksi pertama; survei dikategorikan under attendance bila inspeksi pertama dilakukan dalam time window. Jika survei berlangsung lebih dari 30 hari, catat kunjungan pemantauan secara berkala. Survei Annual/Intermediate lain yang sudah melewati batas withdrawal akan dihitung otomatis sebagai terlewat.
           </p>
         </div>
   
