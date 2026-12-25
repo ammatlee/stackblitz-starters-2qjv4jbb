@@ -160,8 +160,7 @@ export default function StatusModule(p: StatusProps) {
           {A.a5Applicable && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900">Annual 5 diperlukan: anniversary yang dipercepat membuat Annual ke-5 jatuh sebelum jendela Renewal (expiry − 3 bulan). Pilih Annual 5 untuk menilainya.</p>}
           {nearby.length > 0 && (
             <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs font-bold text-slate-700">Rekomendasi survei yang dapat dipertimbangkan untuk dikerjakan bersamaan</p>
-              <p className="mt-1 text-xs text-slate-600">Survei berikut sudah memasuki time window atau telah melewati batas window. Periksa kesesuaian aturan kredit dan persyaratan tiap survei sebelum menggabungkannya dalam satu rangkaian pekerjaan.</p>
+              <p className="text-xs font-bold text-slate-700">Jangan lupa: survei lain yang juga sudah bisa dikerjakan</p>
               <ul className="mt-2 space-y-2">
                 {nearby.map((n) => (
                   <li
@@ -176,7 +175,7 @@ export default function StatusModule(p: StatusProps) {
                       <span className="block">{n.text}</span>
                     </span>
                     <button type="button" onClick={() => setSel((s) => ({ ...s, [n.key]: true }))} className="shrink-0 rounded-lg border border-current px-3 py-1.5 font-semibold hover:bg-white/60">
-                      Tambahkan ke agenda
+                      Tambahkan
                     </button>
                   </li>
                 ))}
@@ -184,7 +183,7 @@ export default function StatusModule(p: StatusProps) {
             </div>
           )}
           <p className="mt-2 text-xs text-slate-600">
-            Survei yang dipilih dinilai menggunakan tanggal mulai dan selesai di atas. Start Date adalah tanggal inspeksi pertama; survei dikategorikan under attendance bila inspeksi pertama dilakukan dalam time window. Jika survei berlangsung lebih dari 30 hari, catat kunjungan pemantauan secara berkala. Survei Annual/Intermediate lain yang sudah melewati batas withdrawal akan dihitung otomatis sebagai terlewat.
+            Survei yang dipilih dinilai menggunakan tanggal mulai dan selesai di atas. Under attendance berarti survei sudah dimulai dalam time window dan masih dalam proses penyelesaian. Jika durasi survei lebih dari 30 hari, catat kunjungan pemantauan secara berkala. Survei Annual/Intermediate lain yang sudah melewati batas withdrawal akan dihitung otomatis sebagai terlewat.
           </p>
         </div>
   
@@ -200,24 +199,44 @@ export default function StatusModule(p: StatusProps) {
       </Card>
   
 
-      {/* ---------- HERO ---------- */}
-      <section className={cx('rounded-2xl bg-gradient-to-br p-5 text-white shadow-lg sm:p-6', tone)}>
-        <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Status Kelas Kapal</p>
-        <p className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">{A.overall}</p>
-        <p className="mt-3 text-sm font-semibold">
-          {A.c ? A.caseTitle[A.c] : A.dockW ? 'Docking Survey 1 melewati batas withdrawal' : A.overall === 'INPUT REQUIRED' ? 'Lengkapi tanggal & pilih survei' : A.overall === 'VALID' ? 'Tidak ada skenario withdrawal' : 'Tidak ada skenario withdrawal (status SUSPENDED)'}
-        </p>
-        {A.c && <p className="mt-2 text-xs leading-relaxed opacity-90">{A.trigger[A.c]}</p>}
-        <div className="mt-4 flex flex-wrap gap-3 text-xs">
-          <span className="rounded-full bg-white/20 px-3 py-1">Lingkup: <b>{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</b></span>
-          <span className="rounded-full bg-white/20 px-3 py-1">Umur: <b>{A.age ?? '—'} th · {A.rnLabel}</b></span>
+      {/* ---------- RINGKASAN STATUS ---------- */}
+      <section className={cx('overflow-hidden rounded-2xl bg-gradient-to-br text-white shadow-lg', tone)}>
+        <div className="grid gap-0 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
+          <div className="p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Status Kelas Kapal</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="text-4xl font-extrabold tracking-tight sm:text-5xl">{A.overall}</p>
+              {name && <span className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold">{name}</span>}
+            </div>
+            <p className="mt-3 text-sm font-semibold">
+              {A.c ? A.caseTitle[A.c] : A.dockW ? 'Docking Survey 1 melewati batas withdrawal' : A.overall === 'INPUT REQUIRED' ? 'Lengkapi tanggal & pilih survei' : A.overall === 'VALID' ? 'Tidak ada skenario withdrawal' : 'Tidak ada skenario withdrawal (status SUSPENDED)'}
+            </p>
+            {A.c && <p className="mt-2 max-w-2xl text-xs leading-relaxed opacity-90">{A.trigger[A.c]}</p>}
+          </div>
+          <div className="border-t border-white/20 bg-black/10 p-5 sm:p-6 md:border-l md:border-t-0">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">Ringkasan pemeriksaan</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Expiry sertifikat</p>
+                <p className="mt-1 text-sm font-bold">{A.exp ? fmt(A.exp) : '—'}</p>
+              </div>
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Umur / Renewal</p>
+                <p className="mt-1 text-sm font-bold">{A.age ?? '—'} th · {A.rnLabel}</p>
+              </div>
+              <div className="col-span-2 rounded-xl border border-white/15 bg-white/10 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Lingkup terdeteksi</p>
+                <p className="mt-1 text-sm font-bold">{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</p>
+              </div>
+            </div>
+          </div>
         </div>
         {(() => {
           const an = annivSummary(A);
           return (
-            <div className="mt-3 border-t border-white/30 pt-3">
-              <p className="text-lg font-bold">{an.label}</p>
-              {an.detail && <p className="text-sm text-white/90">{an.detail}</p>}
+            <div className="border-t border-white/20 px-5 py-4 sm:px-6">
+              <p className="text-base font-bold">{an.label}</p>
+              {an.detail && <p className="mt-1 text-sm text-white/85">{an.detail}</p>}
             </div>
           );
         })()}
