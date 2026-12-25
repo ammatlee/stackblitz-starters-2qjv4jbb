@@ -80,12 +80,43 @@ export default function StatusModule(p: StatusProps) {
     setMasterOpen(!loaded);
   }, [loaded]);
   const masterShown = masterOpen || A.ageInvalid;
+  // Indikator kelengkapan hanya membantu pengguna melihat data yang belum diisi;
+  // tidak memblokir tab lain dan tidak memengaruhi kalkulasi Class Validity.
+  const inputItems = [
+    { label: 'Nama kapal', done: Boolean(name.trim()) },
+    { label: 'Jenis kapal', done: Boolean(vType) },
+    { label: 'Tahun pembangunan', done: Boolean(yearBuilt.trim()) },
+    { label: 'Expiry sertifikat', done: Boolean(expiry) },
+    { label: 'Lingkup survei', done: Object.values(sel).some(Boolean) },
+  ];
+  const inputDone = inputItems.filter((item) => item.done).length;
+  const inputPercent = Math.round((inputDone / inputItems.length) * 100);
   const tone =
     A.overall === 'WITHDRAWN' ? 'from-red-600 to-red-700' : A.overall === 'SUSPENDED' ? 'from-amber-500 to-amber-600' : A.overall === 'VALID' ? 'from-emerald-600 to-emerald-700' : 'from-slate-500 to-slate-600';
   return (
     <>
       {/* ---------- INPUT ---------- */}
       <Card title="Data Kapal & Inspeksi">
+        <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Ringkasan kelengkapan data utama">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-slate-800">Kelengkapan data utama</p>
+              <p className="mt-0.5 text-xs text-slate-600">{inputDone} dari {inputItems.length} bagian sudah diisi</p>
+            </div>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700">{inputPercent}%</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={inputPercent} aria-label="Kelengkapan data utama">
+            <div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${inputPercent}%` }} />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {inputItems.map((item) => (
+              <span key={item.label} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium ${item.done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+                <span aria-hidden="true">{item.done ? '✓' : '○'}</span>{item.label}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">Indikator ini hanya pengingat pengisian, bukan validasi atau syarat untuk melanjutkan ke modul lain.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <span className="mb-1 block text-xs font-semibold text-slate-600">Nama Kapal</span>
@@ -199,44 +230,24 @@ export default function StatusModule(p: StatusProps) {
       </Card>
   
 
-      {/* ---------- RINGKASAN STATUS ---------- */}
-      <section className={cx('overflow-hidden rounded-2xl bg-gradient-to-br text-white shadow-lg', tone)}>
-        <div className="grid gap-0 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
-          <div className="p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Status Kelas Kapal</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <p className="text-4xl font-extrabold tracking-tight sm:text-5xl">{A.overall}</p>
-              {name && <span className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold">{name}</span>}
-            </div>
-            <p className="mt-3 text-sm font-semibold">
-              {A.c ? A.caseTitle[A.c] : A.dockW ? 'Docking Survey 1 melewati batas withdrawal' : A.overall === 'INPUT REQUIRED' ? 'Lengkapi tanggal & pilih survei' : A.overall === 'VALID' ? 'Tidak ada skenario withdrawal' : 'Tidak ada skenario withdrawal (status SUSPENDED)'}
-            </p>
-            {A.c && <p className="mt-2 max-w-2xl text-xs leading-relaxed opacity-90">{A.trigger[A.c]}</p>}
-          </div>
-          <div className="border-t border-white/20 bg-black/10 p-5 sm:p-6 md:border-l md:border-t-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">Ringkasan pemeriksaan</p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-white/15 bg-white/10 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Expiry sertifikat</p>
-                <p className="mt-1 text-sm font-bold">{A.exp ? fmt(A.exp) : '—'}</p>
-              </div>
-              <div className="rounded-xl border border-white/15 bg-white/10 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Umur / Renewal</p>
-                <p className="mt-1 text-sm font-bold">{A.age ?? '—'} th · {A.rnLabel}</p>
-              </div>
-              <div className="col-span-2 rounded-xl border border-white/15 bg-white/10 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Lingkup terdeteksi</p>
-                <p className="mt-1 text-sm font-bold">{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</p>
-              </div>
-            </div>
-          </div>
+      {/* ---------- HERO ---------- */}
+      <section className={cx('rounded-2xl bg-gradient-to-br p-5 text-white shadow-lg sm:p-6', tone)}>
+        <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Status Kelas Kapal</p>
+        <p className="mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">{A.overall}</p>
+        <p className="mt-3 text-sm font-semibold">
+          {A.c ? A.caseTitle[A.c] : A.dockW ? 'Docking Survey 1 melewati batas withdrawal' : A.overall === 'INPUT REQUIRED' ? 'Lengkapi tanggal & pilih survei' : A.overall === 'VALID' ? 'Tidak ada skenario withdrawal' : 'Tidak ada skenario withdrawal (status SUSPENDED)'}
+        </p>
+        {A.c && <p className="mt-2 text-xs leading-relaxed opacity-90">{A.trigger[A.c]}</p>}
+        <div className="mt-4 flex flex-wrap gap-3 text-xs">
+          <span className="rounded-full bg-white/20 px-3 py-1">Lingkup: <b>{A.c ? A.scopeLbl[A.c] + (A.dockW && A.c !== 'C' && A.c !== 'D' ? ' + DOCKING' : '') : A.dockW ? 'DOCKING (BOTTOM SURVEY)' : 'Normal sesuai survei terpilih'}</b></span>
+          <span className="rounded-full bg-white/20 px-3 py-1">Umur: <b>{A.age ?? '—'} th · {A.rnLabel}</b></span>
         </div>
         {(() => {
           const an = annivSummary(A);
           return (
-            <div className="border-t border-white/20 px-5 py-4 sm:px-6">
-              <p className="text-base font-bold">{an.label}</p>
-              {an.detail && <p className="mt-1 text-sm text-white/85">{an.detail}</p>}
+            <div className="mt-3 border-t border-white/30 pt-3">
+              <p className="text-lg font-bold">{an.label}</p>
+              {an.detail && <p className="text-sm text-white/90">{an.detail}</p>}
             </div>
           );
         })()}

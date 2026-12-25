@@ -400,19 +400,42 @@ export default function Page() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-3 pt-3 sm:px-4" role="tablist" aria-label="Modul Class Validity">
-          {tabs.map(([k, a, b]) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={cx('shrink-0 rounded-xl border px-4 py-2.5 text-left text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300', tab === k ? 'border-teal-300 bg-teal-400 text-[#102b46] shadow-sm' : 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10')}
-            >
-              <span className="block text-sm font-bold sm:text-xs">{a}</span>
-              <span className="hidden opacity-80 sm:block">{b}</span>
-            </button>
-          ))}
+        <nav className="mx-auto max-w-6xl px-3 pb-3 pt-3 sm:px-4" role="tablist" aria-label="Modul Class Validity">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Navigasi pemeriksaan</p>
+            <p className="shrink-0 text-[10px] text-slate-300">
+              Modul {Math.max(1, tabs.findIndex(([k]) => k === shownTab) + 1)} dari {tabs.length}
+            </p>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
+            {tabs.map(([k, a, b], index) => {
+              const active = shownTab === k;
+              return (
+                <button
+                  key={k}
+                  id={`class-validity-tab-${k}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls={`class-validity-panel-${k}`}
+                  onClick={() => setTab(k)}
+                  className={cx(
+                    'min-w-[112px] shrink-0 snap-start rounded-xl border px-3 py-2.5 text-left text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300 sm:min-w-[150px] sm:px-4',
+                    active ? 'border-teal-300 bg-teal-400 text-[#102b46] shadow-sm' : 'border-white/10 bg-white/5 text-slate-200 hover:border-white/25 hover:bg-white/10'
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className={cx('flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold', active ? 'bg-[#102b46] text-white' : 'bg-white/10 text-slate-200')}>
+                      {index + 1}
+                    </span>
+                    <span className="font-bold">{a}</span>
+                    {active && <span className="ml-auto rounded-full bg-[#102b46]/10 px-1.5 py-0.5 text-[9px] font-bold">AKTIF</span>}
+                  </span>
+                  <span className={cx('mt-1 block truncate text-[10px]', active ? 'text-[#24445e]' : 'text-slate-300')}>{b}</span>
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </header>
 
@@ -436,19 +459,24 @@ export default function Page() {
 
       <main className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-6 sm:py-7">
         {shownTab === 1 && (
+          <div id="class-validity-panel-1" role="tabpanel" aria-labelledby="class-validity-tab-1">
           <StatusModule
             A={A} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab} nearby={nearby}
           />
+          </div>
         )}
         {shownTab === 2 && (
+          <div id="class-validity-panel-2" role="tabpanel" aria-labelledby="class-validity-tab-2">
           <ScopeModule
             A={A} checks={checks} setCheck={setCheck} setChecks={setChecks} name={name} vType={vType} sel={sel} propelled={propelled} notation={notation}
             expiry={expiry} extension={extension} yearBuilt={yearBuilt} lastNo={lastNo}
             shaftSys={shaftSys} setShaftSys={touched(setShaftSys)} shaftPlan={shaftPlan} setShaftPlan={setShaftPlan}
             propConn={propConn} setPropConn={touched(setPropConn)} openCfg={openCfg} setOpenCfg={touched(setOpenCfg)}
           />
+          </div>
         )}
         {shownTab === 3 && (
+          <div id="class-validity-panel-3" role="tabpanel" aria-labelledby="class-validity-tab-3">
           <PropulsiModule
             S={S} dimActive={dimActive} propelled={propelled} propelledFlag={propelledFlag} vType={vType}
             showShaft={showShaft} showRudder={showRudder} showDmin={showDmin} showAnchor={showAnchor} showClear={showClear}
@@ -456,15 +484,17 @@ export default function Page() {
             shafts={shafts} setShafts={setShafts} dmin={dmin} setDmin={setDmin} wd={wd} setWd={setWd}
             anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} rudder={rudder} setRudder={setRudder}
           />
+          </div>
         )}
         {shownTab === 4 && (
-          <>
+          <div id="class-validity-panel-4" role="tabpanel" aria-labelledby="class-validity-tab-4">
             <VisitsModule visits={visits} setVisits={setVisits} vesselName={name} agenda={agenda} compDate={compDate} finished={finished} reportDone={reportDone} setReportDone={setReportDone} sel={sel} meta={vmeta} setMeta={setVmeta} />
             <ReportDocsModule vType={vType} sel={sel} name={name} agenda={agenda} docs={docs} setDocs={setDocs} propelled={propelled} />
-          </>
+          </div>
         )}
         {shownTab === 5 && (
-          <MemoModule ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
+          <div id="class-validity-panel-5" role="tabpanel" aria-labelledby="class-validity-tab-5"> ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
+          </div>
         )}
         <p className="pb-6 text-center text-xs text-slate-600">Alat bantu perhitungan; keputusan akhir mengacu pada aturan BKI dan penilaian Surveyor. · Versi 2026.10.21-a</p>
       </main>

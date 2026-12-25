@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../components/AuthProvider';
 import FleetSummary from '../components/fleet/FleetSummary';
 import AttentionPanel from '../components/AttentionPanel';
+import ReportFollowUpPanel from '../components/ReportFollowUpPanel';
 
 const modules = [
   { href: '/fleet', icon: 'M3 18h18l-2-9H5l-2 9ZM7 9l1.5-5h7L17 9M8 13h.01M16 13h.01', title: 'Dashboard Armada', category: 'Survey management', description: 'Pantau jadwal survei, status jatuh tempo, dan kapal yang membutuhkan perhatian.' },
@@ -42,6 +43,7 @@ export default function Home() {
 
       {signedIn && <>
         <FleetSummary />
+        <ReportFollowUpPanel />
         <AttentionPanel />
       </>}
 
