@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import RequireAuth from '../../components/RequireAuth';
 import { Button, Chip } from '../../components/Controls';
+import PageHeader from '../../components/PageHeader';
 import { useDialog } from '../../components/DialogProvider';
 import VesselTypeSelect from '../../components/VesselTypeSelect';
 import DateInput from '../../components/DateInput';
@@ -502,17 +503,12 @@ function Inner() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-7 md:px-6 md:py-9">
-      <section className="relative overflow-hidden rounded-3xl bg-[#102b46] p-5 text-white shadow-lg md:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full border-[28px] border-white/5" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-300">Newbuilding · Project workspace</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Penerimaan Klas Bangunan Baru</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-200">Kelola proyek, tahapan survei, gambar, temuan, pengujian, material, dan dokumen sertifikasi dalam satu tempat.</p>
-          </div>
-          {supabase && !d && <Button variant="primary" onClick={() => setD({ ...EMPTY })}>+ Proyek baru</Button>}
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="Newbuilding · Project workspace"
+        title="Penerimaan Klas Bangunan Baru"
+        description="Kelola proyek, tahapan survei, gambar, temuan, pengujian, material, dan dokumen sertifikasi dalam satu tempat."
+        action={supabase && !d ? <Button variant="primary" onClick={() => setD({ ...EMPTY })}>+ Proyek baru</Button> : undefined}
+      />
       <div className="mt-4 grid grid-cols-2 gap-3 md:max-w-xl">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek aktif</p>

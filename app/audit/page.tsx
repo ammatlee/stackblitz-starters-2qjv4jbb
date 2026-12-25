@@ -7,6 +7,7 @@ import AuditView from '../../components/audit/AuditView';
 import type { AuditRow } from '../../lib/audit';
 
 import { Button } from '../../components/Controls';
+import PageHeader from '../../components/PageHeader';
 const PAGE = 100;
 
 export default function AuditPage() {
@@ -46,32 +47,17 @@ export default function AuditPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-7 md:px-6 md:py-9">
-      <section className="relative overflow-hidden rounded-3xl bg-[#102b46] p-5 text-white shadow-lg md:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full border-[28px] border-white/5" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-300">Governance · Activity log</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Riwayat Perubahan</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-200">
-              {isAdmin ? 'Pantau perubahan data kapal, agenda, dan pembaruan manual dari seluruh pengguna.' : 'Tinjau perubahan pada data kapal dan agenda milikmu.'}
-            </p>
-          </div>
-        <div className="flex gap-2">
-          {vessel && (
-            <Button onClick={() => setVessel('')} size="sm">
-              Semua kapal
-            </Button>
-          )}
-          {supabase && (
-            <Button onClick={load} disabled={busy} size="sm">
-              {busy ? 'Memuat…' : 'Muat ulang'}
-            </Button>
-          )}
-        </div>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="Governance · Activity log"
+        title="Riwayat Perubahan"
+        description={isAdmin ? 'Pantau perubahan data kapal, agenda, dan pembaruan manual dari seluruh pengguna.' : 'Tinjau perubahan pada data kapal dan agenda milikmu.'}
+        action={<>
+          {vessel && <Button onClick={() => setVessel('')} size="sm">Semua kapal</Button>}
+          {supabase && <Button onClick={load} disabled={busy} size="sm">{busy ? 'Memuat…' : 'Muat ulang'}</Button>}
+        </>}
+      />
 
-      <div className="mt-5">
+      <div className="mt-0">
         {!configured || !supabase ? (
           <p className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">Mode demo: Supabase belum dikonfigurasi.</p>
         ) : err ? (

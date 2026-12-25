@@ -6,6 +6,7 @@ import { useAuth } from '../../components/AuthProvider';
 import FleetView from '../../components/fleet/FleetView';
 import { useFleetItems } from '../../components/fleet/useFleetItems';
 import { Button, Skeleton } from '../../components/Controls';
+import PageHeader from '../../components/PageHeader';
 
 export default function FleetPage() {
   const { user, configured, isAdmin } = useAuth();
@@ -13,20 +14,14 @@ export default function FleetPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">Workspace / Survey Monitoring</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">Dashboard Armada</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Pantau status survei dan tenggat sertifikat kapal. Daftar di bawah diurutkan berdasarkan tingkat urgensi.</p>
-        </div>
-        {supabase && (
-          <Button onClick={load} disabled={busy} size="sm">
-            {busy ? 'Memuat…' : 'Muat ulang'}
-          </Button>
-        )}
-      </div>
-      {at && <p className="mt-1 text-xs text-slate-500">Diperbarui pukul {at}</p>}
-      <div className="mt-6">
+      <PageHeader
+        eyebrow="Workspace · Survey Monitoring"
+        title="Dashboard Armada"
+        description="Pantau status survei dan tenggat sertifikat kapal. Daftar di bawah diurutkan berdasarkan tingkat urgensi."
+        action={supabase ? <Button onClick={load} disabled={busy} size="sm">{busy ? 'Memuat…' : 'Muat ulang'}</Button> : undefined}
+      />
+      {at && <p className="-mt-2 mb-4 text-xs text-slate-500">Diperbarui pukul {at}</p>}
+      <div className="mt-0">
         {!configured || !supabase ? (
           <p className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">Mode demo: Supabase belum dikonfigurasi, jadi data kapal tidak tersedia.</p>
         ) : err ? (
