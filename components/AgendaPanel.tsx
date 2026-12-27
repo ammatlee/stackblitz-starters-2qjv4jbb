@@ -86,10 +86,10 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
   const [rsMsg, setRsMsg] = useState<{ k: 'err' | 'ok'; t: string } | null>(null);
   const rsFile = useRef<HTMLInputElement>(null);
   // agenda yang sedang dilanjutkan dari riwayat (tombol Buka): disimpan versinya untuk mendeteksi perubahan orang lain
-  const [opened, setOpened] = useState<{ id: string; agendaNo: string; version: number } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; agendaNo: string; version: number; owner: string } | null>(null);
   const openRow = (r: Row, finished: boolean) => {
     if (!r.data) return;
-    setOpened(typeof r.version === 'number' ? { id: r.id, agendaNo: r.agenda_no, version: r.version } : null);
+    setOpened(typeof r.version === 'number' ? { id: r.id, agendaNo: r.agenda_no, version: r.version, owner: r.owner } : null);
     onRestore({ ...r.data, finished });
   };
 
@@ -145,10 +145,8 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
     const yb = parseInt(yearBuilt, 10);
     const vinfo = { vessel_type: vesselType || null, year_built: Number.isFinite(yb) ? yb : null, anchor_notation: anchorNotation ?? false, propelled: propelled ?? null, ...(shaftMaster ?? {}) };
 
-    // admin boleh menyimpan di kapal milik anggota; akun biasa hanya di kapalnya sendiri
-    let vq = supabase.from('vessels').select('id,owner').eq('name', name);
-    if (!isAdmin) vq = vq.eq('owner', user.id);
-    const found = await vq;
+    // kapal dipakai bersama semua akun: cari berdasarkan nama (tanpa membedakan huruf besar/kecil)
+    const found = await supabase.from('vessels').select('id,owner').ilike('name', name.replace(/[\\%_]/g, '\\$&'));
     if (found.error) {
       setBusy(false);
       return setMsg({ k: 'err', t: 'Gagal membaca data kapal: ' + found.error.message });
@@ -156,12 +154,13 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
     const matches = (found.data ?? []) as { id: string; owner: string }[];
     if (matches.length > 1) {
       setBusy(false);
-      return setMsg({ k: 'err', t: `Ada ${matches.length} kapal bernama "${name}" di akun yang berbeda. Ubah salah satu namanya supaya tidak ambigu.` });
+      return setMsg({ k: 'err', t: `Ada ${matches.length} data kapal bernama "${name}". Minta admin menggabungkannya dulu supaya riwayat statusnya tidak terpecah.` });
     }
     let vesselId = matches[0]?.id;
-    let vesselOwner = matches[0]?.owner ?? user.id;
     if (vesselId) {
-      const upd = await supabase.from('vessels').update(vinfo).eq('id', vesselId);
+      // isian kosong tidak menimpa data kapal yang sudah diisi akun lain
+      const filled = Object.fromEntries(Object.entries(vinfo).filter(([, v]) => v !== null));
+      const upd = await supabase.from('vessels').update(filled).eq('id', vesselId);
       if (upd.error) {
         setBusy(false);
         return setMsg({ k: 'err', t: 'Gagal memperbarui data kapal: ' + upd.error.message });
@@ -173,7 +172,19 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
         return setMsg({ k: 'err', t: 'Gagal menyimpan kapal: ' + ins.error.message });
       }
       vesselId = (ins.data as { id: string }).id;
-      vesselOwner = user.id;
+    }
+
+    // nama pemilik yang diisi di memo / laporan diingat di data kapal (diabaikan bila SQL 06 belum dijalankan)
+    const snapText = (k: string, field: string) => String((snapshot[k] as Record<string, unknown> | undefined)?.[field] ?? '').trim();
+    const ownerCompany = snapText('memo', 'to') || snapText('vmeta', 'owner');
+    if (ownerCompany) await supabase.from('vessels').update({ owner_company: ownerCompany }).eq('id', vesselId);
+
+    // agenda tetap milik pembuatnya; agenda baru milik akun ini. Admin yang mengetik ulang No. Agenda anggota memperbarui agenda itu, bukan menggandakan.
+    let agendaOwner = opened && opened.agendaNo === no ? opened.owner : user.id;
+    if (isAdmin && !(opened && opened.agendaNo === no)) {
+      const ex = await supabase.from('agendas').select('owner').eq('vessel_id', vesselId).eq('agenda_no', no);
+      const owners = ((ex.data ?? []) as { owner: string }[]).map((x) => x.owner);
+      if (owners.length === 1) agendaOwner = owners[0];
     }
 
     // Finish: kunjungan terakhir menjadi Completion, yang sebelumnya On Progress
@@ -184,7 +195,7 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
     const unsent = rawVisits.filter((v) => !v.sent).length;
 
     const row = {
-      owner: vesselOwner,
+      owner: agendaOwner,
       vessel_id: vesselId,
       agenda_no: no,
       surveys: summary.surveys,
@@ -299,7 +310,9 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
     // pembaruan manual yang tanggalnya setelah agenda ini ikut dibersihkan agar Survey Status tidak menyisakan data lama
     let manualIds: string[] = [];
     if (r.vessel_id && r.inspection_completion) {
-      const m = await supabase.from('vessel_events').select('id').eq('vessel_id', r.vessel_id).gt('completion', r.inspection_completion);
+      let q = supabase.from('vessel_events').select('id').eq('vessel_id', r.vessel_id).gt('completion', r.inspection_completion);
+      if (!isAdmin && user) q = q.eq('owner', user.id); // pembaruan akun lain tidak ikut dihapus
+      const m = await q;
       if (!m.error) manualIds = ((m.data ?? []) as { id: string }[]).map((x) => x.id);
     }
     const ask = manualIds.length

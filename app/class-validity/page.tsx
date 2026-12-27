@@ -61,6 +61,7 @@ export default function Page() {
   const [lastNo, setLastNo] = useState<number | null>(null); // nomor Renewal terakhir yang selesai
   const [statusRaw, setStatusInfo] = useState<NonNullable<ApplyValues['info']> | null>(null); // ringkasan Survey Status kapal terpilih
   const [statusName, setStatusName] = useState('');
+  const [ownerCo, setOwnerCo] = useState(''); // perusahaan pemilik dari data kapal
   // hanya berlaku bila nama kapal di form masih sama dengan kapal yang dimuat statusnya
   const statusInfo = statusRaw && statusName.trim().toLowerCase() === name.trim().toLowerCase() ? statusRaw : null;
   const [refreshKey, setRefreshKey] = useState(0);
@@ -261,6 +262,7 @@ export default function Page() {
     setOpenCfg(v.openConfig === 'five' || v.openConfig === 'three' ? v.openConfig : '');
     setStatusInfo(v.info ?? null);
     setStatusName(v.name);
+    setOwnerCo(v.ownerCompany ?? '');
     setShaftDirty(false);
   };
 
@@ -282,7 +284,7 @@ export default function Page() {
   // DATA KAPAL (tahun dibangun, expiry, anniversary, jenis, dll.): terisi otomatis dari database saat kapal tersimpan dipilih
   const clearMaster = () => {
     setVType(''); setYearBuilt(''); setExpiry(''); setAnnivD(null); setAnnivM(null); setLastNo(null);
-    setNotation(false); setPropelledFlag(null); setShaftSys('open'); setPropConn(''); setOpenCfg(''); setStatusInfo(null); setStatusName('');
+    setNotation(false); setPropelledFlag(null); setShaftSys('open'); setPropConn(''); setOpenCfg(''); setStatusInfo(null); setStatusName(''); setOwnerCo('');
     setShaftDirty(false);
   };
   // berganti ke kapal lain: isian agenda dan data kapal sebelumnya dikosongkan; data kapal baru dimuat otomatis bila ada di database
@@ -495,7 +497,7 @@ export default function Page() {
         )}
         {shownTab === 5 && (
           <div id="class-validity-panel-5" role="tabpanel" aria-labelledby="class-validity-tab-5">
-            <MemoModule ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
+            <MemoModule ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner || (statusName.trim().toLowerCase() === name.trim().toLowerCase() ? ownerCo : '')} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
           </div>
         )}
 

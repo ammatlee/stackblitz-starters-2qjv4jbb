@@ -1,8 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../AuthProvider';
+import { supabase } from '../../lib/supabase';
+import { findVessel, listVessels, saveVessel, uniqueNames } from '../../lib/vesselDirectory';
+import type { VesselRef } from '../../lib/vesselDirectory';
 import MemoModule from '../classValidity/MemoModule';
-import { Chip, Notice } from '../Controls';
+import { Button, Chip, Notice } from '../Controls';
 import { MEMO0 } from '../../lib/memo';
 import type { MemoState } from '../../lib/memo';
 import { HULL_CHOICE_TYPES, MEMO_SCOPES, MEMO_SHIP_GROUPS, buildQuickMemo, quickMemoCtx } from '../../lib/memoCepat';
@@ -14,7 +18,7 @@ import { hasNoIntermediate, isNonPropelled } from '../../lib/vesselTypes';
 import { Block, NumField, SelectField } from './parts';
 import { inputCls } from '../classValidity/ui';
 
-/** Memo Cepat: pilih jenis kapal dan lingkup, memorandum langsung jadi. Tanpa agenda, tidak ada yang disimpan. */
+/** Memo Cepat: pilih jenis kapal dan lingkup, memorandum langsung jadi. Tanpa agenda; memo tidak disimpan, hanya data kapal bila diinginkan. */
 export default function MemoRumus() {
   const [name, setName] = useState('');
   const [vType, setVType] = useState('');
@@ -32,6 +36,46 @@ export default function MemoRumus() {
   const [anchor, setAnchor] = useState({ o: '', a: '' });
   const [chain, setChain] = useState<ChainState>(CHAIN0);
   const [memo, setMemo] = useState<MemoState>(MEMO0);
+
+  /* ---------- data kapal bersama (memo-nya sendiri tidak disimpan) ---------- */
+  const { user } = useAuth();
+  const [vessels, setVessels] = useState<VesselRef[]>([]);
+  const [saveMsg, setSaveMsg] = useState<{ k: 'ok' | 'err'; t: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    if (!supabase || !user) return;
+    const r = await listVessels(supabase);
+    if (r.error) return setSaveMsg({ k: 'err', t: `Data kapal belum bisa dibaca: ${r.error.message}` });
+    setVessels(r.data);
+  }, [user]);
+  useEffect(() => { reload(); }, [reload]);
+
+  // kapal di database yang namanya sama: pemiliknya terisi otomatis
+  const vessel = findVessel(vessels, name);
+  const ownerDefault = vessel?.owner_company ?? '';
+  const ownerName = (memo.to || ownerDefault).trim();
+  const nameList = useMemo(() => uniqueNames(vessels.map((v) => v.name)), [vessels]);
+  const ownerList = useMemo(() => uniqueNames(vessels.map((v) => v.owner_company ?? '')), [vessels]);
+
+  // nama kapal yang sudah tersimpan: jenis kapal ikut terisi bila belum dipilih
+  const changeName = (n: string) => {
+    setName(n);
+    setSaveMsg(null);
+    const t = findVessel(vessels, n)?.vessel_type;
+    if (!vType && t && MEMO_SHIP_GROUPS.some((g) => g.types.includes(t))) setVType(t);
+  };
+
+  const save = async () => {
+    if (!supabase || !user) return;
+    if (!name.trim()) return setSaveMsg({ k: 'err', t: 'Isi nama kapal dulu.' });
+    setBusy(true);
+    const e = await saveVessel(supabase, user.id, vessel, { name, type: vType, owner: ownerName });
+    setBusy(false);
+    if (e) return setSaveMsg({ k: 'err', t: `Gagal menyimpan data kapal: ${e}` });
+    setSaveMsg({ k: 'ok', t: vessel ? 'Data kapal diperbarui.' : 'Kapal baru tersimpan.' });
+    reload();
+  };
 
   // ganti jenis kapal / lingkup: coretan butir dikembalikan ke otomatis, isian kepala surat tetap
   const resetEdits = () => setMemo((m) => ({ ...m, off: {}, text: {}, extra: {} }));
@@ -62,7 +106,8 @@ export default function MemoRumus() {
           </SelectField>
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Nama kapal</span>
-            <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Boleh dikosongkan (tampil ……)" />
+            <input className={inputCls} list="memo-vessels" value={name} onChange={(e) => changeName(e.target.value)} placeholder="Boleh dikosongkan (tampil ……)" />
+            <datalist id="memo-vessels">{nameList.map((x) => <option key={x} value={x} />)}</datalist>
           </label>
         </div>
 
@@ -113,9 +158,17 @@ export default function MemoRumus() {
         </details>
       </Block>
 
+      {saveMsg && <p role="status" className={'mt-2 text-sm ' + (saveMsg.k === 'err' ? 'text-red-700' : 'text-emerald-700')}>{saveMsg.t}</p>}
+
       {vType && (
         <div className="mt-4 space-y-4">
-          <MemoModule ctx={ctx} sections={sections} memo={memo} setMemo={setMemo} ownerDefault="" surveyorDefault="" anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} />
+          <MemoModule ctx={ctx} sections={sections} memo={memo} setMemo={setMemo} ownerDefault={ownerDefault} surveyorDefault="" anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} toSuggestions={ownerList} />
+          {user && (
+            <div>
+              <Button type="button" variant="primary" size="sm" disabled={busy} onClick={save}>Simpan data kapal</Button>
+              <p className="mt-1 text-xs text-slate-500">Hanya nama kapal, jenis, dan pemilik (kolom Kepada Yth). Isi memo tidak disimpan.</p>
+            </div>
+          )}
         </div>
       )}
     </>

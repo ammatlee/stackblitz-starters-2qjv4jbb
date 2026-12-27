@@ -12,17 +12,18 @@ import { fetchAllRows } from '../lib/fetchAll';
 import { updateWithVersion } from '../lib/optimisticLock';
 import type { LockClient } from '../lib/optimisticLock';
 import { computeSurveyStatus, maxExtension, roman, toDMY, toISO } from '../lib/surveyStatus';
-import { plansQuery, withPlans, SHAFT_PLAN_OPTS, shaftPlanLabel } from '../lib/shaftPlans';
-import type { PlanRow } from '../lib/shaftPlans';
+import { SHAFT_PLAN_OPTS, shaftPlanLabel } from '../lib/shaftPlans';
+import { loadFinishedAgendas } from '../lib/agendaSummary';
 import type { Baseline, Ev } from '../lib/surveyStatus';
 
 import { Button, Notice } from './Controls';
-type VesselRow = Baseline & { id: string; owner: string; version?: number; name: string; vessel_type: string | null; last_shaft: string | null; anchor_notation: boolean | null; propelled: boolean | null; shaft_system: string | null; prop_connection: string | null; open_config: string | null };
+type VesselRow = Baseline & { id: string; owner: string; version?: number; name: string; vessel_type: string | null; last_shaft: string | null; anchor_notation: boolean | null; propelled: boolean | null; shaft_system: string | null; prop_connection: string | null; open_config: string | null; owner_company?: string | null };
 type AgRow = { vessel_id: string; agenda_no: string; plan?: string | null; surveys: string[] | null; inspection_start: string | null; inspection_completion: string | null; scenario: string | null; finished_at: string | null };
 type EvRow = { id: string; vessel_id: string; surveys: string[] | null; completion: string; created_at: string; shaft_plan?: string | null };
 
 export type ApplyValues = {
   name: string;
+  ownerCompany?: string | null; // perusahaan pemilik (data kapal)
   type: string | null;
   yearBuilt: number | null;
   expiry: string | null;
@@ -60,7 +61,7 @@ const evsOf = (id: string, ags: AgRow[], mev: EvRow[]): Ev[] => [
 ];
 
 export default function VesselStatus({ refreshKey, vesselName, onApply }: { refreshKey: number; vesselName: string; onApply: (v: ApplyValues) => void }) {
-  const { user, configured, isAdmin } = useAuth();
+  const { user, configured } = useAuth();
   const { confirm } = useDialog();
   const [vessels, setVessels] = useState<VesselRow[]>([]);
   const [ags, setAgs] = useState<AgRow[]>([]);
@@ -82,11 +83,10 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
   const load = useCallback(async () => {
     if (!supabase || !user) return null;
     const sb = supabase;
-    const [v, a, m, pl] = await Promise.all([
+    const [v, a, m] = await Promise.all([
       fetchAllRows((f, t) => sb.from('vessels').select('*').order('name').order('id').range(f, t)),
-      fetchAllRows((f, t) => sb.from('agendas').select('vessel_id,agenda_no,surveys,inspection_start,inspection_completion,scenario,finished_at').eq('finished', true).order('id').range(f, t)),
+      loadFinishedAgendas(sb),
       fetchAllRows((f, t) => sb.from('vessel_events').select('*').order('completion', { ascending: false }).order('id').range(f, t)),
-      fetchAllRows((f, t) => sb.from('agendas').select(plansQuery).eq('finished', true).order('id').range(f, t)),
     ]);
     // gagal membaca kapal / agenda selesai / pembaruan manual: batalkan, jangan hitung status dari data yang tidak lengkap
     const failed = v.error ? ['kapal', v.error.message] : a.error ? ['agenda selesai', a.error.message] : m.error ? ['pembaruan manual', m.error.message] : null;
@@ -95,7 +95,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
       return null;
     }
     const vs = (v.data ?? []) as unknown as VesselRow[];
-    const as = withPlans((a.data ?? []) as unknown as AgRow[], (pl.error ? [] : pl.data) as unknown as PlanRow[]);
+    const as: AgRow[] = a.data;
     const ev = (m.data ?? []) as unknown as EvRow[];
     setVessels(vs);
     setAgs(as);
@@ -108,6 +108,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
     const auto = r ? r.ad === r.expiry.getUTCDate() && r.am === r.expiry.getUTCMonth() + 1 : true;
     applyRef.current({
       name: v.name,
+      ownerCompany: v.owner_company ?? null,
       type: v.vessel_type,
       yearBuilt: v.year_built,
       expiry: r ? toISO(r.expiry) : null,
@@ -205,6 +206,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
     if (!f.expiry) return setMsg({ k: 'err', t: 'Isi tanggal expiry sertifikat (dd.mm.yyyy).' });
     if (f.postponed && f.postponed > maxExtension(f.expiry)) return setMsg({ k: 'err', t: `Extension/Postponed maksimal 3 bulan setelah expiry (paling lambat ${maxExtension(f.expiry).split('-').reverse().join('.')}).` });
     if (!selId && !f.name.trim()) return setMsg({ k: 'err', t: 'Isi nama kapal.' });
+    if (!selId && vessels.some((x) => x.name.trim().toLowerCase() === f.name.trim().toLowerCase())) return setMsg({ k: 'err', t: `Kapal "${f.name.trim()}" sudah ada di database. Pilih dari daftar kapal tersimpan.` });
     const n = (s: string) => (s ? Number(s) : null);
     const cntOf = (v: string) => Math.min(5, Math.max(0, Math.round(Number(v) || 0)));
     const extsArr = [...Array(cntOf(f.extE1)).fill('E1'), ...Array(cntOf(f.extE25)).fill('E25'), ...Array(cntOf(f.extE3)).fill('E3')] as string[];
@@ -311,7 +313,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
     if (!mu.completion) return setMsg({ k: 'err', t: 'Isi tanggal selesai (dd.mm.yyyy).' });
     setBusy(true);
     setMsg(null);
-    const r = await supabase.from('vessel_events').insert({ owner: vessels.find((x) => x.id === selId)?.owner ?? user.id, vessel_id: selId, surveys, completion: mu.completion, ...(mu.ps && mu.plan ? { shaft_plan: mu.plan } : {}) });
+    const r = await supabase.from('vessel_events').insert({ owner: user.id, vessel_id: selId, surveys, completion: mu.completion, ...(mu.ps && mu.plan ? { shaft_plan: mu.plan } : {}) });
     if (r.error) {
       setBusy(false);
       return setMsg({ k: 'err', t: r.error.message + (/shaft_plan/.test(r.error.message) ? ' (jalankan SQL 03_shaft.sql dulu)' : ' (sudah menjalankan SQL pembaruan manual?)') });
@@ -327,8 +329,9 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
   const removeManual = async (id: string) => {
     if (!supabase) return;
     if (!(await confirm({ title: 'Hapus pembaruan?', message: 'Hapus pembaruan manual ini dari riwayat kapal?', confirmText: 'Hapus', tone: 'danger' }))) return;
-    const r = await supabase.from('vessel_events').delete().eq('id', id);
+    const r = await supabase.from('vessel_events').delete().eq('id', id).select('id');
     if (r.error) return setMsg({ k: 'err', t: r.error.message });
+    if (!r.data?.length) return setMsg({ k: 'err', t: 'Pembaruan ini dibuat akun lain; hanya pembuatnya atau admin yang bisa menghapus.' });
     const fresh = await load();
     const v = fresh?.vs.find((x) => x.id === selId);
     if (v && fresh) emit(v, fresh.as, fresh.ev);
@@ -355,7 +358,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
           <select className={inp} value={selId} onChange={(e) => choose(e.target.value)}>
             <option value="">— pilih kapal —</option>
             {vessels.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}{isAdmin && v.owner !== user?.id ? ' · data akun lain' : ''}</option>
+              <option key={v.id} value={v.id}>{v.name}</option>
             ))}
           </select>
         </div>

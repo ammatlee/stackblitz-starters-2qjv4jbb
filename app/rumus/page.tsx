@@ -30,7 +30,7 @@ export default function RumusPage() {
           <p className="rdk-eyebrow">Technical Resources / Calculation Tools</p>
           <h1 className="rdk-page-title">Technical Calculators</h1>
           <p className="rdk-page-subtitle">Kumpulan alat bantu perhitungan untuk mendukung pekerjaan survey dan klasifikasi kapal.</p>
-          <div className="rdk-tools-notice"><span aria-hidden>ⓘ</span><span>Perhitungan dilakukan langsung di perangkat. Isian tidak disimpan dan hasil tetap perlu diverifikasi terhadap rules serta prosedur yang berlaku.</span></div>
+          <div className="rdk-tools-notice"><span aria-hidden>ⓘ</span><span>Perhitungan dilakukan langsung di perangkat. Isian tidak disimpan (kecuali data kapal yang Anda simpan dari Memo) dan hasil tetap perlu diverifikasi terhadap rules serta prosedur yang berlaku.</span></div>
         </div>
         <div className="rdk-tools-hero-action"><Button size="sm" onClick={() => setReset((n) => n + 1)}>Kosongkan semua</Button></div>
       </header>

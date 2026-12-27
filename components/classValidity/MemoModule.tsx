@@ -23,6 +23,7 @@ type Props = {
   chain: ChainState;
   setChain: Dispatch<SetStateAction<ChainState>>;
   onGoPropulsi?: () => void; // pindah ke tab Propulsi untuk mengisi diameter yang masih kosong
+  toSuggestions?: string[]; // saran nama perusahaan pemilik
   sections?: MemoSection[]; // Memo Cepat: daftar butir sudah disusun dari luar (tanpa agenda)
 };
 
@@ -32,7 +33,7 @@ const todayISO = () => {
 };
 
 /** MODUL 5 — Memorandum awal survei untuk owner: daftar item dibuat otomatis dari data survei, bisa diedit, lalu diunduh / disalin / dikirim lewat email sendiri. */
-export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorDefault, anchor, setAnchor, chain, setChain, onGoPropulsi, sections }: Props) {
+export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorDefault, anchor, setAnchor, chain, setChain, onGoPropulsi, sections, toSuggestions }: Props) {
   const { user } = useAuth();
   const { confirm } = useDialog();
   const [msg, setMsg] = useState('');
@@ -131,7 +132,8 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
           <>
             <p className="text-xs text-slate-600">{quick ? 'Daftar item dibuat otomatis dari jenis kapal dan lingkup survei.' : 'Daftar item dibuat otomatis dari jenis survei, nomor Renewal, umur kapal, dan data di tab Propulsi.'} Hilangkan centang untuk membuang butir, atau ubah teksnya langsung.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Field label="Kepada Yth (perusahaan owner)"><input className={inputCls} value={eff.to} onChange={(e) => setF('to', e.target.value)} placeholder="Mis. PT. Rimau Bahtera Shipping" /></Field>
+              <Field label="Kepada Yth (perusahaan owner)"><input className={inputCls} list={toSuggestions ? 'memo-owners' : undefined} value={eff.to} onChange={(e) => setF('to', e.target.value)} placeholder="Mis. PT. Rimau Bahtera Shipping" />
+                {toSuggestions && <datalist id="memo-owners">{toSuggestions.map((x) => <option key={x} value={x} />)}</datalist>}</Field>
               <Field label="Cq."><input className={inputCls} value={memo.cc} onChange={(e) => setF('cc', e.target.value)} /></Field>
               <Field label="Dari"><input className={inputCls} value={memo.from} onChange={(e) => setF('from', e.target.value)} /></Field>
               <Field label="Nama surveyor (tanda tangan)"><input className={inputCls} value={eff.surveyor} onChange={(e) => setF('surveyor', e.target.value)} /></Field>
