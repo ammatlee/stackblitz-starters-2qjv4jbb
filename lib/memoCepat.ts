@@ -11,7 +11,7 @@ import { bulkCarrierItems } from './classValidity/bulkCarrierScope';
 import { oilTankerItems } from './classValidity/oilTankerScope';
 import { gasCarrierItems, livestockItems } from './classValidity/otherTypesScope';
 import { dryCargoItems } from './classValidity/dryCargoScope';
-import type { Item } from './classValidity/surveyRules';
+import type { Item, ShaftSys } from './classValidity/surveyRules';
 import { TUG_TYPES, hasNoIntermediate, isNonPropelled } from './vesselTypes';
 
 export type QuickMemoScope = 'DS' | 'IS' | 'SS1' | 'SS2' | 'SS3' | 'SS4';
@@ -41,6 +41,8 @@ export type QuickMemoInput = {
   doubleHull: boolean; // bulk carrier / oil tanker / chemical tanker
   notation: boolean; // notasi jangkar
   oreCarrier?: boolean; // bulk carrier double skin: close-up Tabel 4-I.14-2
+  shaftSys?: ShaftSys; // default open loop
+  propelled?: boolean; // default mengikuti jenis kapal
   shaftCount: number;
   shaftD: number | null;
   rudderD: [number | null, number | null];
@@ -54,7 +56,7 @@ export const rnOf = (s: QuickMemoScope): number | null => (s.startsWith('SS') ? 
 const DEFAULT_AGE: Record<QuickMemoScope, number | null> = { DS: null, IS: null, SS1: 5, SS2: 10, SS3: 15, SS4: 20 };
 
 export function quickMemoCtx(i: QuickMemoInput): MemoCtx {
-  const propelled = !isNonPropelled(i.vType);
+  const propelled = i.propelled ?? !isNonPropelled(i.vType);
   const rn = rnOf(i.scope);
   const n = Math.max(1, i.shaftCount);
   return {
@@ -67,7 +69,7 @@ export function quickMemoCtx(i: QuickMemoInput): MemoCtx {
     intermediate: i.scope === 'IS' && !hasNoIntermediate(i.vType),
     shaft: i.shaft && propelled,
     propelled,
-    shaftSys: 'open',
+    shaftSys: i.shaftSys ?? 'open',
     propConn: '',
     openCfg: '',
     shaftPlan: '',
@@ -83,6 +85,9 @@ export function quickMemoCtx(i: QuickMemoInput): MemoCtx {
 
 const item = (id: string, text: string): MemoItem => ({ id: `q-${id}`, text });
 
+/** Data yang menentukan butir khusus jenis kapal. */
+type ShipInput = Pick<QuickMemoInput, 'vType' | 'scope' | 'age' | 'doubleHull' | 'oreCarrier'>;
+
 /** Teks tabel Rules (close-up, tank test) diambil dari modul Scope supaya tidak ada dua versi. */
 const pick = (list: Item[], prefix: string) => list.find((x) => x.s.startsWith(prefix))?.t ?? '';
 
@@ -93,7 +98,7 @@ function hullPart(t: string, double: boolean): string {
 }
 const lower = (t: string) => t.replace(/\.+$/, '');
 
-function closeUp(i: QuickMemoInput, rn: number): string {
+function closeUp(i: ShipInput, rn: number): string {
   switch (i.vType) {
     case 'Bulk Carrier': {
       const t = pick(bulkCarrierItems('RN', i.age, rn, i.doubleHull), 'Close-up');
@@ -140,7 +145,7 @@ function sec4Is(t: string, age: number | null, double: boolean): string[] {
 }
 
 /** Butir khusus jenis kapal. `rn` null = Intermediate / dok antara. */
-function shipItems(i: QuickMemoInput): MemoItem[] {
+function shipItems(i: ShipInput): MemoItem[] {
   const t = i.vType;
   const rn = rnOf(i.scope);
   const ren = rn !== null;
@@ -264,12 +269,20 @@ function isItems(c: MemoCtx): { hull: MemoItem[]; mach: MemoItem[] } {
   return { hull, mach };
 }
 
-export function buildQuickMemo(i: QuickMemoInput): MemoSection[] {
-  const c = quickMemoCtx(i);
+export const buildQuickMemo = (i: QuickMemoInput): MemoSection[] => compose(quickMemoCtx(i), i);
+
+/** Memo SS / IS / DS untuk tab Memo di Class Validity: isi sama dengan Memo Cepat, memakai data kapal dari form. */
+export const buildClassMemo = (c: MemoCtx, doubleHull: boolean): MemoSection[] => {
+  const scope = (c.renewal ? `SS${Math.min(c.rnNo ?? 4, 4)}` : c.intermediate ? 'IS' : 'DS') as QuickMemoScope;
+  return compose(c, { vType: c.vType, scope, age: c.age, doubleHull });
+};
+
+function compose(c: MemoCtx, i: ShipInput): MemoSection[] {
   const secs = buildMemo(c).map((s) => ({ ...s, items: [...s.items] }));
   const sec = (id: string) => secs.find((s) => s.id === id);
   if (c.intermediate) {
     const is = isItems(c);
+    if (!sec('hull')) secs.unshift({ id: 'hull', title: 'LAMBUNG', items: [] }); // IS tanpa dok: bagian lambung belum dibuat
     sec('hull')?.items.push(...is.hull);
     const mach = sec('mach');
     if (mach) mach.items.splice(mach.items.length - 1, 0, ...is.mach); // sebelum "Rekomendasi tambahan"
@@ -280,6 +293,11 @@ export function buildQuickMemo(i: QuickMemoInput): MemoSection[] {
     }
   }
   const special = shipItems(i);
+  // tug saat SS: butir emergency release yang lengkap (butir khusus) menggantikan butir pemeriksaan visual
+  if (c.renewal && special.some((x) => x.id === 'q-tow')) {
+    const mach = sec('mach');
+    if (mach) mach.items = mach.items.filter((x) => x.id !== 'm-tow');
+  }
   if (special.length) secs.splice(secs.findIndex((s) => s.id === 'docs'), 0, { id: 'type', title: `PERSYARATAN KHUSUS ${i.vType.toUpperCase()}`, items: special });
   return secs;
 }

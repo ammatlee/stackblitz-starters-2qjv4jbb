@@ -3,6 +3,7 @@ export const VESSEL_TYPES = [
   'Anchor Handling Tug',
   'SPOB',
   'LCT',
+  'Self Propelled Barge',
   'Barge',
   'Crane Barge',
   'Pontoon',

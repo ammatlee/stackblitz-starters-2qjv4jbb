@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildQuickMemo, quickMemoCtx, MEMO_SCOPES, MEMO_SHIP_GROUPS } from '../lib/memoCepat';
+import { buildClassMemo, buildQuickMemo, quickMemoCtx, MEMO_SCOPES, MEMO_SHIP_GROUPS } from '../lib/memoCepat';
 import type { QuickMemoInput } from '../lib/memoCepat';
 import { memoSubject, memoText, resolveMemo, MEMO0 } from '../lib/memo';
 
@@ -45,5 +45,35 @@ describe('memo cepat', () => {
     expect(t('General Cargo', 12)).toMatch(/Seluruh palka dan tween deck/);
     expect(t('Bulk Carrier', null)).toMatch(/Untuk kapal umur 10 tahun ke atas/);
     expect(t('Oil Tanker', 7)).not.toMatch(/setara Renewal/);
+  });
+  it('butir stern bush mengikuti sistem pelumasan poros', () => {
+    const t = (shaftSys: 'open' | 'oil') => all({ ...BASE, scope: 'DS', shaftSys }).find((x) => x.includes('(bearing)')) ?? '';
+    expect(t('open')).toMatch(/air laut/);
+    expect(t('open')).not.toMatch(/oil/i);
+    expect(t('oil')).toMatch(/Oil gland/);
+  });
+  it('Class Validity: IS tanpa dok dan DS menghasilkan memo tanpa note SS', () => {
+    for (const [docking, intermediate] of [[true, true], [true, false], [false, true]]) {
+      const c = { ...quickMemoCtx(BASE), docking, intermediate };
+      const secs = resolveMemo(buildClassMemo(c, true), MEMO0);
+      expect(secs.flatMap((s) => s.items).length > 0).toBe(true);
+      expect(memoText(c, MEMO0, secs)).not.toMatch(/Sertifikat sementara/);
+      expect(memoSubject(c)).toMatch(/Antara|Pengedokan/);
+      expect(secs.some((s) => s.title === 'LAMBUNG')).toBe(true);
+    }
+  });
+  it('memo SS Class Validity sama dengan Memo Cepat; tug tidak memuat dua butir emergency release', () => {
+    for (const vType of ['Tugboat', 'Oil Tanker', 'Bulk Carrier']) {
+      const i = { ...BASE, vType, scope: 'SS2' as const, age: 10 };
+      expect(buildClassMemo(quickMemoCtx(i), true)).toEqual(buildQuickMemo(i));
+    }
+    expect(all({ ...BASE, scope: 'SS2' }).filter((t) => /emergency.release/i.test(t)).length).toBe(1);
+  });
+  it('dock trial / sea trial hanya pada SS kapal berpenggerak', () => {
+    for (const s of MEMO_SCOPES) {
+      const t = all({ ...BASE, scope: s.key, shaft: true }).join(' ');
+      expect(/sea trial|dock trial/i.test(t), s.key).toBe(s.key.startsWith('SS'));
+    }
+    expect(all({ ...BASE, vType: 'Barge', scope: 'SS2' }).join(' ')).not.toMatch(/sea trial|dock trial/i);
   });
 });

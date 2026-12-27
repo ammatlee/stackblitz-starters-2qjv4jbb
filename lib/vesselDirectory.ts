@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from './fetchAll';
 
-export type VesselRef = { id: string; name: string; vessel_type?: string | null; owner_company?: string | null };
+export type VesselRef = { id: string; name: string; vessel_type?: string | null; owner_company?: string | null; shaft_system?: string | null };
 
 /** Daftar unik tanpa membedakan huruf besar/kecil, untuk saran ketik. */
 export function uniqueNames(list: string[]): string[] {

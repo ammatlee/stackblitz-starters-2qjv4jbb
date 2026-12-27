@@ -14,7 +14,7 @@ const ITALIC_TERMS = [
   'clearance', 'neck bearing', 'pintle bearing', 'small hatch', 'manhole', 'cofferdam', 'chain locker', 'void', 'engine room',
   'steering gear room', 'pressure test', 'air pipe head', 'forward', 'aft of', 'crankweb deflection', 'crankcase door', 'liner',
   'balancing test', 'sea valve', 'hydro test', 'overboard valve', 'emergency stop fan/blower', 'emergency stop F.O',
-  'quick closing valve test F.O', 'fire detection', 'fire alarm', 'fire water hydrant', 'sea trial', 'renewal', 'crankshaft deflection', 'replating',
+  'quick closing valve test F.O', 'fire detection', 'fire alarm', 'fire water hydrant', 'sea trial', 'dock trial', 'renewal', 'crankshaft deflection', 'replating',
 ].sort((a, b) => b.length - a.length);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const MARK = new RegExp('(0,5L)|\\b(' + ITALIC_TERMS.map(esc).join('|') + ')\\b', 'gi');

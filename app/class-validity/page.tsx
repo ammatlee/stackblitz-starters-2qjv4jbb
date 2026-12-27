@@ -35,6 +35,8 @@ import type { Visit, VisitMeta } from '../../components/classValidity/VisitsModu
 import MemoModule from '../../components/classValidity/MemoModule';
 import { MEMO0 } from '../../lib/memo';
 import type { MemoCtx, MemoState } from '../../lib/memo';
+import { buildClassMemo } from '../../lib/memoCepat';
+import { hasNoIntermediate } from '../../lib/vesselTypes';
 import { Badge } from '../../components/classValidity/ui';
 import { useAuth } from '../../components/AuthProvider';
 
@@ -85,6 +87,7 @@ export default function Page() {
   const [shaftSys, setShaftSys] = useState<ShaftSys>('open');
   const [propConn, setPropConn] = useState<Conn | ''>(''); // tipe sambungan propeller (Scope Propeller Shaft)
   const [openCfg, setOpenCfg] = useState<OpenCfg | ''>(''); // konfigurasi poros sistem open (menentukan interval 5 / 3 tahun)
+  const [dsBulk, setDsBulk] = useState(false); // lambung Bulk Carrier; tidak disimpan
   const [shaftPlan, setShaftPlan] = useState<PlanKey | ''>(''); // Method / extension yang dikerjakan
   const [shaftCond, setShaftCond] = useState<'new' | 'max'>('max');
   const [shafts, setShafts] = useState<ShaftRow[]>([SHAFT0]); // satu baris per poros (mis. port / starboard)
@@ -333,10 +336,12 @@ export default function Page() {
         skip: A.implied.map((r) => r.key),
       })
     : [];
-  const memoActive = A.active.renewal; // memorandum hanya untuk Renewal (docking dan poros ikut bila dipilih bersama Renewal)
+  // memorandum untuk Renewal (SS), dok antara (DS) dan Intermediate (IS)
+  const memoActive = A.active.renewal || A.active.docking || A.active.inter;
+  const memoIS = !A.active.renewal && A.active.inter && !hasNoIntermediate(vType);
   const memoCtx: MemoCtx = useMemo(
     () => ({
-      vesselName: name, vType, age: A.age, rnNo: A.rn, renewal: A.active.renewal, docking: A.active.docking, shaft: A.active.shaft, propelled,
+      vesselName: name, vType, age: A.age, rnNo: A.rn, renewal: A.active.renewal, docking: A.active.docking, intermediate: memoIS, shaft: A.active.shaft, propelled,
       shaftSys, propConn, openCfg, shaftPlan,
       shaftD: shafts.map((r) => num(r.l ?? '') ?? num(r.d)),
       rudderD: rudder.map((r) => num(r.d)),
@@ -346,7 +351,7 @@ export default function Page() {
       // data lama menyimpan jumlah segel di memo; dipakai hanya bila panjang minimum belum diisi
       chainLen: num(chain.len) ?? (num(memo.segels) !== null ? (num(memo.segels) as number) * SEGEL_M : null),
     }),
-    [name, vType, A.age, A.rn, A.active.renewal, A.active.docking, A.active.shaft, propelled, shaftSys, propConn, openCfg, shaftPlan, shafts, rudder, notation, anchor.o, chain.o, chain.len, memo.segels]
+    [name, vType, A.age, A.rn, A.active.renewal, A.active.docking, memoIS, A.active.shaft, propelled, shaftSys, propConn, openCfg, shaftPlan, shafts, rudder, notation, anchor.o, chain.o, chain.len, memo.segels]
   );
   const surveyorDefault = [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))[0]?.surveyor || '';
   const tabs: [1 | 2 | 3 | 4 | 5, string, string][] = [
@@ -470,7 +475,7 @@ export default function Page() {
         )}
         {shownTab === 2 && (
           <div id="class-validity-panel-2" role="tabpanel" aria-labelledby="class-validity-tab-2">
-          <ScopeModule
+          <ScopeModule dsBulk={dsBulk} setDsBulk={setDsBulk}
             A={A} checks={checks} setCheck={setCheck} setChecks={setChecks} name={name} vType={vType} sel={sel} propelled={propelled} notation={notation}
             expiry={expiry} extension={extension} yearBuilt={yearBuilt} lastNo={lastNo}
             shaftSys={shaftSys} setShaftSys={touched(setShaftSys)} shaftPlan={shaftPlan} setShaftPlan={setShaftPlan}
@@ -497,7 +502,7 @@ export default function Page() {
         )}
         {shownTab === 5 && (
           <div id="class-validity-panel-5" role="tabpanel" aria-labelledby="class-validity-tab-5">
-            <MemoModule ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner || (statusName.trim().toLowerCase() === name.trim().toLowerCase() ? ownerCo : '')} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
+            <MemoModule ctx={memoCtx} sections={buildClassMemo(memoCtx, dsBulk)} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner || (statusName.trim().toLowerCase() === name.trim().toLowerCase() ? ownerCo : '')} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
           </div>
         )}
 

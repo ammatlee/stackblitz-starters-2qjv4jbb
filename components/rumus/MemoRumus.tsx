@@ -9,19 +9,24 @@ import MemoModule from '../classValidity/MemoModule';
 import { Button, Chip, Notice } from '../Controls';
 import { MEMO0 } from '../../lib/memo';
 import type { MemoState } from '../../lib/memo';
-import { HULL_CHOICE_TYPES, MEMO_SCOPES, MEMO_SHIP_GROUPS, buildQuickMemo, quickMemoCtx } from '../../lib/memoCepat';
+import { HULL_CHOICE_TYPES, MEMO_SCOPES, buildQuickMemo, quickMemoCtx } from '../../lib/memoCepat';
 import type { QuickMemoInput, QuickMemoScope } from '../../lib/memoCepat';
 import { CHAIN0 } from '../../lib/classValidity/surveyRules';
 import type { ChainState } from '../../lib/classValidity/surveyRules';
 import { num } from '../../lib/classValidity/dateUtils';
 import { hasNoIntermediate, isNonPropelled } from '../../lib/vesselTypes';
 import { Block, NumField, SelectField } from './parts';
+import VesselNameInput from '../VesselNameInput';
+import VesselTypeSelect from '../VesselTypeSelect';
+import { SHAFT_SYS } from '../../lib/classValidity/surveyRules';
+import type { ShaftSys } from '../../lib/classValidity/surveyRules';
 import { inputCls } from '../classValidity/ui';
 
 /** Memo Cepat: pilih jenis kapal dan lingkup, memorandum langsung jadi. Tanpa agenda; memo tidak disimpan, hanya data kapal bila diinginkan. */
 export default function MemoRumus() {
   const [name, setName] = useState('');
   const [vType, setVType] = useState('');
+  const [propPick, setPropPick] = useState<boolean | null>(null); // jenis buatan sendiri membawa status penggeraknya
   const [scope, setScope] = useState<QuickMemoScope>('IS');
   const isSS = scope.startsWith('SS');
   const [age, setAge] = useState('');
@@ -29,6 +34,8 @@ export default function MemoRumus() {
   const [doubleHull, setDoubleHull] = useState(true);
   const [notation, setNotation] = useState(true);
   const [oreCarrier, setOreCarrier] = useState(false);
+  const [shaftSys, setShaftSys] = useState<ShaftSys>('open');
+  const [saved, setSaved] = useState(0); // muat ulang daftar kapal setelah simpan
   const [shaftCount, setShaftCount] = useState('1');
   const [shaftD, setShaftD] = useState('');
   const [neck, setNeck] = useState('');
@@ -55,15 +62,17 @@ export default function MemoRumus() {
   const vessel = findVessel(vessels, name);
   const ownerDefault = vessel?.owner_company ?? '';
   const ownerName = (memo.to || ownerDefault).trim();
-  const nameList = useMemo(() => uniqueNames(vessels.map((v) => v.name)), [vessels]);
   const ownerList = useMemo(() => uniqueNames(vessels.map((v) => v.owner_company ?? '')), [vessels]);
 
   // nama kapal yang sudah tersimpan: jenis kapal ikut terisi bila belum dipilih
   const changeName = (n: string) => {
     setName(n);
     setSaveMsg(null);
-    const t = findVessel(vessels, n)?.vessel_type;
-    if (!vType && t && MEMO_SHIP_GROUPS.some((g) => g.types.includes(t))) setVType(t);
+    const found = findVessel(vessels, n);
+    const sys = SHAFT_SYS.find(([k]) => k === found?.shaft_system)?.[0];
+    if (sys) setShaftSys(sys);
+    const t = found?.vessel_type;
+    if (!vType && t) setVType(t);
   };
 
   const save = async () => {
@@ -75,19 +84,20 @@ export default function MemoRumus() {
     if (e) return setSaveMsg({ k: 'err', t: `Gagal menyimpan data kapal: ${e}` });
     setSaveMsg({ k: 'ok', t: vessel ? 'Data kapal diperbarui.' : 'Kapal baru tersimpan.' });
     reload();
+    setSaved((x) => x + 1);
   };
 
   // ganti jenis kapal / lingkup: coretan butir dikembalikan ke otomatis, isian kepala surat tetap
   const resetEdits = () => setMemo((m) => ({ ...m, off: {}, text: {}, extra: {} }));
-  const propelled = !!vType && !isNonPropelled(vType);
+  const propelled = !!vType && (propPick ?? !isNonPropelled(vType));
 
   const input: QuickMemoInput = useMemo(
     () => ({
-      vesselName: name, vType, scope, age: num(age), shaft, doubleHull, notation, oreCarrier,
+      vesselName: name, vType, scope, age: num(age), shaft, doubleHull, notation, oreCarrier, shaftSys, propelled: propPick ?? undefined,
       shaftCount: Number(shaftCount), shaftD: num(shaftD), rudderD: [num(neck), num(pintle)],
       anchorO: num(anchor.o), chainO: num(chain.o), chainLen: num(chain.len),
     }),
-    [name, vType, scope, age, shaft, doubleHull, notation, oreCarrier, shaftCount, shaftD, neck, pintle, anchor.o, chain.o, chain.len]
+    [name, vType, scope, age, shaft, doubleHull, notation, oreCarrier, shaftSys, propPick, shaftCount, shaftD, neck, pintle, anchor.o, chain.o, chain.len]
   );
   const ctx = useMemo(() => quickMemoCtx(input), [input]);
   const sections = useMemo(() => (vType ? buildQuickMemo(input) : []), [input, vType]);
@@ -96,19 +106,14 @@ export default function MemoRumus() {
     <>
       <Block title="Memo cepat" formula="Pilih jenis kapal dan lingkup survei; memorandum langsung bisa diedit dan diunduh">
         <div className="grid gap-2 sm:grid-cols-2">
-          <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vType} onChange={(v) => { setVType(v); setOreCarrier(false); resetEdits(); }}>
-            <option value="">— pilih —</option>
-            {MEMO_SHIP_GROUPS.map((g) => (
-              <optgroup key={g.label} label={g.label}>
-                {g.types.map((t) => <option key={t}>{t}</option>)}
-              </optgroup>
-            ))}
-          </SelectField>
-          <label className="block">
+          <div>
+            <span className="mb-1 block text-xs font-semibold text-slate-600">Jenis kapal (<i>ship type</i>)</span>
+            <VesselTypeSelect className={inputCls} value={vType} onChange={(v, info) => { setVType(v); setPropPick(info?.propelled ?? null); setOreCarrier(false); resetEdits(); }} />
+          </div>
+          <div>
             <span className="mb-1 block text-xs font-semibold text-slate-600">Nama kapal</span>
-            <input className={inputCls} list="memo-vessels" value={name} onChange={(e) => changeName(e.target.value)} placeholder="Boleh dikosongkan (tampil ……)" />
-            <datalist id="memo-vessels">{nameList.map((x) => <option key={x} value={x} />)}</datalist>
-          </label>
+            <VesselNameInput className={inputCls} value={name} onChange={changeName} refreshKey={saved} />
+          </div>
         </div>
 
         <p className="mb-1 mt-3 text-xs font-semibold text-slate-600">Lingkup survei</p>
@@ -117,6 +122,14 @@ export default function MemoRumus() {
         </div>
         {scope === 'IS' && hasNoIntermediate(vType) && (
           <Notice tone="warn" size="xs" className="mt-2">Pontoon tidak memiliki Intermediate Survey; memo yang dibuat hanya untuk dok antara.</Notice>
+        )}
+
+        {propelled && (
+          <div className="mt-3 sm:w-1/2">
+            <SelectField label="Sistem pelumasan poros" value={shaftSys} onChange={(v) => { setShaftSys(v as ShaftSys); resetEdits(); }}>
+              {SHAFT_SYS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </SelectField>
+          </div>
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -142,7 +155,7 @@ export default function MemoRumus() {
                   <option value="2">2</option>
                   <option value="3">3</option>
                 </SelectField>
-                <NumField label="Diameter poros / liner" unit="mm" value={shaftD} onChange={setShaftD} hint="Sistem open (pelumasan air laut)." />
+                <NumField label={shaftSys === 'oil' ? 'Diameter poros / liner' : 'Diameter poros'} unit="mm" value={shaftD} onChange={setShaftD} />
                 <NumField label="Diameter neck bearing" unit="mm" value={neck} onChange={setNeck} />
                 <NumField label="Diameter pintle bearing" unit="mm" value={pintle} onChange={setPintle} />
               </>
@@ -162,7 +175,7 @@ export default function MemoRumus() {
 
       {vType && (
         <div className="mt-4 space-y-4">
-          <MemoModule ctx={ctx} sections={sections} memo={memo} setMemo={setMemo} ownerDefault={ownerDefault} surveyorDefault="" anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} toSuggestions={ownerList} />
+          <MemoModule quick ctx={ctx} sections={sections} memo={memo} setMemo={setMemo} ownerDefault={ownerDefault} surveyorDefault="" anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} toSuggestions={ownerList} />
           {user && (
             <div>
               <Button type="button" variant="primary" size="sm" disabled={busy} onClick={save}>Simpan data kapal</Button>

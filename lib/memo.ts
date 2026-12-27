@@ -68,10 +68,20 @@ const utWords: Record<string, (r: TRow) => string> = {
   U10: () => 'Pelat kotak laut, pelat kulit pada daerah lubang pembuangan yang dianggap perlu oleh Surveyor;',
 };
 
+/** Pemeriksaan stern bush saat dok, menurut sistem pelumasan poros. */
+const STERN_TEXT: Record<ShaftSys, string> = {
+  open: 'Baling-baling dan bantalan poros (bearing) yang dilumasi air laut agar diperiksa. Gland packing / mechanical seal dan saluran air pelumas agar diperiksa, diperbaiki bila bocor atau rusak.',
+  oil: 'Baling-baling dan bantalan poros (bearing) agar diperiksa; wear-down diukur dan dicatat. Oil gland / oil seal agar diperiksa kekedapannya, dan catatan analisa serta konsumsi minyak pelumas disiapkan.',
+  fw: 'Baling-baling dan bantalan poros (bearing) agar diperiksa. Seal poros agar diperiksa kekedapannya, dan catatan kondisi air tawar pelumas (analisa dan konsumsi) disiapkan.',
+};
+
 export function memoParts(c: Pick<MemoCtx, 'renewal' | 'docking' | 'intermediate' | 'shaft' | 'propelled'>): string[] {
   const p: string[] = [];
   if (c.renewal) p.push('Survey Pembaruan Klasifikasi dan Garis Muat', 'Survey Pengedokan');
-  else if (c.docking) p.push(...(c.intermediate ? ['Survey Antara', 'Survey Pengedokan'] : ['Survey Pengedokan']));
+  else {
+    if (c.intermediate) p.push('Survey Antara');
+    if (c.docking) p.push('Survey Pengedokan');
+  }
   if (c.shaft && c.propelled) p.push('Survey Poros Baling-Baling'); // kapal tanpa penggerak tidak punya Propeller Shaft Survey
   return p;
 }
@@ -245,7 +255,7 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
       mach.push({ id: 'm-prop', text: 'Baling-baling (ki/ka) agar dilaksanakan pengujian tak merusak (NDT) di area pangkal dan ujung daun serta dilaksanakan balancing test dan dibuatkan laporan.' });
     }
   } else if ((c.renewal || c.docking) && c.propelled) {
-    mach.push({ id: 'm-stern', text: 'Baling-baling dan stern bush agar diperiksa; clearance stern bush dan efisiensi oil gland agar diukur dan dicatat.' });
+    mach.push({ id: 'm-stern', text: STERN_TEXT[c.shaftSys] });
   }
   if (c.renewal || c.docking) {
     mach.push({ id: 'm-sea', text: np ? 'Katup laut (sea valve), bila ada, agar dibuka, dibersihkan dan dirawat serta dilaksanakan hydro test.' : 'Katup laut (sea valve) agar dibuka, dibersihkan dan dirawat serta dilaksanakan hydro test.' });
@@ -261,7 +271,8 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
     // sama dengan checklist Scope: towing winch hanya untuk tugboat / anchor handling tug (bila terpasang)
     if (TUG_TYPES.includes(c.vType)) mach.push({ id: 'm-tow', text: 'Towing winch (bila terpasang) agar diperiksa secara visual dan dikonfirmasi pengoperasian emergency-release-nya.' });
   }
-  if ((c.renewal || c.docking || shaftOn) && c.propelled) mach.push({ id: 'm-trial', text: 'Setelah turun dok agar dilaksanakan sea trial dan disaksikan BKI Class.' });
+  // BKI Rules Pt.1 Vol.I (Juli 2026) Sec.3 B.1.5.9 (= IACS UR Z18 4.1): Renewal wajib dock trial; sea trial hanya dipertimbangkan bila ada perbaikan besar. Tidak dimuat untuk DS / IS.
+  if (c.renewal && c.propelled) mach.push({ id: 'm-trial', text: 'Agar dilaksanakan dock trial mesin induk dan mesin bantu disaksikan Surveyor BKI. Bila ada perbaikan besar pada mesin induk, mesin bantu atau steering gear, agar dipertimbangkan sea trial disaksikan Surveyor BKI.' });
   mach.push({ id: 'm-rec', text: 'Rekomendasi tambahan (jika ada) akan diberikan pada kesempatan pertama setelah dilaksanakan pemeriksaan di kapal.' });
   if (mach.length > 1 || hull.length === 0) sections.push({ id: 'mach', title: 'INSTALASI MESIN DAN LISTRIK', items: mach });
 

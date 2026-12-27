@@ -6,7 +6,7 @@ import { useAuth } from './AuthProvider';
 import { VESSEL_TYPES } from '../lib/vesselTypes';
 
 import { Button } from './Controls';
-const OTHER = '__other__';
+import SearchSelect from './SearchSelect';
 
 /** Pilihan jenis kapal. "Others" memungkinkan mengetik jenis baru yang disimpan di database dan muncul lagi di pilihan berikutnya. */
 export default function VesselTypeSelect({ value, onChange, className }: { value: string; onChange: (v: string, info?: { propelled: boolean | null }) => void; className?: string }) {
@@ -48,25 +48,18 @@ export default function VesselTypeSelect({ value, onChange, className }: { value
 
   return (
     <div>
-      <select
+      <SearchSelect
         className={className}
-        value={adding ? OTHER : value}
-        onChange={(e) => {
-          if (e.target.value === OTHER) setAdding(true);
-          else {
-            setAdding(false);
-            const c = custom.find((x) => x.name === e.target.value);
-            onChange(e.target.value, { propelled: c ? c.propelled : null }); // jenis bawaan: otomatis
-          }
+        placeholder="Ketik atau pilih jenis kapal…"
+        value={adding ? '' : value}
+        options={all}
+        onChange={(v) => {
+          setAdding(false);
+          const c = custom.find((x) => x.name === v);
+          onChange(v, { propelled: c ? c.propelled : null }); // jenis bawaan: otomatis
         }}
-      >
-        <option value="">— pilih jenis kapal —</option>
-        {all.map((t) => (
-          <option key={t} value={t}>{t}</option>
-        ))}
-        {value && !all.includes(value) && <option value={value}>{value}</option>}
-        <option value={OTHER}>Others (ketik jenis sendiri)…</option>
-      </select>
+        extra={{ label: 'Others (ketik jenis sendiri)…', onSelect: (q) => { setText(q); setAdding(true); } }}
+      />
       {adding && (
         <div className="mt-2 flex gap-2">
           <input className={className} placeholder="Nama jenis kapal" value={text} onChange={(e) => setText(e.target.value)} />

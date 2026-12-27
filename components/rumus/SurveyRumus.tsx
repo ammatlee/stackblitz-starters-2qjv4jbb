@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Chip, Notice } from '../Controls';
-import { Gauge } from '../classValidity/ui';
+import { Gauge, inputCls } from '../classValidity/ui';
 import { num, cx } from '../../lib/classValidity/dateUtils';
 import { K_OPTS, SHAFT_SYS, SHAFT_COEF, LINER_WEAR_PCT, RUDDER_RULE_SHORT, ANCHOR_MIN_RATIO, CHAIN_MIN_RATIO, SEGEL_M, DMIN0, idn, shaftMaxRule, renewalTables } from '../../lib/classValidity/surveyRules';
 import type { DminCfg, ShaftKind, ShaftSys } from '../../lib/classValidity/surveyRules';
@@ -10,6 +10,7 @@ import { clearanceCheck, linerWearCheck, wearDownFinal, dminCheck, rudderCheck, 
 import { shaftView, extensionRules, PLANS, CONN_LABEL, OPEN_CFG_LABEL } from '../../lib/shaftRules';
 import type { Conn, OpenCfg, PlanKey, Sys } from '../../lib/shaftRules';
 import { VESSEL_TYPES, isNonPropelled } from '../../lib/vesselTypes';
+import SearchSelect from '../SearchSelect';
 import { ageNo, roman } from '../../lib/surveyStatus';
 import { Block, NumField, SelectField, Verdict, Out, toneOf, Note, Tabs, Panel, nf, Fold } from './parts';
 
@@ -256,10 +257,10 @@ function TankPanel() {
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <NumField label="Umur kapal" unit="tahun" value={age} onChange={setAge} hint={rnPick === null && rn !== null ? `Umur ${age} tahun → Renewal ${roman(rn)}` : 'Mengisi nomor Renewal otomatis dan dipakai air pipe head.'} />
-        <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vt} onChange={setVt}>
-          <option value="">— pilih —</option>
-          {VESSEL_TYPES.map((t) => <option key={t}>{t}</option>)}
-        </SelectField>
+        <div>
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Jenis kapal (<i>ship type</i>)</span>
+          <SearchSelect className={inputCls} value={vt} options={VESSEL_TYPES} onChange={setVt} />
+        </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <Chip tone="dark" selected={!propelled} onClick={() => setPropPick(propelled ? false : null)}>Tanpa penggerak (<i>non-propelled</i>)</Chip>

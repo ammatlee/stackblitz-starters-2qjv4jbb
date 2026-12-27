@@ -105,7 +105,7 @@ export const DOCKING: Item[] = [
   { s: 'Shell Plating & Appendages', t: 'Pelat kulit termasuk bottom dan bow, keel, bilge keel, stern frame, rudder.', a: 'ALL' },
   { s: 'Sea Chests & Valves', t: 'Sea chest, grating, sea connection, overboard valve/cock dan hull fastening.', a: 'ALL FITTED ITEMS', n: 'Open-up minimal sekali per periode Renewal.' },
   { s: 'Rudder & Steering Parts', t: 'Rudder, pintle, stock/shaft, coupling, stern frame; ukur dan catat bearing clearance (→ Modul 3).', a: 'ALL FITTED ITEMS', n: 'Angkat rudder / pressure test bila diminta Surveyor.' },
-  { s: 'Propeller & Stern Bush', t: 'Propeller dan stern bush; ukur dan catat clearance stern bush dan efisiensi oil gland (→ Modul 3).', a: 'ALL FITTED ITEMS' },
+  { s: 'Propeller & Stern Bush', t: 'Propeller dan stern bush; ukur dan catat clearance stern bush; periksa kekedapan seal (oil gland untuk sistem oil, gland packing / mechanical seal untuk open loop) (→ Modul 3).', a: 'ALL FITTED ITEMS' },
   { s: 'Side Thrusters / Other Propulsors', t: 'Side thruster dan propulsor lain secara eksternal.', a: 'IF FITTED' },
   { s: 'Additional Bottom Surveys', t: 'Kehadiran Surveyor untuk Bottom Survey tambahan di luar minimum class.', a: 'WHEN PERFORMED' },
   { s: 'SOLAS / Ship-Type Requirements', t: 'Konfirmasi interval bottom statutori/tipe kapal yang lebih pendek.', a: 'VERIFY' },

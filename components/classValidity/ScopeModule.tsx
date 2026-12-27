@@ -39,6 +39,8 @@ export type ScopeProps = {
   setPropConn: Dispatch<SetStateAction<Conn | ''>>;
   openCfg: OpenCfg | '';
   setOpenCfg: Dispatch<SetStateAction<OpenCfg | ''>>;
+  dsBulk?: boolean; // lambung Bulk Carrier double skin (bila diatur dari halaman, dipakai juga oleh Memo)
+  setDsBulk?: (v: boolean) => void;
   quick?: boolean; // mode cepat (tab Rumus): tanpa agenda/tanggal, jadi teks yang merujuk Year Built, expiry, dan tab Status disesuaikan
 };
 
@@ -63,8 +65,10 @@ function Row(r: RowProps) {
 export default function ScopeModule(p: ScopeProps) {
   const { A, checks, setCheck, setChecks, name, vType, sel, expiry, extension, yearBuilt, lastNo, shaftSys, setShaftSys, shaftPlan, setShaftPlan, propConn, setPropConn, openCfg, setOpenCfg } = p;
   const quick = !!p.quick;
+  const [dsLocal, setDsLocal] = React.useState(false); // jenis lambung Bulk Carrier; tidak disimpan
+  const dsBulk = p.dsBulk ?? dsLocal;
+  const setDsBulk = p.setDsBulk ?? setDsLocal;
   const [gasFuel, setGasFuel] = React.useState(false); // kapal berbahan bakar gas/low flash point; tidak disimpan
-  const [dsBulk, setDsBulk] = React.useState(false); // jenis lambung Bulk Carrier; tidak disimpan
   const age = A.age;
   const propelled = p.propelled !== false; // kapal tanpa penggerak: item kemudi, propeller, dan mesin penggerak disembunyikan
   const hasAnchor = !!p.notation; // tanpa notasi jangkar: item Anchors & Chain Cables (termasuk uji pemompaan chain locker) disembunyikan

@@ -9,10 +9,12 @@ import { quickScope, quickSel, QUICK_SURVEYS } from '../../lib/classValidity/qui
 import type { QuickKey } from '../../lib/classValidity/quickScope';
 import { num } from '../../lib/classValidity/dateUtils';
 import { VESSEL_TYPES, isNonPropelled } from '../../lib/vesselTypes';
+import SearchSelect from '../SearchSelect';
+import { inputCls } from '../classValidity/ui';
 import { roman } from '../../lib/surveyStatus';
 import type { ShaftSys } from '../../lib/classValidity/surveyRules';
 import type { Conn, OpenCfg, PlanKey } from '../../lib/shaftRules';
-import { Block, NumField, SelectField } from './parts';
+import { Block, NumField } from './parts';
 
 /**
  * Scope survei cepat: pilih jenis kapal, umur, dan survei, langsung muncul checklist scope.
@@ -43,10 +45,10 @@ export default function ScopeRumus() {
     <>
       <Block title={<>Lingkup survei cepat (<i>quick survey scope</i>)</>} formula="Pilih survei yang dikerjakan; checklist scope muncul sesuai jenis dan umur kapal">
         <div className="grid gap-2 sm:grid-cols-2">
-          <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vType} onChange={setVType}>
-            <option value="">— pilih —</option>
-            {VESSEL_TYPES.map((t) => <option key={t}>{t}</option>)}
-          </SelectField>
+          <div>
+            <span className="mb-1 block text-xs font-semibold text-slate-600">Jenis kapal (<i>ship type</i>)</span>
+            <SearchSelect className={inputCls} value={vType} options={VESSEL_TYPES} onChange={setVType} />
+          </div>
           <NumField label="Umur kapal" unit="tahun" value={age} onChange={setAge} hint={rnPick === null && A.rn !== null ? `Umur ${age} tahun → Renewal ${roman(A.rn)}` : 'Menentukan nomor Renewal serta lingkup tangki, UT, dan air pipe head.'} />
         </div>
 

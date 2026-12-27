@@ -24,6 +24,7 @@ type Props = {
   setChain: Dispatch<SetStateAction<ChainState>>;
   onGoPropulsi?: () => void; // pindah ke tab Propulsi untuk mengisi diameter yang masih kosong
   toSuggestions?: string[]; // saran nama perusahaan pemilik
+  quick?: boolean; // Memo Cepat: data jangkar diisi di atas, bukan di kartu ini
   sections?: MemoSection[]; // Memo Cepat: daftar butir sudah disusun dari luar (tanpa agenda)
 };
 
@@ -33,14 +34,13 @@ const todayISO = () => {
 };
 
 /** MODUL 5 — Memorandum awal survei untuk owner: daftar item dibuat otomatis dari data survei, bisa diedit, lalu diunduh / disalin / dikirim lewat email sendiri. */
-export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorDefault, anchor, setAnchor, chain, setChain, onGoPropulsi, sections, toSuggestions }: Props) {
+export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorDefault, anchor, setAnchor, chain, setChain, onGoPropulsi, sections, toSuggestions, quick = false }: Props) {
   const { user } = useAuth();
   const { confirm } = useDialog();
   const [msg, setMsg] = useState('');
   const savedName = String((user?.user_metadata as Record<string, unknown> | undefined)?.surveyor_name ?? '');
   const eff: MemoState = { ...memo, to: memo.to || ownerDefault, surveyor: memo.surveyor || savedName || surveyorDefault, date: memo.date || todayISO() };
   const secs = useMemo(() => sections ?? buildMemo(ctx), [sections, ctx]);
-  const quick = !!sections;
   const resolved = resolveMemo(secs, eff);
   const text = memoText(ctx, eff, resolved);
   const subject = memoSubject(ctx);
@@ -100,7 +100,7 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
     setMsg('Email dibuka di aplikasi surat Anda. Lampiran file Word dipasang manual.');
   };
 
-  const none = !quick && !ctx.renewal;
+  const none = !sections && !ctx.renewal;
   const numIn = (v: string, set: (s: string) => void) => <input inputMode="decimal" className={cx(inputCls, 'bg-yellow-50')} value={v} onChange={(e) => set(e.target.value)} />;
 
   const row = (it: MemoItem, sub: boolean) => {
@@ -127,7 +127,7 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
     <>
       <Card title="Memorandum untuk Owner" sub={subject}>
         {none ? (
-          <p className="text-sm text-slate-600">Pilih survei Renewal di tab Status agar daftar item memorandum dapat dibuat.</p>
+          <p className="text-sm text-slate-600">Pilih survei Renewal, Docking atau Intermediate di tab Status agar daftar item memorandum dapat dibuat.</p>
         ) : (
           <>
             <p className="text-xs text-slate-600">{quick ? 'Daftar item dibuat otomatis dari jenis kapal dan lingkup survei.' : 'Daftar item dibuat otomatis dari jenis survei, nomor Renewal, umur kapal, dan data di tab Propulsi.'} Hilangkan centang untuk membuang butir, atau ubah teksnya langsung.</p>
