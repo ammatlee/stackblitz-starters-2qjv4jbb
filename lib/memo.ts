@@ -20,6 +20,7 @@ export type MemoCtx = {
   rnNo: number | null; // nomor Renewal (null = belum diketahui → memakai aturan IV)
   renewal: boolean;
   docking: boolean;
+  intermediate?: boolean; // Intermediate Survey bersamaan dok antara (dipakai Memo Cepat)
   shaft: boolean;
   propelled: boolean;
   shaftSys: ShaftSys;
@@ -67,10 +68,10 @@ const utWords: Record<string, (r: TRow) => string> = {
   U10: () => 'Pelat kotak laut, pelat kulit pada daerah lubang pembuangan yang dianggap perlu oleh Surveyor;',
 };
 
-export function memoParts(c: Pick<MemoCtx, 'renewal' | 'docking' | 'shaft' | 'propelled'>): string[] {
+export function memoParts(c: Pick<MemoCtx, 'renewal' | 'docking' | 'intermediate' | 'shaft' | 'propelled'>): string[] {
   const p: string[] = [];
   if (c.renewal) p.push('Survey Pembaruan Klasifikasi dan Garis Muat', 'Survey Pengedokan');
-  else if (c.docking) p.push('Survey Pengedokan');
+  else if (c.docking) p.push(...(c.intermediate ? ['Survey Antara', 'Survey Pengedokan'] : ['Survey Pengedokan']));
   if (c.shaft && c.propelled) p.push('Survey Poros Baling-Baling'); // kapal tanpa penggerak tidak punya Propeller Shaft Survey
   return p;
 }

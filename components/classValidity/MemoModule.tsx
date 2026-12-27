@@ -6,7 +6,7 @@ import { buildMemo, dateLong, memoGaps, memoSubject, memoText, resolveMemo } fro
 import { SEGEL_M, segelsFor } from '../../lib/classValidity/surveyRules';
 import type { ChainState } from '../../lib/classValidity/surveyRules';
 import { num } from '../../lib/classValidity/dateUtils';
-import type { MemoCtx, MemoItem, MemoState } from '../../lib/memo';
+import type { MemoCtx, MemoItem, MemoSection, MemoState } from '../../lib/memo';
 import { useAuth } from '../AuthProvider';
 import { useDialog } from '../DialogProvider';
 
@@ -23,6 +23,7 @@ type Props = {
   chain: ChainState;
   setChain: Dispatch<SetStateAction<ChainState>>;
   onGoPropulsi?: () => void; // pindah ke tab Propulsi untuk mengisi diameter yang masih kosong
+  sections?: MemoSection[]; // Memo Cepat: daftar butir sudah disusun dari luar (tanpa agenda)
 };
 
 const todayISO = () => {
@@ -31,13 +32,14 @@ const todayISO = () => {
 };
 
 /** MODUL 5 — Memorandum awal survei untuk owner: daftar item dibuat otomatis dari data survei, bisa diedit, lalu diunduh / disalin / dikirim lewat email sendiri. */
-export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorDefault, anchor, setAnchor, chain, setChain, onGoPropulsi }: Props) {
+export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorDefault, anchor, setAnchor, chain, setChain, onGoPropulsi, sections }: Props) {
   const { user } = useAuth();
   const { confirm } = useDialog();
   const [msg, setMsg] = useState('');
   const savedName = String((user?.user_metadata as Record<string, unknown> | undefined)?.surveyor_name ?? '');
   const eff: MemoState = { ...memo, to: memo.to || ownerDefault, surveyor: memo.surveyor || savedName || surveyorDefault, date: memo.date || todayISO() };
-  const secs = useMemo(() => buildMemo(ctx), [ctx]);
+  const secs = useMemo(() => sections ?? buildMemo(ctx), [sections, ctx]);
+  const quick = !!sections;
   const resolved = resolveMemo(secs, eff);
   const text = memoText(ctx, eff, resolved);
   const subject = memoSubject(ctx);
@@ -97,7 +99,7 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
     setMsg('Email dibuka di aplikasi surat Anda. Lampiran file Word dipasang manual.');
   };
 
-  const none = !ctx.renewal;
+  const none = !quick && !ctx.renewal;
   const numIn = (v: string, set: (s: string) => void) => <input inputMode="decimal" className={cx(inputCls, 'bg-yellow-50')} value={v} onChange={(e) => set(e.target.value)} />;
 
   const row = (it: MemoItem, sub: boolean) => {
@@ -127,7 +129,7 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
           <p className="text-sm text-slate-600">Pilih survei Renewal di tab Status agar daftar item memorandum dapat dibuat.</p>
         ) : (
           <>
-            <p className="text-xs text-slate-600">Daftar item dibuat otomatis dari jenis survei, nomor Renewal, umur kapal, dan data di tab Propulsi. Hilangkan centang untuk membuang butir, atau ubah teksnya langsung.</p>
+            <p className="text-xs text-slate-600">{quick ? 'Daftar item dibuat otomatis dari jenis kapal dan lingkup survei.' : 'Daftar item dibuat otomatis dari jenis survei, nomor Renewal, umur kapal, dan data di tab Propulsi.'} Hilangkan centang untuk membuang butir, atau ubah teksnya langsung.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Field label="Kepada Yth (perusahaan owner)"><input className={inputCls} value={eff.to} onChange={(e) => setF('to', e.target.value)} placeholder="Mis. PT. Rimau Bahtera Shipping" /></Field>
               <Field label="Cq."><input className={inputCls} value={memo.cc} onChange={(e) => setF('cc', e.target.value)} /></Field>
@@ -137,7 +139,7 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
               <Field label="Tanggal memo" hint={dateLong(eff.date)}><input type="date" className={inputCls} value={eff.date} onChange={(e) => setF('date', e.target.value)} /></Field>
               <Field label="Email penerima (opsional)" hint="Hanya dipakai untuk mengisi kolom penerima saat membuka email."><input type="email" className={inputCls} value={memo.email} onChange={(e) => setF('email', e.target.value)} placeholder="owner@perusahaan.co.id" /></Field>
             </div>
-            {ctx.renewal && ctx.notation && (
+            {!quick && ctx.renewal && ctx.notation && (
               <div className="mt-4 rounded-xl border border-slate-200 p-3">
                 <p className="text-xs font-semibold text-slate-700">Data jangkar &amp; rantai (daftar perlengkapan BKI)</p>
                 <div className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -153,7 +155,7 @@ export default function MemoModule({ ctx, memo, setMemo, ownerDefault, surveyorD
                 </p>
               </div>
             )}
-            {ctx.renewal && !ctx.notation && (
+            {!quick && ctx.renewal && !ctx.notation && (
               <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Kapal tanpa notasi jangkar: butir jangkar dan rantai jangkar tidak dimuat dalam memo. Bila kapal ini sebenarnya bernotasi jangkar, aktifkan notasi di data kapal (tab Status).</p>
             )}
             {gaps.length > 0 && (

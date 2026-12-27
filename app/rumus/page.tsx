@@ -5,10 +5,11 @@ import SurveyRumus from '../../components/rumus/SurveyRumus';
 import ScopeRumus from '../../components/rumus/ScopeRumus';
 import NewbuildingRumus from '../../components/rumus/NewbuildingRumus';
 import NotasiRumus from '../../components/rumus/NotasiRumus';
+import MemoRumus from '../../components/rumus/MemoRumus';
 import { Tabs } from '../../components/rumus/parts';
 import { Button } from '../../components/Controls';
 
-type Top = 'survey' | 'scope' | 'nb' | 'notasi';
+type Top = 'survey' | 'scope' | 'nb' | 'notasi' | 'memo';
 
 /** Kalkulator rumus mandiri: tanpa data kapal, tanpa agenda, tidak ada yang disimpan. */
 export default function RumusPage() {
@@ -19,6 +20,7 @@ export default function RumusPage() {
     { key: 'scope' as Top, label: 'Scope', description: 'Bantuan perhitungan untuk penentuan lingkup survey.' },
     { key: 'nb' as Top, label: 'Bangunan Baru', description: 'Perhitungan pendukung proses pembangunan kapal baru.' },
     { key: 'notasi' as Top, label: 'Notasi', description: 'Referensi dan perhitungan terkait notasi klasifikasi.' },
+    { key: 'memo' as Top, label: 'Memo', description: 'Memorandum cepat untuk owner / OS, tanpa agenda.' },
   ];
   const current = sections.find((item) => item.key === top)!;
   return (
@@ -35,7 +37,7 @@ export default function RumusPage() {
 
       <section className="rdk-tools-workspace" aria-label="Kalkulator teknis">
         <div className="rdk-tools-nav">
-          <div className="rdk-tools-nav-heading"><span className="rdk-section-label">Calculation categories</span><span className="rdk-tools-count">04</span></div>
+          <div className="rdk-tools-nav-heading"><span className="rdk-section-label">Calculation categories</span><span className="rdk-tools-count">05</span></div>
           <Tabs level={1} items={sections.map(({ key, label }) => ({ key, label }))} value={top} onChange={setTop} />
           <p className="rdk-tools-current"><strong>{current.label}</strong><span>{current.description}</span></p>
         </div>
@@ -45,6 +47,7 @@ export default function RumusPage() {
           <div hidden={top !== 'scope'}><ScopeRumus /></div>
           <div hidden={top !== 'nb'}><NewbuildingRumus /></div>
           <div hidden={top !== 'notasi'}><NotasiRumus /></div>
+          <div hidden={top !== 'memo'}><MemoRumus /></div>
         </div>
       </section>
     </main>
