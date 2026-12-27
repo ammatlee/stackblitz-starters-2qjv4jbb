@@ -355,6 +355,7 @@ export default function Page() {
     ...(memoActive ? ([[5, 'Memo', 'Memorandum owner']] as [1 | 2 | 3 | 4 | 5, string, string][]) : []),
   ];
   const shownTab = (tab === 3 && !propActive) || (tab === 5 && !memoActive) ? 1 : tab;
+  const currentTabIndex = Math.max(0, tabs.findIndex(([k]) => k === shownTab));
 
   // saat cetak: buka semua panel lipat dan isi tanggal cetak (berlaku juga untuk Ctrl+P / menu cetak browser)
   useEffect(() => {
@@ -497,6 +498,31 @@ export default function Page() {
             <MemoModule ctx={memoCtx} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
           </div>
         )}
+
+        <nav aria-label="Navigasi modul Class Validity" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm print:hidden">
+          <button
+            type="button"
+            disabled={currentTabIndex === 0}
+            onClick={() => setTab(tabs[currentTabIndex - 1][0])}
+            className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-left text-xs font-semibold text-slate-700 hover:border-teal-600 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span className="block text-[10px] font-medium text-slate-500">Sebelumnya</span>
+            {currentTabIndex > 0 ? tabs[currentTabIndex - 1][1] : 'Awal'}
+          </button>
+          <p className="text-center text-[10px] font-semibold text-slate-500">
+            Tahap {currentTabIndex + 1} dari {tabs.length}
+          </p>
+          <button
+            type="button"
+            disabled={currentTabIndex >= tabs.length - 1}
+            onClick={() => setTab(tabs[currentTabIndex + 1][0])}
+            className="min-h-11 rounded-xl border border-teal-700 bg-teal-700 px-4 py-2 text-right text-xs font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span className="block text-[10px] font-medium text-teal-100">Berikutnya</span>
+            {currentTabIndex < tabs.length - 1 ? tabs[currentTabIndex + 1][1] : 'Selesai'}
+          </button>
+        </nav>
+
         <p className="pb-6 text-center text-xs text-slate-600">Alat bantu perhitungan; keputusan akhir mengacu pada aturan BKI dan penilaian Surveyor. · Versi 2026.10.21-a</p>
       </main>
     </div>

@@ -140,7 +140,10 @@ export default function ScopeModule(p: ScopeProps) {
   return (
     <QuickCtx.Provider value={quick}>
       <Card title="Scope Aktif" sub={`${name || 'Kapal'} · ${vType} · ${age ?? '—'} th · ${A.rnLabel}`}
-        right={quick ? undefined : <Button onClick={() => setChecks({})} size="sm">Reset checklist</Button>}>
+        right={quick ? undefined : <Button onClick={() => {
+          const confirmed = window.confirm('Reset seluruh hasil checklist pada agenda ini? Tindakan ini tidak dapat dibatalkan.');
+          if (confirmed) setChecks({});
+        }} size="sm">Reset checklist</Button>}>
         {vType !== 'Gas Carrier' && (
           <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
             <input type="checkbox" checked={gasFuel} onChange={(e) => setGasFuel(e.target.checked)} /> Berbahan bakar gas / low flash point (Sec. 3.C)

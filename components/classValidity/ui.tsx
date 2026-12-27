@@ -70,10 +70,17 @@ export function Badge({ v, big }: { v: string; big?: boolean }) {
 export function Progress({ done, total, def }: { done: number; total: number; def: number }) {
   return (
     <div className="flex items-center gap-2 text-xs">
-      <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-200">
+      <div
+        className="h-2 w-20 overflow-hidden rounded-full bg-slate-200"
+        role="progressbar"
+        aria-label="Progres checklist"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+      >
         <div className="h-full bg-teal-500" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
       </div>
-      <span className="tabular-nums text-slate-600">{done}/{total}</span>
+      <span className="tabular-nums text-slate-600">{done}/{total} diperiksa</span>
       {def > 0 && <Badge v="NON-COMPLIANT" />}
     </div>
   );
@@ -81,7 +88,7 @@ export function Progress({ done, total, def }: { done: number; total: number; de
 export function CheckRow({ title, desc, meta, chip, value, onChange }: { title: string; desc?: string; meta?: string; chip?: string; value: string; onChange: (v: string) => void }) {
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="sm:max-w-[72%]">
+      <div className="min-w-0 sm:max-w-[72%]">
         <p className="text-sm font-semibold">
           {title}
           {chip && <span className="ml-2 rounded-md bg-teal-100 px-2 py-0.5 text-xs font-bold text-teal-800">{chip}</span>}
@@ -90,10 +97,11 @@ export function CheckRow({ title, desc, meta, chip, value, onChange }: { title: 
         {meta && <p className="mt-0.5 text-xs text-slate-600">{meta}</p>}
       </div>
       <select
+        aria-label={`Status pemeriksaan: ${title}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cx(
-          'rounded-md border px-2 py-1 text-xs font-semibold',
+          'min-h-10 w-full rounded-lg border px-3 py-2 text-xs font-semibold sm:w-auto sm:min-w-40',
           value === 'SATISFACTORY' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : value === 'DEFICIENCY' ? 'border-red-300 bg-red-50 text-red-800' : 'border-slate-300 bg-white'
         )}
       >
