@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildQuickMemo, quickMemoCtx, MEMO_SCOPES, MEMO_SHIP_GROUPS } from '../lib/memoCepat';
 import type { QuickMemoInput } from '../lib/memoCepat';
-import { memoSubject, resolveMemo, MEMO0 } from '../lib/memo';
+import { memoSubject, memoText, resolveMemo, MEMO0 } from '../lib/memo';
 
 const BASE: QuickMemoInput = {
   vesselName: 'TEST', vType: 'Tugboat', scope: 'IS', age: null, shaft: false, doubleHull: true, notation: true,
@@ -32,5 +32,18 @@ describe('memo cepat', () => {
     expect(cu({})).not.toEqual(cu({ scope: 'SS3' }));
     expect(cu({})).not.toEqual(cu({ doubleHull: false }));
     expect(cu({})).not.toMatch(/Single hull/);
+  });
+  it('note sertifikat sementara hanya pada SS', () => {
+    for (const s of MEMO_SCOPES) {
+      const i = { ...BASE, scope: s.key };
+      const t = memoText(quickMemoCtx(i), MEMO0, resolveMemo(buildQuickMemo(i), MEMO0));
+      expect(t.includes('Sertifikat sementara'), s.key).toBe(s.key.startsWith('SS'));
+    }
+  });
+  it('Section 4: IS memuat ketentuan menurut umur', () => {
+    const t = (vType: string, age: number | null) => all({ ...BASE, vType, age }).join(' ');
+    expect(t('General Cargo', 12)).toMatch(/Seluruh palka dan tween deck/);
+    expect(t('Bulk Carrier', null)).toMatch(/Untuk kapal umur 10 tahun ke atas/);
+    expect(t('Oil Tanker', 7)).not.toMatch(/setara Renewal/);
   });
 });

@@ -120,9 +120,12 @@ export async function memoDocxBlob(c: MemoCtx, st: MemoState, secs: ResolvedSect
   });
 
   // Penutup
-  P({ spacing: { before: 200, ...LS }, keepNext: true, children: [new TextRun({ text: 'Note :', bold: true })] });
-  P({ alignment: J, spacing: LS, keepNext: true, children: runs('Sertifikat sementara akan diterbitkan setelah semua dokumen pendukung lengkap.') });
-  P({ alignment: J, spacing: LS, keepNext: true, children: runs('Demikian disampaikan atas perhatian dan kerjasamanya diucapkan terimakasih.') });
+  // Note sertifikat sementara hanya untuk SS (Renewal)
+  if (c.renewal) {
+    P({ spacing: { before: 200, ...LS }, keepNext: true, children: [new TextRun({ text: 'Note :', bold: true })] });
+    P({ alignment: J, spacing: LS, keepNext: true, children: runs('Sertifikat sementara akan diterbitkan setelah semua dokumen pendukung lengkap.') });
+  }
+  P({ alignment: J, spacing: c.renewal ? LS : { before: 200, ...LS }, keepNext: true, children: runs('Demikian disampaikan atas perhatian dan kerjasamanya diucapkan terimakasih.') });
 
   const SIG = 5954;
   P({ indent: { left: SIG }, spacing: { before: 360, ...LS }, keepNext: true, children: [new TextRun(`${st.place}, ${dateLong(st.date) || DOTS}`)] });

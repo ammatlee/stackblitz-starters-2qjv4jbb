@@ -9,14 +9,16 @@ import { buildMemo } from './memo';
 import type { MemoCtx, MemoItem, MemoSection } from './memo';
 import { bulkCarrierItems } from './classValidity/bulkCarrierScope';
 import { oilTankerItems } from './classValidity/oilTankerScope';
-import { gasCarrierItems } from './classValidity/otherTypesScope';
+import { gasCarrierItems, livestockItems } from './classValidity/otherTypesScope';
 import { dryCargoItems } from './classValidity/dryCargoScope';
 import type { Item } from './classValidity/surveyRules';
 import { TUG_TYPES, hasNoIntermediate, isNonPropelled } from './vesselTypes';
 
-export type QuickMemoScope = 'IS' | 'SS2' | 'SS3' | 'SS4';
+export type QuickMemoScope = 'DS' | 'IS' | 'SS1' | 'SS2' | 'SS3' | 'SS4';
 export const MEMO_SCOPES: { key: QuickMemoScope; label: string }[] = [
+  { key: 'DS', label: 'Dok antara (DS)' },
   { key: 'IS', label: 'Dok antara + IS' },
+  { key: 'SS1', label: 'Dok + SS 1' },
   { key: 'SS2', label: 'Dok + SS 2' },
   { key: 'SS3', label: 'Dok + SS 3' },
   { key: 'SS4', label: 'Dok + SS 4' },
@@ -26,7 +28,7 @@ export const MEMO_SHIP_GROUPS: { label: string; types: string[] }[] = [
   { label: 'Tug / LCT', types: ['Tugboat', 'Anchor Handling Tug', 'LCT'] },
   { label: 'SPB & Barge', types: ['Self Propelled Barge', 'SPOB', 'Barge', 'Oil Barge'] },
   { label: 'Pontoon', types: ['Pontoon'] },
-  { label: 'Section 4', types: ['Bulk Carrier', 'Oil Tanker', 'Chemical Tanker', 'Gas Carrier', 'General Cargo'] },
+  { label: 'Section 4', types: ['Bulk Carrier', 'Oil Tanker', 'Chemical Tanker', 'Gas Carrier', 'General Cargo', 'Livestock Carrier'] },
   { label: 'Ro-Ro / Ferry', types: ['Ro-Ro Passenger Ship', 'Ro-Ro Cargo Ship', 'Passenger Ship'] },
 ];
 
@@ -38,6 +40,7 @@ export type QuickMemoInput = {
   shaft: boolean;
   doubleHull: boolean; // bulk carrier / oil tanker / chemical tanker
   notation: boolean; // notasi jangkar
+  oreCarrier?: boolean; // bulk carrier double skin: close-up Tabel 4-I.14-2
   shaftCount: number;
   shaftD: number | null;
   rudderD: [number | null, number | null];
@@ -46,9 +49,9 @@ export type QuickMemoInput = {
   chainLen: number | null;
 };
 
-export const rnOf = (s: QuickMemoScope): number | null => (s === 'IS' ? null : Number(s.slice(2)));
+export const rnOf = (s: QuickMemoScope): number | null => (s.startsWith('SS') ? Number(s.slice(2)) : null);
 /** Umur tipikal tiap SS bila umur kapal belum diisi (memengaruhi jumlah air pipe head). */
-const DEFAULT_AGE: Record<QuickMemoScope, number | null> = { IS: null, SS2: 10, SS3: 15, SS4: 20 };
+const DEFAULT_AGE: Record<QuickMemoScope, number | null> = { DS: null, IS: null, SS1: 5, SS2: 10, SS3: 15, SS4: 20 };
 
 export function quickMemoCtx(i: QuickMemoInput): MemoCtx {
   const propelled = !isNonPropelled(i.vType);
@@ -94,7 +97,8 @@ function closeUp(i: QuickMemoInput, rn: number): string {
   switch (i.vType) {
     case 'Bulk Carrier': {
       const t = pick(bulkCarrierItems('RN', i.age, rn, i.doubleHull), 'Close-up');
-      return t.split(' Ore carrier')[0];
+      const [bulk, ore] = t.split(' Ore carrier (Tabel 4-I.14-2): ');
+      return i.doubleHull && i.oreCarrier && ore ? ore : bulk;
     }
     case 'Oil Tanker':
     case 'Chemical Tanker':
@@ -113,7 +117,29 @@ export const HULL_CHOICE_TYPES = ESP_TYPES;
 const RORO = ['Ro-Ro Passenger Ship', 'Ro-Ro Cargo Ship'];
 const CARGO_TANKERS = ['Oil Tanker', 'Chemical Tanker', 'Gas Carrier'];
 
-/** Butir khusus jenis kapal. `rn` null = Intermediate. */
+/** Tambahan Intermediate Section 4 menurut umur (BKI Sec. 4). Umur kosong: semua ketentuan umur dicantumkan dengan labelnya. */
+function sec4Is(t: string, age: number | null, double: boolean): string[] {
+  const rules: [(a: number) => boolean, string, string][] = [];
+  const add = (when: (a: number) => boolean, label: string, text: string) => rules.push([when, label, text]);
+  const mid = (a: number) => a >= 5 && a < 10;
+  if (t === 'Bulk Carrier') {
+    add(mid, '5–10 tahun', double
+      ? 'Seluruh palka agar disiapkan untuk overall survey; fore peak dan after peak termasuk tangki ballast yang diperiksa.'
+      : 'Seluruh palka agar disiapkan untuk overall survey dan close-up minimum 25% frame di palka depan dan 1 palka lain; fore peak dan after peak termasuk tangki ballast yang diperiksa.');
+    add((a) => a >= 10, '10 tahun ke atas', 'Lingkup Intermediate setara Renewal sebelumnya (close-up dan pengukuran ketebalan), tanpa pemeriksaan internal tangki bahan bakar dan uji tekan kecuali dianggap perlu; akses palka dan tangki agar disiapkan.');
+  }
+  if (t === 'Oil Tanker' || t === 'Chemical Tanker')
+    add((a) => a >= 10, '10 tahun ke atas', 'Lingkup Intermediate setara Renewal sebelumnya (close-up dan pengukuran ketebalan), tanpa uji tekan tangki muatan dan ballast kecuali dianggap perlu; akses dan pembersihan tangki agar disiapkan.');
+  if (t === 'Gas Carrier') add((a) => a >= 10, '10 tahun ke atas', 'Seluruh tangki ballast agar disiapkan untuk overall survey sesuai Sec. 4-II.A.');
+  if (t === 'General Cargo') {
+    add(mid, '5–10 tahun', '1 palka depan dan 1 palka belakang beserta tween deck agar disiapkan untuk overall survey.');
+    add((a) => a >= 10 && a <= 15, '10–15 tahun', 'Seluruh palka dan tween deck agar disiapkan untuk overall survey; pengukuran ketebalan bila diperlukan.');
+    add((a) => a > 15, 'di atas 15 tahun', 'Lingkup Intermediate setara Renewal sebelumnya, kecuali pengukuran ketebalan setiap pelat alas; akses palka dan tangki agar disiapkan.');
+  }
+  return rules.filter(([when]) => age === null || when(age)).map(([, label, text]) => (age === null ? `Untuk kapal umur ${label}: ${text}` : text));
+}
+
+/** Butir khusus jenis kapal. `rn` null = Intermediate / dok antara. */
 function shipItems(i: QuickMemoInput): MemoItem[] {
   const t = i.vType;
   const rn = rnOf(i.scope);
@@ -121,6 +147,13 @@ function shipItems(i: QuickMemoInput): MemoItem[] {
   const age = i.age ?? DEFAULT_AGE[i.scope];
   const out: MemoItem[] = [];
   const add = (id: string, text: string) => out.push(item(id, text));
+
+  // Dok antara tanpa survei kelas lain: hanya persyaratan keselamatan sebelum naik dok
+  if (i.scope === 'DS') {
+    if (CARGO_TANKERS.includes(t) || t === 'SPOB' || t === 'Oil Barge')
+      add('gasfree', 'Tangki muatan dan ruang di sekitarnya agar dibersihkan dan di-free gas; sertifikat gas free disiapkan sebelum pemeriksaan dan pekerjaan panas.');
+    return out;
+  }
 
   if (TUG_TYPES.includes(t)) {
     add('tow', ren
@@ -179,8 +212,14 @@ function shipItems(i: QuickMemoInput): MemoItem[] {
         : t === 'Gas Carrier'
           ? 'Uji tekan seluruh batas tangki ballast dan deep tank ballast di area muatan; tangki bahan bakar secara representatif.'
           : `Uji tekan seluruh batas tangki ballast dan ${rn === 1 ? 'batas tangki muatan yang menghadap tangki ballast, void, pipe tunnel, pump room atau cofferdam' : 'seluruh bulkhead tangki muatan'}.`);
-  } else if (ESP_TYPES.includes(t)) {
-    if (age !== null && age >= 10) add('is-eq', 'Lingkup Intermediate kapal umur di atas 10 tahun setara Renewal sebelumnya (close-up dan pengukuran ketebalan); akses dan pembersihan tangki agar disiapkan.');
+  } else {
+    sec4Is(t, i.age, i.doubleHull).forEach((x, n) => add(`is-age-${n}`, x));
+  }
+
+  if (t === 'Livestock Carrier') {
+    // butir dari modul Scope (Sec. 4-II.D)
+    livestockItems(ren ? 'RN' : 'AN').forEach((x, n) => add(`live-${n}`, `${x.s}: ${lower(x.t.replace(/ \(Sec\. [^)]*\)/, ''))}, agar disiapkan untuk diperiksa.`));
+    add('holds', 'Ruang ternak dan hatch cover agar dikosongkan dan dibersihkan untuk pemeriksaan.');
   }
 
   if (RORO.includes(t)) {

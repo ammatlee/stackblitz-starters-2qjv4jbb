@@ -19,10 +19,12 @@ export default function MemoRumus() {
   const [name, setName] = useState('');
   const [vType, setVType] = useState('');
   const [scope, setScope] = useState<QuickMemoScope>('IS');
+  const isSS = scope.startsWith('SS');
   const [age, setAge] = useState('');
   const [shaft, setShaft] = useState(false);
   const [doubleHull, setDoubleHull] = useState(true);
   const [notation, setNotation] = useState(true);
+  const [oreCarrier, setOreCarrier] = useState(false);
   const [shaftCount, setShaftCount] = useState('1');
   const [shaftD, setShaftD] = useState('');
   const [neck, setNeck] = useState('');
@@ -37,11 +39,11 @@ export default function MemoRumus() {
 
   const input: QuickMemoInput = useMemo(
     () => ({
-      vesselName: name, vType, scope, age: num(age), shaft, doubleHull, notation,
+      vesselName: name, vType, scope, age: num(age), shaft, doubleHull, notation, oreCarrier,
       shaftCount: Number(shaftCount), shaftD: num(shaftD), rudderD: [num(neck), num(pintle)],
       anchorO: num(anchor.o), chainO: num(chain.o), chainLen: num(chain.len),
     }),
-    [name, vType, scope, age, shaft, doubleHull, notation, shaftCount, shaftD, neck, pintle, anchor.o, chain.o, chain.len]
+    [name, vType, scope, age, shaft, doubleHull, notation, oreCarrier, shaftCount, shaftD, neck, pintle, anchor.o, chain.o, chain.len]
   );
   const ctx = useMemo(() => quickMemoCtx(input), [input]);
   const sections = useMemo(() => (vType ? buildQuickMemo(input) : []), [input, vType]);
@@ -50,7 +52,7 @@ export default function MemoRumus() {
     <>
       <Block title="Memo cepat" formula="Pilih jenis kapal dan lingkup survei; memorandum langsung bisa diedit dan diunduh">
         <div className="grid gap-2 sm:grid-cols-2">
-          <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vType} onChange={(v) => { setVType(v); resetEdits(); }}>
+          <SelectField label={<>Jenis kapal (<i>ship type</i>)</>} value={vType} onChange={(v) => { setVType(v); setOreCarrier(false); resetEdits(); }}>
             <option value="">— pilih —</option>
             {MEMO_SHIP_GROUPS.map((g) => (
               <optgroup key={g.label} label={g.label}>
@@ -74,13 +76,14 @@ export default function MemoRumus() {
 
         <div className="mt-3 flex flex-wrap gap-2">
           {propelled && <Chip selected={shaft} onClick={() => { setShaft((v) => !v); resetEdits(); }}>+ Survei poros baling-baling</Chip>}
-          {scope !== 'IS' && <Chip selected={notation} onClick={() => setNotation((v) => !v)}>Notasi jangkar</Chip>}
+          {isSS && <Chip selected={notation} onClick={() => setNotation((v) => !v)}>Notasi jangkar</Chip>}
           {HULL_CHOICE_TYPES.includes(vType) && (
             <>
               <Chip selected={doubleHull} onClick={() => setDoubleHull(true)}>Double hull</Chip>
               <Chip selected={!doubleHull} onClick={() => setDoubleHull(false)}>Single hull</Chip>
             </>
           )}
+          {vType === 'Bulk Carrier' && doubleHull && isSS && <Chip selected={oreCarrier} onClick={() => { setOreCarrier((v) => !v); resetEdits(); }}>Ore carrier</Chip>}
         </div>
 
         <details className="mt-3">
@@ -99,7 +102,7 @@ export default function MemoRumus() {
                 <NumField label="Diameter pintle bearing" unit="mm" value={pintle} onChange={setPintle} />
               </>
             )}
-            {scope !== 'IS' && notation && (
+            {isSS && notation && (
               <>
                 <NumField label="Berat jangkar original" unit="kg" value={anchor.o} onChange={(v) => setAnchor((x) => ({ ...x, o: v }))} />
                 <NumField label="Diameter rantai original" unit="mm" value={chain.o} onChange={(v) => setChain((x) => ({ ...x, o: v }))} />

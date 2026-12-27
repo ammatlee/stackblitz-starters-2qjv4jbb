@@ -317,7 +317,8 @@ export function memoText(c: MemoCtx, st: MemoState, secs: ResolvedSection[]): st
     });
     L.push('');
   });
-  L.push('Note :', 'Sertifikat sementara akan diterbitkan setelah semua dokumen pendukung lengkap.', '', 'Demikian disampaikan atas perhatian dan kerjasamanya diucapkan terimakasih.', '');
+  if (c.renewal) L.push('Note :', 'Sertifikat sementara akan diterbitkan setelah semua dokumen pendukung lengkap.', ''); // hanya SS
+  L.push('Demikian disampaikan atas perhatian dan kerjasamanya diucapkan terimakasih.', '');
   L.push(`${st.place}, ${dateLong(st.date) || DOTS}`, st.from, '', '', st.surveyor);
   return L.join('\n');
 }
@@ -340,7 +341,7 @@ export function memoHtml(c: MemoCtx, st: MemoState, secs: ResolvedSection[]): st
 <tr><td>Dari</td><td>:&nbsp;</td><td>${esc(st.from)}</td></tr>
 <tr><td>Perihal</td><td>:&nbsp;</td><td>${esc(memoSubject(c))}</td></tr></table><hr>
 <p style="text-align:justify">${esc(memoIntro(c))}</p>${body}
-<p style="margin-top:12pt"><b>Note :</b><br>Sertifikat sementara akan diterbitkan setelah semua dokumen pendukung lengkap.</p>
+${c.renewal ? '<p style="margin-top:12pt"><b>Note :</b><br>Sertifikat sementara akan diterbitkan setelah semua dokumen pendukung lengkap.</p>' : ''}
 <p>Demikian disampaikan atas perhatian dan kerjasamanya diucapkan terimakasih.</p>
 <p style="margin-top:18pt;margin-left:11cm">${esc(st.place)}, ${esc(dateLong(st.date) || DOTS)}<br>${esc(st.from)}<br><br><br><br>${esc(st.surveyor)}</p></body></html>`;
 }
