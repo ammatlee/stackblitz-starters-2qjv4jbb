@@ -7,6 +7,7 @@ import FleetView from '../../components/fleet/FleetView';
 import { useFleetItems } from '../../components/fleet/useFleetItems';
 import { Button, Skeleton } from '../../components/Controls';
 import PageHeader from '../../components/PageHeader';
+import ReportFollowUpPanel from '../../components/ReportFollowUpPanel';
 
 export default function FleetPage() {
   const { user, configured, isAdmin } = useAuth();
@@ -39,7 +40,10 @@ export default function FleetPage() {
             </div>
           </div>
         ) : (
-          <FleetView items={items} currentUserId={isAdmin ? user?.id : undefined} />
+          <>
+            <FleetView items={items} currentUserId={isAdmin ? user?.id : undefined} />
+            <ReportFollowUpPanel />
+          </>
         )}
       </div>
     </main>

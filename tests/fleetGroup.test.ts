@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupFleet } from '../lib/fleet';
+import { countFleet, groupFleet, isFleetItemIncomplete } from '../lib/fleet';
 import type { FleetItem, Pending } from '../lib/fleet';
 
 const pend = (days: number, urgency: Pending['urgency'] = days < 0 ? 'OVERDUE' : 'DALAM WINDOW'): Pending => ({ kind: 'Annual 1', urgency, deadline: new Date(Date.UTC(2026, 11, 9 + days)), days, windowStart: null });
@@ -23,5 +23,26 @@ describe('groupFleet', () => {
   });
   it('survei 31–90 hari masuk Lainnya', () => {
     expect(groupFleet([item('A', [pend(45)])])[0].key).toBe('other');
+  });
+});
+
+
+describe('kelengkapan data armada', () => {
+  it('menganggap tanggal sertifikat atau jenis kapal yang kosong sebagai data belum lengkap', () => {
+    const complete = item('Lengkap', [pend(10)]);
+    const noExpiry = item('Tanpa expiry', [pend(10)], null);
+    const noType = { ...item('Tanpa jenis', [pend(10)]), type: '   ' };
+    expect(isFleetItemIncomplete(complete)).toBe(false);
+    expect(isFleetItemIncomplete(noExpiry)).toBe(true);
+    expect(isFleetItemIncomplete(noType)).toBe(true);
+    expect(countFleet([complete, noExpiry, noType]).noData).toBe(2);
+  });
+
+  it('jumlah kartu data perlu dilengkapi sama dengan jumlah filter data perlu dilengkapi', () => {
+    const items = [
+      item('Lengkap', [pend(10)]),
+      { ...item('Tanpa jenis', [pend(10)]), type: '' },
+    ];
+    expect(countFleet(items).noData).toBe(items.filter(isFleetItemIncomplete).length);
   });
 });

@@ -93,12 +93,18 @@ export const matchesFilter = (it: FleetItem, f: FleetFilter): boolean => {
 };
 
 export type FleetCounts = { total: number; overdue: number; d30: number; d90: number; noData: number };
+
+/** Data minimum yang dibutuhkan Dashboard Armada: tanggal expiry dan jenis kapal. */
+export const isFleetItemIncomplete = (item: FleetItem): boolean =>
+  item.expiry === null || !item.type.trim();
+
 export const countFleet = (items: FleetItem[]): FleetCounts => ({
   total: items.length,
   overdue: items.filter((i) => matchesFilter(i, 'overdue')).length,
   d30: items.filter((i) => matchesFilter(i, 'd30')).length,
   d90: items.filter((i) => matchesFilter(i, 'd90')).length,
-  noData: items.filter((i) => i.expiry === null).length,
+  // Selaraskan kartu ringkasan dengan filter "Data perlu dilengkapi".
+  noData: items.filter(isFleetItemIncomplete).length,
 });
 
 export const dmy = (d: Date | null) => toDMY(d);

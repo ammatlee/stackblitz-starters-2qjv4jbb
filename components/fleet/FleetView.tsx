@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { bundleHint, countFleet, daysLabel, dmy, groupFleet, matchesFilter } from '../../lib/fleet';
+import { bundleHint, countFleet, daysLabel, dmy, groupFleet, isFleetItemIncomplete, matchesFilter } from '../../lib/fleet';
 import type { FleetFilter, FleetItem, FleetSectionKey, Pending, Urgency } from '../../lib/fleet';
 import { downloadText, exportStamp, fleetToCSV, fleetToICS } from '../../lib/fleetExport';
 import { Button, Chip } from '../Controls';
@@ -128,11 +128,11 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
   const counts = useMemo(() => countFleet(items), [items]);
   // Kriteria kelengkapan yang dapat dipastikan dari data Dashboard Armada:
   // tanggal sertifikat dan jenis kapal. Data teknis lain tetap dikelola di Class Validity.
-  const incompleteCount = useMemo(() => items.filter((i) => !i.expiry || !i.type.trim()).length, [items]);
+  const incompleteCount = counts.noData;
   const shown = useMemo(() => {
     const s = q.trim().toLocaleLowerCase('id-ID');
     const filtered = items.filter((i) => {
-      const incomplete = !i.expiry || !i.type.trim();
+      const incomplete = isFleetItemIncomplete(i);
       const matches = filter === 'incomplete' ? incomplete : matchesFilter(i, filter);
       const searchText = [i.name, i.type, ...i.pending.map((p) => p.kind)].join(' ').toLocaleLowerCase('id-ID');
       return matches && (!s || searchText.includes(s));
@@ -187,9 +187,9 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
           <p className="mt-1 text-xs text-teal-800">Perlu perencanaan</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Data belum lengkap</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Data perlu dilengkapi</p>
           <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-800">{counts.noData}</p>
-          <p className="mt-1 text-xs text-slate-600">Tanggal sertifikat belum tersedia</p>
+          <p className="mt-1 text-xs text-slate-600">Tanggal sertifikat atau jenis kapal belum diisi</p>
         </div>
       </section>
 
@@ -246,9 +246,16 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
       </div>
 
       {shown.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-          {items.length === 0 ? 'Belum ada kapal. Tambahkan lewat menu Class Validity → Kapal baru.' : 'Tidak ada kapal yang cocok. Coba ubah filter atau kata pencarian.'}
-        </p>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+          <p className="text-sm text-slate-500">
+            {items.length === 0 ? 'Belum ada kapal. Tambahkan lewat menu Class Validity → Kapal baru.' : 'Tidak ada kapal yang cocok. Coba ubah filter atau kata pencarian.'}
+          </p>
+          {items.length > 0 && (filter !== 'all' || q.trim()) && (
+            <Button size="sm" className="mt-3" onClick={() => { setFilter('all'); setQ(''); }}>
+              Hapus filter dan pencarian
+            </Button>
+          )}
+        </div>
       )}
 
       {shown.length > 0 && <p className="text-[11px] text-slate-500">Menampilkan {shown.length} kapal. Filter dan pencarian juga diterapkan pada file ekspor.</p>}

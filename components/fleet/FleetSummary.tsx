@@ -65,7 +65,7 @@ export default function FleetSummary() {
                 <StatLink value={c.total} label="Total kapal" tone="text-slate-900" />
                 <StatLink value={c.overdue} label="Overdue" tone="text-red-700" />
                 <StatLink value={c.d30} label="≤ 30 hari" tone="text-amber-700" />
-                <StatLink value={items.filter((i) => !i.expiry || !i.type.trim()).length} label="Data perlu dilengkapi" tone="text-slate-700" />
+                <StatLink value={c.noData} label="Data perlu dilengkapi" tone="text-slate-700" />
               </div>
               {urgent.length > 0 ? (
                 <>
