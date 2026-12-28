@@ -417,8 +417,15 @@ function Inner() {
       setErr(pp.error.message);
       return;
     }
-    // foto bukti uji (Sea trial dan Uji tangki); bila tabelnya belum dibuat, dilewati
+    // Foto bukti uji (Sea trial, Inclining, dan Uji tangki). Tabel ini opsional
+    // pada instalasi lama, tetapi kegagalan baca selain tabel yang memang belum ada
+    // harus menghentikan penghapusan agar berkas Storage tidak tertinggal tanpa catatan.
     const ep = await fetchAllRows((a, b) => supabase!.from('nb_evidence_photos').select('path').eq('project_id', p.id).order('path').range(a, b));
+    const evidenceTableMissing = !!ep.error && /relation .* does not exist|could not find the table|schema cache/i.test(ep.error.message);
+    if (ep.error && !evidenceTableMissing) {
+      setErr('Gagal membaca foto bukti proyek. Proyek belum dihapus: ' + ep.error.message);
+      return;
+    }
     const evidencePaths = ep.error ? [] : (ep.data as { path: string }[]).map((x) => x.path);
     const r = await supabase.from('nb_projects').delete().eq('id', p.id);
     if (r.error) {
