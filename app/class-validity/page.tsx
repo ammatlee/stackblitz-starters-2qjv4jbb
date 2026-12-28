@@ -344,9 +344,9 @@ export default function Page() {
         skip: A.implied.map((r) => r.key),
       })
     : [];
-  // memorandum untuk Renewal (SS), dok antara (DS) dan Intermediate (IS)
-  const memoActive = A.active.renewal || A.active.docking || A.active.inter;
+  // memorandum untuk Renewal (SS) dan Intermediate (IS); dok saja (DS) tidak dibuatkan memo
   const memoIS = !A.active.renewal && A.active.inter && !hasNoIntermediate(vType);
+  const memoActive = A.active.renewal || memoIS;
   // penanda permesinan tersimpan di data kapal bersama
   useEffect(() => {
     setMachErr('');

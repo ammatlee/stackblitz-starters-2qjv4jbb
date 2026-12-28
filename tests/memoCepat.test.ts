@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildClassMemo, buildQuickMemo, quickMemoCtx, MEMO_SCOPES, MEMO_SHIP_GROUPS } from '../lib/memoCepat';
+import { buildClassMemo, buildQuickMemo, quickMemoCtx, MEMO_SCOPES, MEMO_SHIP_GROUPS, memoScopesFor } from '../lib/memoCepat';
 import type { QuickMemoInput } from '../lib/memoCepat';
 import { memoSubject, memoText, resolveMemo, MEMO0 } from '../lib/memo';
 
@@ -47,13 +47,13 @@ describe('memo cepat', () => {
     expect(t('Oil Tanker', 7)).not.toMatch(/setara Renewal/);
   });
   it('butir stern bush mengikuti sistem pelumasan poros', () => {
-    const t = (shaftSys: 'open' | 'oil') => all({ ...BASE, scope: 'DS', shaftSys }).find((x) => x.includes('(bearing)')) ?? '';
+    const t = (shaftSys: 'open' | 'oil') => all({ ...BASE, scope: 'IS', shaftSys }).find((x) => x.includes('(bearing)')) ?? '';
     expect(t('open')).toMatch(/air laut/);
     expect(t('open')).not.toMatch(/oil/i);
     expect(t('oil')).toMatch(/Oil gland/);
   });
-  it('Class Validity: IS tanpa dok dan DS menghasilkan memo tanpa note SS', () => {
-    for (const [docking, intermediate] of [[true, true], [true, false], [false, true]]) {
+  it('Class Validity: IS dengan atau tanpa DS menghasilkan memo tanpa note SS', () => {
+    for (const [docking, intermediate] of [[true, true], [false, true]]) {
       const c = { ...quickMemoCtx(BASE), docking, intermediate };
       const secs = resolveMemo(buildClassMemo(c, true), MEMO0);
       expect(secs.flatMap((s) => s.items).length > 0).toBe(true);
@@ -75,5 +75,12 @@ describe('memo cepat', () => {
       expect(/sea trial|dock trial/i.test(t), s.key).toBe(s.key.startsWith('SS'));
     }
     expect(all({ ...BASE, vType: 'Barge', scope: 'SS2' }).join(' ')).not.toMatch(/sea trial|dock trial/i);
+  });
+  it('pilihan lingkup: tidak ada DS saja; pontoon tanpa IS', () => {
+    expect(memoScopesFor('Tugboat').map((s) => s.label)).toEqual(['DS + IS', 'DS + SS 1', 'DS + SS 2', 'DS + SS 3', 'DS + SS 4']);
+    expect(memoScopesFor('Pontoon').map((s) => s.key)).toEqual(['SS1', 'SS2', 'SS3', 'SS4']);
+  });
+  it('memo pengedokan tidak menawarkan in-water survey', () => {
+    for (const s of MEMO_SCOPES) expect(all({ ...BASE, scope: s.key }).join(' '), s.key).not.toMatch(/in-water/i);
   });
 });

@@ -14,14 +14,13 @@ import { dryCargoItems } from './classValidity/dryCargoScope';
 import type { Item, ShaftSys } from './classValidity/surveyRules';
 import { TUG_TYPES, hasNoIntermediate, isNonPropelled } from './vesselTypes';
 
-export type QuickMemoScope = 'DS' | 'IS' | 'SS1' | 'SS2' | 'SS3' | 'SS4';
+export type QuickMemoScope = 'IS' | 'SS1' | 'SS2' | 'SS3' | 'SS4';
 export const MEMO_SCOPES: { key: QuickMemoScope; label: string }[] = [
-  { key: 'DS', label: 'Dok antara (DS)' },
-  { key: 'IS', label: 'Dok antara + IS' },
-  { key: 'SS1', label: 'Dok + SS 1' },
-  { key: 'SS2', label: 'Dok + SS 2' },
-  { key: 'SS3', label: 'Dok + SS 3' },
-  { key: 'SS4', label: 'Dok + SS 4' },
+  { key: 'IS', label: 'DS + IS' },
+  { key: 'SS1', label: 'DS + SS 1' },
+  { key: 'SS2', label: 'DS + SS 2' },
+  { key: 'SS3', label: 'DS + SS 3' },
+  { key: 'SS4', label: 'DS + SS 4' },
 ];
 
 export const MEMO_SHIP_GROUPS: { label: string; types: string[] }[] = [
@@ -52,9 +51,12 @@ export type QuickMemoInput = {
   chainLen: number | null;
 };
 
+/** Lingkup yang tersedia untuk suatu jenis kapal: pontoon tidak punya Intermediate Survey. Dok saja (DS) tidak dibuatkan memo. */
+export const memoScopesFor = (vType: string) => MEMO_SCOPES.filter((s) => s.key !== 'IS' || !hasNoIntermediate(vType));
+
 export const rnOf = (s: QuickMemoScope): number | null => (s.startsWith('SS') ? Number(s.slice(2)) : null);
 /** Umur tipikal tiap SS bila umur kapal belum diisi (memengaruhi jumlah air pipe head). */
-const DEFAULT_AGE: Record<QuickMemoScope, number | null> = { DS: null, IS: null, SS1: 5, SS2: 10, SS3: 15, SS4: 20 };
+const DEFAULT_AGE: Record<QuickMemoScope, number | null> = { IS: null, SS1: 5, SS2: 10, SS3: 15, SS4: 20 };
 
 export function quickMemoCtx(i: QuickMemoInput): MemoCtx {
   const propelled = i.propelled ?? !isNonPropelled(i.vType);
@@ -154,13 +156,6 @@ function shipItems(i: ShipInput): MemoItem[] {
   const age = i.age ?? DEFAULT_AGE[i.scope];
   const out: MemoItem[] = [];
   const add = (id: string, text: string) => out.push(item(id, text));
-
-  // Dok antara tanpa survei kelas lain: hanya persyaratan keselamatan sebelum naik dok
-  if (i.scope === 'DS') {
-    if (CARGO_TANKERS.includes(t) || t === 'SPOB' || t === 'Oil Barge')
-      add('gasfree', 'Tangki muatan dan ruang di sekitarnya agar dibersihkan dan di-free gas; sertifikat gas free disiapkan sebelum pemeriksaan dan pekerjaan panas.');
-    return out;
-  }
 
   if (TUG_TYPES.includes(t)) {
     add('tow', ren
@@ -272,9 +267,9 @@ function isItems(c: MemoCtx): { hull: MemoItem[]; mach: MemoItem[] } {
 
 export const buildQuickMemo = (i: QuickMemoInput): MemoSection[] => compose(quickMemoCtx(i), i);
 
-/** Memo SS / IS / DS untuk tab Memo di Class Validity: isi sama dengan Memo Cepat, memakai data kapal dari form. */
+/** Memo SS / IS untuk tab Memo di Class Validity: isi sama dengan Memo Cepat, memakai data kapal dari form. */
 export const buildClassMemo = (c: MemoCtx, doubleHull: boolean): MemoSection[] => {
-  const scope = (c.renewal ? `SS${Math.min(c.rnNo ?? 4, 4)}` : c.intermediate ? 'IS' : 'DS') as QuickMemoScope;
+  const scope = (c.renewal ? `SS${Math.min(c.rnNo ?? 4, 4)}` : 'IS') as QuickMemoScope;
   return compose(c, { vType: c.vType, scope, age: c.age, doubleHull });
 };
 

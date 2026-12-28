@@ -178,7 +178,8 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
     }
   }
   if (bottom) {
-    hull.push({ id: 'h-dock', text: `Kapal agar dinaikkan ke dok / slipway (atau in-water survey bila disetujui BKI) dan bagian bawah air dibersihkan dari fouling untuk pemeriksaan ${np ? 'pelat kulit, lunas, bilge keel, dan skeg (bila ada)' : 'pelat kulit, lunas, bilge keel, stern frame, dan rudder'}.` });
+    // Tanpa opsi in-water survey: memo ini untuk pengedokan. IW adalah permohonan owner (BKI Pt.1 Vol.I Sec.3 B.1.7), bukan butir memo.
+    hull.push({ id: 'h-dock', text: `Kapal agar dinaikkan ke dok / slipway dan bagian bawah air dibersihkan dari fouling untuk pemeriksaan ${np ? 'pelat kulit, lunas, bilge keel, dan skeg (bila ada)' : 'pelat kulit, lunas, bilge keel, stern frame, dan rudder'}.` });
     if (em) hull.push({ id: 'h-seachest', text: np ? 'Grating sea chest (bila ada) agar dibuka untuk pemeriksaan pelat sea chest.' : 'Grating sea chest agar dibuka untuk pemeriksaan pelat sea chest.' });
     if (c.propelled) {
       const nMax = rudderMax('Neck Bearing', c.rudderD[0] ?? null);

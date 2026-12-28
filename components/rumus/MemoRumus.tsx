@@ -6,15 +6,15 @@ import { supabase } from '../../lib/supabase';
 import { findVessel, listVessels, saveVessel, uniqueNames } from '../../lib/vesselDirectory';
 import type { VesselRef } from '../../lib/vesselDirectory';
 import MemoModule from '../classValidity/MemoModule';
-import { Button, Chip, Notice } from '../Controls';
+import { Button, Chip } from '../Controls';
 import { MEMO0 } from '../../lib/memo';
 import type { MemoState } from '../../lib/memo';
-import { HULL_CHOICE_TYPES, MEMO_SCOPES, buildQuickMemo, quickMemoCtx } from '../../lib/memoCepat';
+import { HULL_CHOICE_TYPES, buildQuickMemo, memoScopesFor, quickMemoCtx } from '../../lib/memoCepat';
 import type { QuickMemoInput, QuickMemoScope } from '../../lib/memoCepat';
 import { CHAIN0 } from '../../lib/classValidity/surveyRules';
 import type { ChainState } from '../../lib/classValidity/surveyRules';
 import { num } from '../../lib/classValidity/dateUtils';
-import { defaultMachinery, hasNoIntermediate, isNonPropelled } from '../../lib/vesselTypes';
+import { defaultMachinery, isNonPropelled } from '../../lib/vesselTypes';
 import { Block, NumField, SelectField } from './parts';
 import VesselNameInput from '../VesselNameInput';
 import VesselTypeSelect from '../VesselTypeSelect';
@@ -29,7 +29,9 @@ export default function MemoRumus() {
   const [vType, setVType] = useState('');
   const [propPick, setPropPick] = useState<boolean | null>(null); // jenis buatan sendiri membawa status penggeraknya
   const [machPick, setMachPick] = useState<boolean | null>(null); // null = dari data kapal / jenis kapal
-  const [scope, setScope] = useState<QuickMemoScope>('IS');
+  const [scopePick, setScope] = useState<QuickMemoScope>('IS');
+  const scopes = memoScopesFor(vType);
+  const scope = scopes.some((s) => s.key === scopePick) ? scopePick : scopes[0].key; // pontoon: IS tidak tersedia
   const isSS = scope.startsWith('SS');
   const [age, setAge] = useState('');
   const [shaft, setShaft] = useState(false);
@@ -122,11 +124,8 @@ export default function MemoRumus() {
 
         <p className="mb-1 mt-3 text-xs font-semibold text-slate-600">Lingkup survei</p>
         <div className="flex flex-wrap gap-2">
-          {MEMO_SCOPES.map((s) => <Chip key={s.key} selected={scope === s.key} onClick={() => { setScope(s.key); resetEdits(); }}>{s.label}</Chip>)}
+          {scopes.map((s) => <Chip key={s.key} selected={scope === s.key} onClick={() => { setScope(s.key); resetEdits(); }}>{s.label}</Chip>)}
         </div>
-        {scope === 'IS' && hasNoIntermediate(vType) && (
-          <Notice tone="warn" size="xs" className="mt-2">Pontoon tidak memiliki Intermediate Survey; memo yang dibuat hanya untuk dok antara.</Notice>
-        )}
 
         {vType && !propelled && (
           <div className="mt-3">
