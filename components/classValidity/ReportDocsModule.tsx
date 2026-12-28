@@ -40,6 +40,7 @@ function Row({ label, sub, tags, mark, onTap }: { label: string; sub?: string; t
         )}
       >
         {mark === 'ok' ? '✓ Siap' : mark === 'na' ? 'N/A' : 'Belum'}
+        <span className="sr-only"> — {label}. Ubah status kelengkapan.</span>
       </button>
       <div className="min-w-0 flex-1">
         <p className={cx('text-sm leading-snug', mark === 'na' && 'text-slate-400 line-through')}>{label}</p>
@@ -85,18 +86,20 @@ export default function ReportDocsModule({ vType, sel, name, agenda, docs, setDo
   const savePref = useCallback(
     async (cs: Col[], item: string, on: boolean) => {
       if (!supabase || !user || !vType || cs.length === 0) return;
+      const result = on
+        ? await supabase.from('report_na').upsert(cs.map((c) => ({ owner: user.id, vessel_type: vType, col: c, item })), { onConflict: 'owner,vessel_type,col,item' })
+        : await supabase.from('report_na').delete().eq('owner', user.id).eq('vessel_type', vType).eq('item', item).in('col', cs);
+      if (result.error) {
+        setErr((on ? 'Gagal menyimpan N/A: ' : 'Gagal memperbarui N/A: ') + result.error.message);
+        return;
+      }
+      // Tampilkan sebagai N/A tersimpan hanya setelah Supabase mengonfirmasi perubahan.
       setPrefs((p) => {
         const n = new Set(p);
         cs.forEach((c) => (on ? n.add(c + '|' + item) : n.delete(c + '|' + item)));
         return n;
       });
-      if (on) {
-        const { error } = await supabase.from('report_na').upsert(cs.map((c) => ({ owner: user.id, vessel_type: vType, col: c, item })), { onConflict: 'owner,vessel_type,col,item' });
-        if (error) setErr('Gagal menyimpan N/A: ' + error.message);
-      } else {
-        const { error } = await supabase.from('report_na').delete().eq('owner', user.id).eq('vessel_type', vType).eq('item', item).in('col', cs);
-        if (error) setErr('Gagal memperbarui N/A: ' + error.message);
-      }
+      setErr('');
     },
     [user, vType]
   );
