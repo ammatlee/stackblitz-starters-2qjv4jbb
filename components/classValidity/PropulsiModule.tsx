@@ -60,7 +60,11 @@ export default function PropulsiModule(p: PropulsiProps) {
   return (
     <>
       <Card title="Ringkasan" sub={propelled ? 'Kapal berpenggerak: poros, rudder, jangkar, dan rantai jangkar' : 'Kapal tanpa penggerak: hanya jangkar dan rantai jangkar'} right={<Badge v={sum} big />}>
-        <p className="text-sm">{S.measured} dari {S.total} item terukur · <b>{S.fails}</b> di luar kriteria.</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Item terukur</p><p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{S.measured}<span className="text-sm font-medium text-slate-500"> / {S.total}</span></p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Di luar kriteria</p><p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{S.fails}</p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Belum diukur</p><p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{Math.max(0, S.total - S.measured)}</p></div>
+        </div>
         <p className="mt-1 text-xs text-slate-600">
           Status penggerak: {propelled ? 'berpenggerak' : 'tanpa penggerak'} ({propelledFlag === null ? `otomatis dari jenis kapal ${vType}` : 'diatur manual pada data kapal'}).
         </p>
@@ -99,6 +103,7 @@ export default function PropulsiModule(p: PropulsiProps) {
             {shaftSys === 'oil' && <Notice tone="warn" size="xs" className="mt-3">Pengingat (oil lubricated, ITS Part A 1.10.2 iii): toleransi aus maksimum shaft liner adalah {LINER_WEAR_PCT.bearing}% dari tebal liner di area bearing dan {LINER_WEAR_PCT.packing}% di area packing. Ukur dan catat pada laporan.</Notice>}
             {shaftSys === 'fw' && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Closed loop fresh water: batas maksimum clearance mengikuti manual pabrikan (ITS Part A 1.10.3). Isi nilainya pada kolom di tiap poros.</p>}
 
+            <p className="mt-3 text-xs text-slate-500">Isi data setiap poros pada kartu masing-masing. Tata letak akan menyesuaikan lebar layar.</p>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {S.shaftRes.map((r, i) => (
                 <div key={i} className="rounded-xl border border-slate-200 p-4">
@@ -109,11 +114,11 @@ export default function PropulsiModule(p: PropulsiProps) {
                     </div>
                     <Badge v={r.v || 'BELUM DIUKUR'} />
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="Diameter poros (mm)">{numIn(shafts[i].d, (v) => setShaftRow(i, 'd', v))}</Field>
                     <Field label="Diameter liner D (mm)" hint="D pada rumus clearance = diameter liner. Kosongkan bila tanpa liner: dipakai diameter poros.">{numIn(shafts[i].l ?? '', (v) => setShaftRow(i, 'l', v))}</Field>
                   </div>
-                  <div className="mt-3 max-w-[50%]">
+                  <div className="mt-3 w-full sm:max-w-xs">
                     <Field label="Actual clearance (mm)">{numIn(shafts[i].a, (v) => setShaftRow(i, 'a', v))}</Field>
                   </div>
                   <div className="mt-3">
@@ -192,7 +197,7 @@ export default function PropulsiModule(p: PropulsiProps) {
                     <p className="text-sm font-bold">Poros {i + 1} <span className="font-normal text-slate-500">· da = {shafts[i].d || 'belum diisi'}{shafts[i].d ? ' mm' : ''}</span></p>
                     <Badge v={r.v || 'BELUM DIUKUR'} />
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-3">
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Field label="Daya Pw (kW)">{numIn(shafts[i].p ?? '', (v) => setShaftRow(i, 'p', v))}</Field>
                     <Field label="Putaran n (rpm)">{numIn(shafts[i].n ?? '', (v) => setShaftRow(i, 'n', v))}</Field>
                     <Field label="Bore di (mm)">{numIn(shafts[i].b ?? '', (v) => setShaftRow(i, 'b', v))}</Field>
@@ -215,7 +220,7 @@ export default function PropulsiModule(p: PropulsiProps) {
 
           {showShaft && shaftSys === 'oil' && (
             <Card title="Clearance poros oil — dari wear-down gauge" sub="Poros tidak ditarik; piston acuan di TDC (ITS Part A 1.10.4)">
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <Field label="Actual clearance saat poros ditarik (mm)">{numIn(wd.a, (v) => setWd((x) => ({ ...x, a: v })))}</Field>
                 <Field label="Wear-down saat itu (mm)">{numIn(wd.then, (v) => setWd((x) => ({ ...x, then: v })))}</Field>
                 <Field label="Wear-down sekarang (mm)">{numIn(wd.now, (v) => setWd((x) => ({ ...x, now: v })))}</Field>
@@ -236,10 +241,10 @@ export default function PropulsiModule(p: PropulsiProps) {
                 {S.linerRes.map((r, i) => (
                   <div key={i} className="rounded-xl border border-slate-200 p-4">
                     <p className="text-sm font-bold">Poros {i + 1}</p>
-                    <div className="mt-3 max-w-[50%]">
+                    <div className="mt-3 w-full sm:max-w-xs">
                       <Field label="Tebal liner original (mm)">{numIn(shafts[i].t ?? '', (v) => setShaftRow(i, 't', v))}</Field>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <Field label="Aus area bearing (mm)">{numIn(shafts[i].wb ?? '', (v) => setShaftRow(i, 'wb', v))}</Field>
                         <div className="mt-1 flex items-center justify-between gap-2 text-xs text-slate-600">
@@ -268,7 +273,7 @@ export default function PropulsiModule(p: PropulsiProps) {
               {S.rudderRes.map((r, i) => (
                 <div key={r.item} className="rounded-xl border border-slate-200 p-4">
                   <div className="flex items-center justify-between"><p className="text-sm font-bold">{r.item}</p><Badge v={r.v || 'BELUM DIUKUR'} /></div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="Diameter (mm)">{numIn(rudder[i].d, (v) => setRudder((s) => s.map((x, j) => (j === i ? { ...x, d: v } : x))))}</Field>
                     <Field label="Actual (mm)">{numIn(rudder[i].a, (v) => setRudder((s) => s.map((x, j) => (j === i ? { ...x, a: v } : x))))}</Field>
                   </div>
@@ -286,14 +291,14 @@ export default function PropulsiModule(p: PropulsiProps) {
       {showAnchor && (
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Anchor Weight" sub={`Minimum ${Math.round(ANCHOR_MIN_RATIO * 100)}% berat asli`} right={<Badge v={S.anchorV || 'BELUM DIUKUR'} />}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Original (kg)">{numIn(anchor.o, (v) => setAnchor((x) => ({ ...x, o: v })))}</Field>
             <Field label="Actual (kg)">{numIn(anchor.a, (v) => setAnchor((x) => ({ ...x, a: v })))}</Field>
           </div>
           <p className="mt-3 text-sm">Minimum: <b>{S.anchorMin === null ? '—' : `${S.anchorMin.toFixed(1)} kg`}</b></p>
         </Card>
         <Card title="Anchor Chain Diameter" sub={`Minimum ${Math.round(CHAIN_MIN_RATIO * 100)}% diameter asli`} right={<Badge v={S.chainV || 'BELUM DIUKUR'} />}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Original (mm)">{numIn(chain.o, (v) => setChain((x) => ({ ...x, o: v })))}</Field>
             <Field label="Actual (mm)">{numIn(chain.a, (v) => setChain((x) => ({ ...x, a: v })))}</Field>
           </div>
