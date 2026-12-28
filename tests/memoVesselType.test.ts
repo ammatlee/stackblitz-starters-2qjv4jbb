@@ -24,10 +24,18 @@ describe('memo — kapal tanpa penggerak (tongkang / ponton)', () => {
     expect(has(c, /NDT Poros/)).toBe(false);
     expect(memoSubject(c)).not.toContain('Poros Baling-Baling');
   });
-  it('item yang tetap ada diberi "bila ada" dan tidak menyebut stern frame / rudder', () => {
-    expect(has(barge, /Katup laut \(sea valve\), bila ada/)).toBe(true);
-    expect(has(barge, /Grating sea chest \(bila ada\)/)).toBe(true);
+  it('tanpa permesinan: tidak ada butir mesin; tidak menyebut stern frame / rudder', () => {
+    for (const re of [/Mesin bantu/, /sea valve/, /sea chest/, /tahanan isolasi/, /Fire detection/, /Megger/, /dock trial/]) expect(has(barge, re)).toBe(false);
+    expect(buildMemo(barge).some((s) => s.id === 'mach')).toBe(false);
     expect(has(barge, /stern frame|dan rudder/)).toBe(false);
+  });
+});
+
+describe('memo — kapal tanpa penggerak yang bermesin', () => {
+  it('memuat butir mesin bantu, bukan mesin induk / poros', () => {
+    const c: MemoCtx = { ...barge, vType: 'Oil Barge', machinery: true };
+    for (const re of [/Mesin bantu dan seluruh pompa/, /tahanan isolasi/, /sea valve/, /dock trial mesin bantu/, /Megger/]) expect(has(c, re)).toBe(true);
+    for (const re of [/Mesin induk/, /clearance poros/, /sea trial/]) expect(has(c, re)).toBe(false);
   });
 });
 

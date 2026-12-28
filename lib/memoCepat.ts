@@ -5,7 +5,7 @@
  *
  * UNTUK REVIEW TIM SDP: redaksi butir khusus ada di SHIP_ITEMS / isItems di bawah.
  */
-import { buildMemo } from './memo';
+import { buildMemo, hasMachinery } from './memo';
 import type { MemoCtx, MemoItem, MemoSection } from './memo';
 import { bulkCarrierItems } from './classValidity/bulkCarrierScope';
 import { oilTankerItems } from './classValidity/oilTankerScope';
@@ -43,6 +43,7 @@ export type QuickMemoInput = {
   oreCarrier?: boolean; // bulk carrier double skin: close-up Tabel 4-I.14-2
   shaftSys?: ShaftSys; // default open loop
   propelled?: boolean; // default mengikuti jenis kapal
+  machinery?: boolean; // kapal tanpa penggerak: ada permesinan / tidak
   shaftCount: number;
   shaftD: number | null;
   rudderD: [number | null, number | null];
@@ -69,6 +70,7 @@ export function quickMemoCtx(i: QuickMemoInput): MemoCtx {
     intermediate: i.scope === 'IS' && !hasNoIntermediate(i.vType),
     shaft: i.shaft && propelled,
     propelled,
+    machinery: i.machinery,
     shaftSys: i.shaftSys ?? 'open',
     propConn: '',
     openCfg: '',
@@ -178,7 +180,7 @@ function shipItems(i: ShipInput): MemoItem[] {
   }
   if (t === 'SPOB' || t === 'Oil Barge') {
     add('cargo-tank', 'Tangki muatan agar dikosongkan, dibersihkan dan di-free gas; sertifikat gas free disiapkan sebelum pemeriksaan dan pekerjaan panas.');
-    add('cargo-pipe', 'Pipa muatan, pompa, katup dan P/V valve agar diperiksa dan diuji pada tekanan kerja.');
+    add('cargo-pipe', 'Pipa muatan, pompa (bila ada), katup dan P/V valve agar diperiksa dan diuji pada tekanan kerja.');
   }
 
   if (CARGO_TANKERS.includes(t)) {
@@ -257,13 +259,12 @@ function isItems(c: MemoCtx): { hull: MemoItem[]; mach: MemoItem[] } {
     item('is-mooring', 'Peralatan jangkar dan tambat, spurling pipe serta penutup chain locker agar siap diperiksa.'),
     item('is-mark', 'Marka lambung timbul, sarat, nama kapal dan pelabuhan pendaftaran agar terlihat jelas.'),
   ];
-  const ifAny = c.propelled ? '' : ' (bila ada)';
-  const mach = [
-    item('is-megger', `Agar dilaksanakan pengukuran tahanan isolasi generator, motor listrik, kabel dan switchgear${ifAny} dan dibuatkan laporan.`),
+  const mach = !hasMachinery(c) ? [] : [
+    item('is-megger', `Agar dilaksanakan pengukuran tahanan isolasi generator, motor listrik, kabel dan switchgear dan dibuatkan laporan.`),
     ...(c.propelled ? [item('is-crank', 'Agar dilaksanakan pengukuran crankweb deflection mesin induk dan mesin bantu dan dibuatkan laporan.')] : []),
-    item('is-emerg', `Emergency generator / switchboard, emergency bilge valve dan drain bejana udara${ifAny} agar siap diuji operasional.`),
-    item('is-bilge', `Sistem bilga, ballast dan pompa-pompa${ifAny} agar siap diuji operasional.`),
-    item('is-fire', `Pompa pemadam, hydrant, selang, APAR, sistem pemadam tetap, deteksi dan alarm kebakaran${ifAny} agar siap diperiksa dan diuji.`),
+    item('is-emerg', `Emergency generator / switchboard, emergency bilge valve dan drain bejana udara agar siap diuji operasional.`),
+    item('is-bilge', `Sistem bilga, ballast dan pompa-pompa agar siap diuji operasional.`),
+    item('is-fire', `Pompa pemadam, hydrant, selang, APAR, sistem pemadam tetap, deteksi dan alarm kebakaran agar siap diperiksa dan diuji.`),
     ...(c.propelled ? [item('is-steer', 'Kemudi utama dan darurat, kontrol, alarm dan komunikasi anjungan–ruang kemudi agar siap diuji.')] : []),
   ];
   return { hull, mach };
@@ -283,12 +284,13 @@ function compose(c: MemoCtx, i: ShipInput): MemoSection[] {
   if (c.intermediate) {
     const is = isItems(c);
     if (!sec('hull')) secs.unshift({ id: 'hull', title: 'LAMBUNG', items: [] }); // IS tanpa dok: bagian lambung belum dibuat
-    sec('hull')?.items.push(...is.hull);
+    const hull = sec('hull');
+    hull?.items.splice(hull.items.some((x) => x.id === 'm-rec') ? hull.items.length - 1 : hull.items.length, 0, ...is.hull);
     const mach = sec('mach');
     if (mach) mach.items.splice(mach.items.length - 1, 0, ...is.mach); // sebelum "Rekomendasi tambahan"
     const docs = sec('docs');
     if (docs) {
-      docs.items.push(item('d-megger', 'Laporan Megger Test'));
+      if (hasMachinery(c)) docs.items.push(item('d-megger', 'Laporan Megger Test'));
       if (c.propelled) docs.items.push(item('d-crank', 'Laporan Crankshaft Deflection'));
     }
   }

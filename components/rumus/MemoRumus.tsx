@@ -14,10 +14,11 @@ import type { QuickMemoInput, QuickMemoScope } from '../../lib/memoCepat';
 import { CHAIN0 } from '../../lib/classValidity/surveyRules';
 import type { ChainState } from '../../lib/classValidity/surveyRules';
 import { num } from '../../lib/classValidity/dateUtils';
-import { hasNoIntermediate, isNonPropelled } from '../../lib/vesselTypes';
+import { defaultMachinery, hasNoIntermediate, isNonPropelled } from '../../lib/vesselTypes';
 import { Block, NumField, SelectField } from './parts';
 import VesselNameInput from '../VesselNameInput';
 import VesselTypeSelect from '../VesselTypeSelect';
+import MachineryPick from '../MachineryPick';
 import { SHAFT_SYS } from '../../lib/classValidity/surveyRules';
 import type { ShaftSys } from '../../lib/classValidity/surveyRules';
 import { inputCls } from '../classValidity/ui';
@@ -27,6 +28,7 @@ export default function MemoRumus() {
   const [name, setName] = useState('');
   const [vType, setVType] = useState('');
   const [propPick, setPropPick] = useState<boolean | null>(null); // jenis buatan sendiri membawa status penggeraknya
+  const [machPick, setMachPick] = useState<boolean | null>(null); // null = dari data kapal / jenis kapal
   const [scope, setScope] = useState<QuickMemoScope>('IS');
   const isSS = scope.startsWith('SS');
   const [age, setAge] = useState('');
@@ -71,6 +73,7 @@ export default function MemoRumus() {
     const found = findVessel(vessels, n);
     const sys = SHAFT_SYS.find(([k]) => k === found?.shaft_system)?.[0];
     if (sys) setShaftSys(sys);
+    setMachPick(null); // ikuti data kapal yang dipilih
     const t = found?.vessel_type;
     if (!vType && t) setVType(t);
   };
@@ -79,7 +82,7 @@ export default function MemoRumus() {
     if (!supabase || !user) return;
     if (!name.trim()) return setSaveMsg({ k: 'err', t: 'Isi nama kapal dulu.' });
     setBusy(true);
-    const e = await saveVessel(supabase, user.id, vessel, { name, type: vType, owner: ownerName });
+    const e = await saveVessel(supabase, user.id, vessel, { name, type: vType, owner: ownerName, machinery: !vType || propelled ? undefined : machinery });
     setBusy(false);
     if (e) return setSaveMsg({ k: 'err', t: `Gagal menyimpan data kapal: ${e}` });
     setSaveMsg({ k: 'ok', t: vessel ? 'Data kapal diperbarui.' : 'Kapal baru tersimpan.' });
@@ -90,14 +93,15 @@ export default function MemoRumus() {
   // ganti jenis kapal / lingkup: coretan butir dikembalikan ke otomatis, isian kepala surat tetap
   const resetEdits = () => setMemo((m) => ({ ...m, off: {}, text: {}, extra: {} }));
   const propelled = !!vType && (propPick ?? !isNonPropelled(vType));
+  const machinery = machPick ?? vessel?.has_machinery ?? defaultMachinery(vType);
 
   const input: QuickMemoInput = useMemo(
     () => ({
-      vesselName: name, vType, scope, age: num(age), shaft, doubleHull, notation, oreCarrier, shaftSys, propelled: propPick ?? undefined,
+      vesselName: name, vType, scope, age: num(age), shaft, doubleHull, notation, oreCarrier, shaftSys, propelled: propPick ?? undefined, machinery,
       shaftCount: Number(shaftCount), shaftD: num(shaftD), rudderD: [num(neck), num(pintle)],
       anchorO: num(anchor.o), chainO: num(chain.o), chainLen: num(chain.len),
     }),
-    [name, vType, scope, age, shaft, doubleHull, notation, oreCarrier, shaftSys, propPick, shaftCount, shaftD, neck, pintle, anchor.o, chain.o, chain.len]
+    [name, vType, scope, age, shaft, doubleHull, notation, oreCarrier, shaftSys, propPick, machinery, shaftCount, shaftD, neck, pintle, anchor.o, chain.o, chain.len]
   );
   const ctx = useMemo(() => quickMemoCtx(input), [input]);
   const sections = useMemo(() => (vType ? buildQuickMemo(input) : []), [input, vType]);
@@ -108,7 +112,7 @@ export default function MemoRumus() {
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
             <span className="mb-1 block text-xs font-semibold text-slate-600">Jenis kapal (<i>ship type</i>)</span>
-            <VesselTypeSelect className={inputCls} value={vType} onChange={(v, info) => { setVType(v); setPropPick(info?.propelled ?? null); setOreCarrier(false); resetEdits(); }} />
+            <VesselTypeSelect className={inputCls} value={vType} onChange={(v, info) => { setVType(v); setPropPick(info?.propelled ?? null); setMachPick(null); setOreCarrier(false); resetEdits(); }} />
           </div>
           <div>
             <span className="mb-1 block text-xs font-semibold text-slate-600">Nama kapal</span>
@@ -122,6 +126,12 @@ export default function MemoRumus() {
         </div>
         {scope === 'IS' && hasNoIntermediate(vType) && (
           <Notice tone="warn" size="xs" className="mt-2">Pontoon tidak memiliki Intermediate Survey; memo yang dibuat hanya untuk dok antara.</Notice>
+        )}
+
+        {vType && !propelled && (
+          <div className="mt-3">
+            <MachineryPick key={vType} value={machinery} onPick={(v) => { setMachPick(v); resetEdits(); }} />
+          </div>
         )}
 
         {propelled && (
@@ -179,7 +189,7 @@ export default function MemoRumus() {
           {user && (
             <div>
               <Button type="button" variant="primary" size="sm" disabled={busy} onClick={save}>Simpan data kapal</Button>
-              <p className="mt-1 text-xs text-slate-500">Hanya nama kapal, jenis, dan pemilik (kolom Kepada Yth). Isi memo tidak disimpan.</p>
+              <p className="mt-1 text-xs text-slate-500">Hanya nama kapal, jenis, pemilik (kolom Kepada Yth), dan penanda permesinan. Isi memo tidak disimpan.</p>
             </div>
           )}
         </div>

@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { isNonPropelled, hasNoIntermediate } from '../../lib/vesselTypes';
+import { isNonPropelled, hasNoIntermediate, defaultMachinery } from '../../lib/vesselTypes';
 import type { ApplyValues } from '../../components/VesselStatus';
 
 import type { Conn, OpenCfg, PlanKey } from '../../lib/shaftRules';
@@ -36,11 +36,14 @@ import MemoModule from '../../components/classValidity/MemoModule';
 import { MEMO0 } from '../../lib/memo';
 import type { MemoCtx, MemoState } from '../../lib/memo';
 import { buildClassMemo } from '../../lib/memoCepat';
-import { hasNoIntermediate } from '../../lib/vesselTypes';
+import { supabase } from '../../lib/supabase';
+import { findVessel, listVessels, saveVessel } from '../../lib/vesselDirectory';
+import type { VesselRef } from '../../lib/vesselDirectory';
 import { Badge } from '../../components/classValidity/ui';
 import { useAuth } from '../../components/AuthProvider';
 
 import { Button } from '../../components/Controls';
+import MachineryPick from '../../components/MachineryPick';
 export default function Page() {
   const [tab, setTab] = useState<1 | 2 | 3 | 4 | 5>(1);
   // StatusModule memakai tipe tab lama (1 | 2 | 3)
@@ -60,6 +63,9 @@ export default function Page() {
   const [sel, setSel] = useState<Sel>({ A1: false, A2: false, A3: false, A4: false, A5: false, INT: false, D1: false, REN: false, PS: false });
   const [notation, setNotation] = useState(false); // notasi jangkar (data induk kapal)
   const [propelledFlag, setPropelledFlag] = useState<boolean | null>(null); // null = otomatis dari jenis kapal
+  const [machFlag, setMachFlag] = useState<boolean | null>(null); // permesinan kapal tanpa penggerak; null = dari data kapal / jenis
+  const [machSaved, setMachSaved] = useState<{ name: string; vessel?: VesselRef }>({ name: '' });
+  const [machErr, setMachErr] = useState('');
   const [lastNo, setLastNo] = useState<number | null>(null); // nomor Renewal terakhir yang selesai
   const [statusRaw, setStatusInfo] = useState<NonNullable<ApplyValues['info']> | null>(null); // ringkasan Survey Status kapal terpilih
   const [statusName, setStatusName] = useState('');
@@ -183,7 +189,7 @@ export default function Page() {
   const draftKey = draftUser ? `rdk-draft-v1:${draftUser.id}` : null;
   const [draftPrompt, setDraftPrompt] = useState<Draft | null>(null);
   const [draftReady, setDraftReady] = useState(false);
-  const draftData = { ...snapshot, finished, master: { vType, yearBuilt, notation, propelledFlag } };
+  const draftData = { ...snapshot, finished, master: { vType, yearBuilt, notation, propelledFlag, machFlag } };
   const hasContent = hasClassValidityDraft(draftData);
   const snapJson = JSON.stringify(draftData);
 
@@ -238,6 +244,7 @@ export default function Page() {
     if (typeof m.yearBuilt === 'string') setYearBuilt(m.yearBuilt);
     setNotation(m.notation === true);
     setPropelledFlag(typeof m.propelledFlag === 'boolean' ? m.propelledFlag : null);
+    setMachFlag(typeof m.machFlag === 'boolean' ? m.machFlag : null);
     setTab(draftPrompt.tab);
     setDraftPrompt(null);
     setDraftReady(true);
@@ -259,6 +266,7 @@ export default function Page() {
       setLastNo(v.lastNo);
     }
     setPropelledFlag(v.propelled);
+    setMachFlag(null);
     setNotation(v.anchorNotation);
     setShaftSys(v.shaftSystem === 'oil' || v.shaftSystem === 'fw' ? v.shaftSystem : 'open');
     setPropConn(v.propConnection === 'flanged' || v.propConnection === 'keyless' || v.propConnection === 'keyed' ? v.propConnection : '');
@@ -287,7 +295,7 @@ export default function Page() {
   // DATA KAPAL (tahun dibangun, expiry, anniversary, jenis, dll.): terisi otomatis dari database saat kapal tersimpan dipilih
   const clearMaster = () => {
     setVType(''); setYearBuilt(''); setExpiry(''); setAnnivD(null); setAnnivM(null); setLastNo(null);
-    setNotation(false); setPropelledFlag(null); setShaftSys('open'); setPropConn(''); setOpenCfg(''); setStatusInfo(null); setStatusName(''); setOwnerCo('');
+    setNotation(false); setPropelledFlag(null); setMachFlag(null); setShaftSys('open'); setPropConn(''); setOpenCfg(''); setStatusInfo(null); setStatusName(''); setOwnerCo('');
     setShaftDirty(false);
   };
   // berganti ke kapal lain: isian agenda dan data kapal sebelumnya dikosongkan; data kapal baru dimuat otomatis bila ada di database
@@ -339,9 +347,27 @@ export default function Page() {
   // memorandum untuk Renewal (SS), dok antara (DS) dan Intermediate (IS)
   const memoActive = A.active.renewal || A.active.docking || A.active.inter;
   const memoIS = !A.active.renewal && A.active.inter && !hasNoIntermediate(vType);
+  // penanda permesinan tersimpan di data kapal bersama
+  useEffect(() => {
+    setMachErr('');
+    if (!supabase || !draftUser || propelled || !memoActive || !name.trim()) return;
+    let on = true;
+    listVessels(supabase).then((r) => { if (on) setMachSaved({ name, vessel: findVessel(r.data ?? [], name) }); });
+    return () => { on = false; };
+  }, [draftUser, propelled, memoActive, name]);
+  const savedVessel = machSaved.name === name ? machSaved.vessel : undefined;
+  const machinery = machFlag ?? savedVessel?.has_machinery ?? defaultMachinery(vType);
+  const pickMachinery = async (v: boolean) => {
+    setMachFlag(v);
+    setMachErr('');
+    if (!supabase || !draftUser || !savedVessel) return;
+    const e = await saveVessel(supabase, draftUser.id, savedVessel, { name, type: vType, owner: '', machinery: v });
+    if (e) setMachErr(`Penanda permesinan belum tersimpan di data kapal: ${e}`);
+    else setMachSaved({ name, vessel: { ...savedVessel, has_machinery: v } });
+  };
   const memoCtx: MemoCtx = useMemo(
     () => ({
-      vesselName: name, vType, age: A.age, rnNo: A.rn, renewal: A.active.renewal, docking: A.active.docking, intermediate: memoIS, shaft: A.active.shaft, propelled,
+      vesselName: name, vType, age: A.age, rnNo: A.rn, renewal: A.active.renewal, docking: A.active.docking, intermediate: memoIS, shaft: A.active.shaft, propelled, machinery,
       shaftSys, propConn, openCfg, shaftPlan,
       shaftD: shafts.map((r) => num(r.l ?? '') ?? num(r.d)),
       rudderD: rudder.map((r) => num(r.d)),
@@ -351,7 +377,7 @@ export default function Page() {
       // data lama menyimpan jumlah segel di memo; dipakai hanya bila panjang minimum belum diisi
       chainLen: num(chain.len) ?? (num(memo.segels) !== null ? (num(memo.segels) as number) * SEGEL_M : null),
     }),
-    [name, vType, A.age, A.rn, A.active.renewal, A.active.docking, memoIS, A.active.shaft, propelled, shaftSys, propConn, openCfg, shaftPlan, shafts, rudder, notation, anchor.o, chain.o, chain.len, memo.segels]
+    [name, vType, A.age, A.rn, A.active.renewal, A.active.docking, memoIS, A.active.shaft, propelled, machinery, shaftSys, propConn, openCfg, shaftPlan, shafts, rudder, notation, anchor.o, chain.o, chain.len, memo.segels]
   );
   const surveyorDefault = [...visits].sort((a, b) => (a.ds + a.ts).localeCompare(b.ds + b.ts))[0]?.surveyor || '';
   const tabs: [1 | 2 | 3 | 4 | 5, string, string][] = [
@@ -502,6 +528,12 @@ export default function Page() {
         )}
         {shownTab === 5 && (
           <div id="class-validity-panel-5" role="tabpanel" aria-labelledby="class-validity-tab-5">
+            {!propelled && (
+              <div className="mb-3">
+                <MachineryPick key={vType} value={machinery} onPick={pickMachinery} />
+                {machErr && <p role="status" className="mt-1 text-sm text-red-700">{machErr}</p>}
+              </div>
+            )}
             <MemoModule ctx={memoCtx} sections={buildClassMemo(memoCtx, dsBulk)} memo={memo} setMemo={setMemo} ownerDefault={vmeta.owner || (statusName.trim().toLowerCase() === name.trim().toLowerCase() ? ownerCo : '')} surveyorDefault={surveyorDefault} anchor={anchor} setAnchor={setAnchor} chain={chain} setChain={setChain} onGoPropulsi={() => setTab(3)} />
           </div>
         )}

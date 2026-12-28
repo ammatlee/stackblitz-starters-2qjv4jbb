@@ -43,3 +43,15 @@ export const isNonPropelled = (t: string | null | undefined): boolean => {
 
 /** Jenis kapal tanpa Intermediate Survey (Standard Pemeriksaan Laporan Survey BKI: Pontoon tidak punya kolom IS). */
 export const hasNoIntermediate = (t: string | null | undefined): boolean => !!t && (t === 'Pontoon' || /pontoon/i.test(t));
+
+/** Dugaan awal permesinan kapal tanpa penggerak (belum ditandai surveyor): oil / crane / accommodation barge umumnya bermesin; pontoon dan barge biasa tidak. */
+export const defaultMachinery = (t: string | null | undefined): boolean => !!t && /oil|crane|accommodation/i.test(t) && !/pont/i.test(t);
+
+/**
+ * Baca permesinan dari notasi kelas kapal tanpa penggerak (BKI Pt.1 Vol.I Sec.1): "A-SM" = mesin & instalasi listrik berkelas.
+ * null = teks belum cukup untuk disimpulkan (bukan notasi lengkap).
+ */
+export const machineryFromNotation = (s: string): boolean | null => {
+  if (/(^|[^A-Za-z])(A\s*[-·•.]?\s*)?SM(?![A-Za-z])/i.test(s)) return true;
+  return /A\s*(100|90)/i.test(s) ? false : null; // karakter lambung tertulis, tanpa simbol mesin
+};

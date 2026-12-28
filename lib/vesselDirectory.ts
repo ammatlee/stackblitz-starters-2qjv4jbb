@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from './fetchAll';
 
-export type VesselRef = { id: string; name: string; vessel_type?: string | null; owner_company?: string | null; shaft_system?: string | null };
+export type VesselRef = { id: string; name: string; vessel_type?: string | null; owner_company?: string | null; shaft_system?: string | null; has_machinery?: boolean | null };
 
 /** Daftar unik tanpa membedakan huruf besar/kecil, untuk saran ketik. */
 export function uniqueNames(list: string[]): string[] {
@@ -25,16 +25,18 @@ export async function listVessels(sb: SupabaseClient) {
   return { data: r.data as VesselRef[], error: r.error };
 }
 
-/** Kapal baru ditambahkan; kapal lama hanya diperbarui pemiliknya (jenis diisi bila masih kosong). Isian kosong tidak menimpa. */
-export async function saveVessel(sb: SupabaseClient, userId: string, existing: VesselRef | undefined, v: { name: string; type: string; owner: string }): Promise<string | null> {
+/** Kapal baru ditambahkan; kapal lama hanya diperbarui pemiliknya (jenis diisi bila masih kosong) dan penanda permesinannya. Isian kosong tidak menimpa. */
+export async function saveVessel(sb: SupabaseClient, userId: string, existing: VesselRef | undefined, v: { name: string; type: string; owner: string; machinery?: boolean }): Promise<string | null> {
   const owner = v.owner.trim();
+  const mach = v.machinery === undefined ? {} : { has_machinery: v.machinery };
   if (!existing) {
-    const r = await sb.from('vessels').insert({ owner: userId, name: v.name.trim(), vessel_type: v.type || null, owner_company: owner || null });
+    const r = await sb.from('vessels').insert({ owner: userId, name: v.name.trim(), vessel_type: v.type || null, owner_company: owner || null, ...mach });
     return r.error?.message ?? null;
   }
-  const patch: Record<string, string> = {};
+  const patch: Record<string, string | boolean> = {};
   if (owner) patch.owner_company = owner;
   if (v.type && !existing.vessel_type) patch.vessel_type = v.type;
+  if (v.machinery !== undefined && v.machinery !== existing.has_machinery) patch.has_machinery = v.machinery;
   if (!Object.keys(patch).length) return null;
   const r = await sb.from('vessels').update(patch).eq('id', existing.id);
   return r.error?.message ?? null;
