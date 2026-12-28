@@ -45,6 +45,7 @@ type Props = {
   onRestore: (d: Snapshot) => void;
   onSaved?: () => void;
   anchorNotation?: boolean;
+  classNotation?: string; // notasi kelas: ikut disimpan saat kapal dibuat, atau bila data kapal belum punya
   propelled?: boolean | null;
   shaftMaster?: { shaft_system: string | null; prop_connection: string | null; open_config: string | null } | null; // hanya diisi bila pengguna mengubah pengaturan poros; null = jangan timpa data kapal
   onClear?: () => void; // dipanggil setelah agenda tersimpan: form dikosongkan
@@ -72,7 +73,7 @@ const daysSince = (iso: string) => {
   return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 86400000);
 };
 
-export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaNo, start, completion, snapshot, summary, onRestore, onSaved, anchorNotation, propelled, shaftMaster, onClear, nearbyText }: Props) {
+export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaNo, start, completion, snapshot, summary, onRestore, onSaved, anchorNotation, propelled, shaftMaster, onClear, nearbyText, classNotation }: Props) {
   const { user, configured, loading, isAdmin } = useAuth();
   const { confirm } = useDialog();
   const [rows, setRows] = useState<Row[]>([]);
@@ -146,12 +147,13 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
     const vinfo = { vessel_type: vesselType || null, year_built: Number.isFinite(yb) ? yb : null, anchor_notation: anchorNotation ?? false, propelled: propelled ?? null, ...(shaftMaster ?? {}) };
 
     // kapal dipakai bersama semua akun: cari berdasarkan nama (tanpa membedakan huruf besar/kecil)
-    const found = await supabase.from('vessels').select('id,owner').ilike('name', name.replace(/[\\%_]/g, '\\$&'));
+    const note = classNotation?.trim();
+    const found = await supabase.from('vessels').select(note ? 'id,owner,class_notation' : 'id,owner').ilike('name', name.replace(/[\\%_]/g, '\\$&'));
     if (found.error) {
       setBusy(false);
       return setMsg({ k: 'err', t: 'Gagal membaca data kapal: ' + found.error.message });
     }
-    const matches = (found.data ?? []) as { id: string; owner: string }[];
+    const matches = (found.data ?? []) as unknown as { id: string; owner: string; class_notation?: string | null }[];
     if (matches.length > 1) {
       setBusy(false);
       return setMsg({ k: 'err', t: `Ada ${matches.length} data kapal bernama "${name}". Minta admin menggabungkannya dulu supaya riwayat statusnya tidak terpecah.` });
@@ -160,13 +162,14 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
     if (vesselId) {
       // isian kosong tidak menimpa data kapal yang sudah diisi akun lain
       const filled = Object.fromEntries(Object.entries(vinfo).filter(([, v]) => v !== null));
+      if (note && !matches[0].class_notation) filled.class_notation = note;
       const upd = await supabase.from('vessels').update(filled).eq('id', vesselId);
       if (upd.error) {
         setBusy(false);
         return setMsg({ k: 'err', t: 'Gagal memperbarui data kapal: ' + upd.error.message });
       }
     } else {
-      const ins = await supabase.from('vessels').insert({ owner: user.id, name, ...vinfo }).select('id').single();
+      const ins = await supabase.from('vessels').insert({ owner: user.id, name, ...vinfo, ...(note ? { class_notation: note } : {}) }).select('id').single();
       if (ins.error) {
         setBusy(false);
         return setMsg({ k: 'err', t: 'Gagal menyimpan kapal: ' + ins.error.message });

@@ -389,7 +389,7 @@ export default function Page() {
     if (!vessel) return setNoteMsg('Kapal ini belum ada di database. Simpan data kapalnya dulu, lalu tekan lagi.');
     const e = await saveNotation(supabase, vessel.id, classNote);
     if (!e) setMachSaved({ name, vessel: { ...vessel, class_notation: classNote.trim() } });
-    setNoteMsg(e ? `Notasi belum tersimpan: ${e}` : 'Notasi tersimpan di data kapal.');
+    setNoteMsg(e ? `Notasi belum tersimpan: ${e}` : classNote.trim() ? 'Notasi tersimpan di data kapal.' : 'Notasi dihapus dari data kapal.');
   };
   const pickMachinery = async (v: boolean) => {
     setMachFlag(v);
@@ -530,7 +530,8 @@ export default function Page() {
           <div id="class-validity-panel-1" role="tabpanel" aria-labelledby="class-validity-tab-1">
           <StatusModule
             A={A} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab} nearby={nearby}
-            notationSlot={<NotationField value={classNote} onChange={changeNotation} onSave={storeNotation} message={noteMsg} />}
+            notationSlot={<NotationField value={classNote} onChange={changeNotation} onSave={storeNotation} message={noteMsg} saved={!!savedVessel?.class_notation} />}
+            classNotation={classNote}
           />
           </div>
         )}

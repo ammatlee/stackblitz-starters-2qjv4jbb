@@ -7,6 +7,8 @@ import RequireAuth from '../../components/RequireAuth';
 import { Button, Chip } from '../../components/Controls';
 import PageHeader from '../../components/PageHeader';
 import { useDialog } from '../../components/DialogProvider';
+import { useAuth } from '../../components/AuthProvider';
+import { findFleetVessel, handoverValues } from '../../lib/fleetHandover';
 import VesselTypeSelect from '../../components/VesselTypeSelect';
 import DateInput from '../../components/DateInput';
 import { isNonPropelled } from '../../lib/vesselTypes';
@@ -48,6 +50,8 @@ type Project = {
   gt: number | null;
   notasi_l20: boolean;
   propelled: boolean | null;
+  /** Kosong bila kolomnya belum ada (SQL 10 belum dijalankan). */
+  class_notation?: string | null;
   updated_at: string;
   fp_above60?: boolean | null;
   drawing_col?: string | null;
@@ -71,13 +75,15 @@ type Draft = {
   notasi_l20: boolean;
   propelled: boolean | null; // null = otomatis dari jenis kapal
   load_line: boolean;
+  class_notation: string;
+  class_notation_col: boolean;
   /** true bila proyek yang dibuka sudah punya kolom load_line di database (kolom ikut disimpan). */
   load_line_col: boolean;
   /** version proyek saat formulir dibuka (untuk cek edit bersamaan); null = proyek baru atau kolom belum ada. */
   version: number | null;
 };
 
-const EMPTY: Draft = { id: null, name: '', yard: '', hull_no: '', vessel_type: '', application_date: '', international: false, gt: '', notasi_l20: false, propelled: null, load_line: false, load_line_col: false, version: null };
+const EMPTY: Draft = { id: null, name: '', yard: '', hull_no: '', vessel_type: '', application_date: '', international: false, gt: '', notasi_l20: false, propelled: null, load_line: false, load_line_col: false, class_notation: '', class_notation_col: false, version: null };
 
 const toNum = (s: string): number | null => {
   const n = Number(s.replace(',', '.').trim());
@@ -102,6 +108,8 @@ const fromProject = (p: Project): Draft => ({
   propelled: p.propelled,
   load_line: !!p.load_line,
   load_line_col: typeof p.load_line === 'boolean',
+  class_notation: p.class_notation ?? '',
+  class_notation_col: p.class_notation !== undefined,
   version: typeof p.version === 'number' ? p.version : null,
 });
 
@@ -200,6 +208,8 @@ function Inner() {
   const { confirm } = useDialog();
   const [list, setList] = useState<Project[] | null>(null);
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
+  const { user } = useAuth();
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   // layar yang dibuka disimpan di URL (?p=<id proyek>&v=<layar>), bukan di state
@@ -334,6 +344,7 @@ function Inner() {
       propelled: d.propelled,
       // kolom load_line baru ada setelah SQL nb_doc_status dijalankan: ikut disimpan hanya bila sudah ada atau sedang dicentang
       ...(d.load_line_col || d.load_line ? { load_line: d.load_line } : {}),
+      ...(d.class_notation_col || d.class_notation.trim() ? { class_notation: d.class_notation.trim() || null } : {}),
     };
     let msg = '';
     let conflict = false;
@@ -352,11 +363,36 @@ function Inner() {
         setD(null);
         await load();
       }
-      setErr(msg + (/load_line/i.test(msg) ? ' (sudah menjalankan SQL nb_doc_status?)' : ''));
+      setErr(msg + (/load_line/i.test(msg) ? ' (sudah menjalankan SQL nb_doc_status?)' : '') + (/class_notation/i.test(msg) ? ' (sudah menjalankan SQL 10?)' : ''));
       return;
     }
     setD(null);
     await load();
+  };
+
+  /** Memasukkan proyek yang selesai ke data kapal bersama; kapal yang sudah ada hanya dilengkapi isian kosongnya. */
+  const toFleet = async (p: Project) => {
+    if (!supabase || !user) return;
+    setErr('');
+    setInfo('');
+    const found = await findFleetVessel(supabase, p.name);
+    if (found.error) return setErr('Gagal membaca data kapal: ' + String((found.error as { message?: string }).message ?? found.error));
+    const existing = found.vessel as (Record<string, unknown> & { id: string }) | undefined;
+    const values = handoverValues(p, existing);
+    if (existing && !Object.keys(values).length) return setInfo(`"${p.name}" sudah ada di database kapal dan tidak ada isian kosong yang bisa dilengkapi.`);
+    const ok = await confirm({
+      title: existing ? 'Lengkapi data kapal?' : 'Masukkan ke database kapal?',
+      message: existing
+        ? `Kapal bernama "${p.name}" sudah ada. Hanya isian yang masih kosong yang dilengkapi; pastikan ini kapal yang sama.`
+        : `"${p.name}" akan ditambahkan dan terlihat oleh semua akun. Tahun dibangun dan tanggal sertifikat dilengkapi di Class Validity.`,
+      confirmText: existing ? 'Lengkapi' : 'Masukkan',
+    });
+    if (!ok) return;
+    const r = existing
+      ? await supabase.from('vessels').update(values).eq('id', existing.id).select('id')
+      : await supabase.from('vessels').insert({ owner: user.id, name: p.name.trim(), ...values }).select('id');
+    if (r.error || !r.data?.length) return setErr('Data kapal belum tersimpan: ' + (r.error?.message ?? 'tidak ada baris yang berubah'));
+    setInfo(`Data "${p.name}" tersimpan di database kapal.`);
   };
 
   const setArchived = async (p: Project, archived: boolean) => {
@@ -523,6 +559,7 @@ function Inner() {
 
       {!supabase && <p className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">Mode demo: Supabase belum dikonfigurasi, proyek tidak bisa disimpan.</p>}
       {err && <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {info && <p role="status" className="mt-4 rounded-xl border border-teal-300 bg-teal-50 p-3 text-sm text-teal-900">{info}</p>}
 
       {d && (
         <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:max-w-3xl">
@@ -584,6 +621,12 @@ function Inner() {
             <input type="checkbox" className="h-4 w-4 accent-teal-600" checked={d.load_line} onChange={(e) => set('load_line', e.target.checked)} />
             Ada permohonan load line (mewajibkan form F23 dan BA tanda garis muat)
           </label>
+
+          <div className="mt-3">
+            <Field label="Notasi kelas rencana (opsional: baris lambung dan mesin)">
+              <textarea className={`${INPUT} font-mono`} rows={2} value={d.class_notation} onChange={(e) => set('class_notation', e.target.value)} placeholder={'✠ A100 (II) P Barge\n✠ A-SM'} />
+            </Field>
+          </div>
 
           <Hasil d={d} />
 
@@ -669,6 +712,7 @@ function Inner() {
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button size="sm" variant="primary" onClick={() => go({ projectId: p.id, view: 'stage' })}>Tahapan</Button>
                     <Button size="sm" onClick={() => go({ projectId: p.id, view: 'docs' })}>Dokumen</Button>
+                    <Button size="sm" onClick={() => toFleet(p)}>Masukkan ke database kapal</Button>
                     {p.archived_at ? (
                       <>
                         <Button size="sm" onClick={() => setArchived(p, false)}>Pulihkan</Button>

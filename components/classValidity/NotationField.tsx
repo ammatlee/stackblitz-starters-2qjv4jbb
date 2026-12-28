@@ -23,7 +23,7 @@ export function NotationNotes({ text }: { text: string }) {
   );
 }
 
-export default function NotationField({ value, onChange, onSave, message }: { value: string; onChange: (v: string) => void; onSave: () => void; message: string }) {
+export default function NotationField({ value, onChange, onSave, message, saved }: { saved?: boolean; value: string; onChange: (v: string) => void; onSave: () => void; message: string }) {
   const f = notationFlags(value);
   const read = [
     f.anchor === null ? '' : f.anchor ? 'ada notasi jangkar' : 'tanpa notasi jangkar',
@@ -35,9 +35,9 @@ export default function NotationField({ value, onChange, onSave, message }: { va
         <span className="mb-1 block text-xs font-semibold text-slate-600">Notasi kelas (opsional, salin dari sertifikat: baris lambung dan mesin)</span>
         <textarea className={`${inputCls} font-mono`} rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder={'✠ A100 (II) P Barge\n✠ A-SM'} />
       </label>
-      {value.trim() && (
+      {(value.trim() || saved) && (
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button onClick={onSave}>Simpan notasi ke data kapal</Button>
+          <Button onClick={onSave}>{value.trim() ? 'Simpan notasi ke data kapal' : 'Hapus notasi dari data kapal'}</Button>
           {read && <span className="text-xs text-slate-600">Terbaca: {read}</span>}
         </div>
       )}

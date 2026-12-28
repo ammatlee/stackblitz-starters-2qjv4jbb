@@ -51,6 +51,7 @@ export type StatusProps = {
   sel: Sel;
   setSel: Dispatch<SetStateAction<Sel>>;
   notation: boolean;
+  classNotation?: string;
   notationSlot?: React.ReactNode; // isian notasi kelas (data kapal)
   setNotation: Dispatch<SetStateAction<boolean>>;
   propelled: boolean;
@@ -311,7 +312,7 @@ export default function StatusModule(p: StatusProps) {
       )}
 
       <Fold title="Kapal & Survey Status" sub="Pilih kapal, lihat Last/Next tiap survei" open noPrint>
-        <VesselStatus refreshKey={refreshKey} vesselName={name} onApply={applyVessel} />
+        <VesselStatus refreshKey={refreshKey} vesselName={name} onApply={applyVessel} newNotation={p.classNotation} />
       </Fold>
   
       <Fold title="Agenda & Riwayat" sub={agenda ? `Agenda ${agenda} · simpan atau buka agenda` : 'Simpan atau buka hasil asesmen per nomor agenda'} noPrint>
@@ -327,6 +328,7 @@ export default function StatusModule(p: StatusProps) {
           onRestore={restoreAgenda}
           onSaved={() => setRefreshKey((k) => k + 1)}
           anchorNotation={notation}
+          classNotation={p.classNotation}
           propelled={propelledFlag}
           shaftMaster={shaftMaster}
           onClear={clearAll}

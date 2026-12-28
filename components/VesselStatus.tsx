@@ -60,7 +60,7 @@ const evsOf = (id: string, ags: AgRow[], mev: EvRow[]): Ev[] => [
     .map((m) => ({ agenda_no: 'Manual', start: null, completion: m.completion, surveys: m.surveys ?? [], scenario: null, finished_at: m.created_at, shaft_plan: m.shaft_plan ?? null })),
 ];
 
-export default function VesselStatus({ refreshKey, vesselName, onApply }: { refreshKey: number; vesselName: string; onApply: (v: ApplyValues) => void }) {
+export default function VesselStatus({ refreshKey, vesselName, onApply, newNotation }: { refreshKey: number; vesselName: string; onApply: (v: ApplyValues) => void; newNotation?: string }) {
   const { user, configured } = useAuth();
   const { confirm } = useDialog();
   const [vessels, setVessels] = useState<VesselRow[]>([]);
@@ -285,7 +285,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply }: { refr
         return setMsg({ k: 'err', t: errMsg + (/shaft_(exts|plan)|last_shaft_(plan|major)/.test(errMsg) ? ' (jalankan SQL 03_shaft.sql dulu)' : '') });
       }
     } else {
-      const r = await supabase.from('vessels').insert({ owner: user.id, name: f.name.trim(), ...payload }).select('id').single();
+      const r = await supabase.from('vessels').insert({ owner: user.id, name: f.name.trim(), ...payload, ...(newNotation?.trim() && f.name.trim().toLowerCase() === vesselName.trim().toLowerCase() ? { class_notation: newNotation.trim() } : {}) }).select('id').single();
       if (r.error) {
         setBusy(false);
         return setMsg({ k: 'err', t: r.error.message + (/shaft_(exts|plan)|last_shaft_(plan|major)/.test(r.error.message) ? ' (jalankan SQL 03_shaft.sql dulu)' : '') });
