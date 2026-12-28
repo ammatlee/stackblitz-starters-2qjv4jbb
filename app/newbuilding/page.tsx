@@ -8,6 +8,7 @@ import { Button, Chip } from '../../components/Controls';
 import PageHeader from '../../components/PageHeader';
 import { useDialog } from '../../components/DialogProvider';
 import { useAuth } from '../../components/AuthProvider';
+import NotationInput from '../../components/NotationInput';
 import { findFleetVessel, handoverValues } from '../../lib/fleetHandover';
 import VesselTypeSelect from '../../components/VesselTypeSelect';
 import DateInput from '../../components/DateInput';
@@ -623,9 +624,7 @@ function Inner() {
           </label>
 
           <div className="mt-3">
-            <Field label="Notasi kelas rencana (opsional: baris lambung dan mesin)">
-              <textarea className={`${INPUT} font-mono`} rows={2} value={d.class_notation} onChange={(e) => set('class_notation', e.target.value)} placeholder={'✠ A100 (II) P Barge\n✠ A-SM'} />
-            </Field>
+            <NotationInput label="Notasi kelas rencana (opsional: baris lambung dan mesin)" className={INPUT} value={d.class_notation} onChange={(v) => set('class_notation', v)} />
           </div>
 
           <Hasil d={d} />

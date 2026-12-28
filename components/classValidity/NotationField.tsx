@@ -3,6 +3,7 @@
 import React from 'react';
 import { Button } from '../Controls';
 import { inputCls } from './ui';
+import NotationInput from '../NotationInput';
 import { notationFlags } from '../../lib/notationFlags';
 
 /** Ketentuan survei dari notasi tambahan yang terbaca (hanya catatan acuan). */
@@ -31,10 +32,7 @@ export default function NotationField({ value, onChange, onSave, message, saved 
   ].filter(Boolean).join(' · ');
   return (
     <div className="mt-4">
-      <label className="block">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">Notasi kelas (opsional, salin dari sertifikat: baris lambung dan mesin)</span>
-        <textarea className={`${inputCls} font-mono`} rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder={'✠ A100 (II) P Barge\n✠ A-SM'} />
-      </label>
+      <NotationInput label="Notasi kelas (opsional, salin dari sertifikat: baris lambung dan mesin)" className={inputCls} value={value} onChange={onChange} />
       {(value.trim() || saved) && (
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <Button onClick={onSave}>{value.trim() ? 'Simpan notasi ke data kapal' : 'Hapus notasi dari data kapal'}</Button>

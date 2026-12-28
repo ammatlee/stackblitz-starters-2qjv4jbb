@@ -1,6 +1,7 @@
 'use client';
 
 import { notationFlags } from '../lib/notationFlags';
+import NotationInput from './NotationInput';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
@@ -401,19 +402,17 @@ export default function VesselStatus({ refreshKey, vesselName, onApply, newNotat
               <input type="checkbox" className="h-4 w-4 accent-teal-600" checked={f.notation} onChange={(e) => setF({ ...f, notation: e.target.checked })} />
               Notasi jangkar
             </label>
-            <label className="col-span-full block">
-              <span className="mb-1 block text-xs font-semibold text-slate-600">Notasi kelas (opsional: baris lambung dan mesin)</span>
-              <textarea
-                className={`${inp} font-mono`}
-                rows={2}
+            <div className="col-span-full">
+              <NotationInput
+                label="Notasi kelas (opsional: baris lambung dan mesin)"
+                className={inp}
                 value={f.classNote}
-                placeholder={'✠ A100 (II) P Barge\n✠ A-SM'}
-                onChange={(e) => {
-                  const anchor = notationFlags(e.target.value).anchor;
-                  setF({ ...f, classNote: e.target.value, ...(anchor === null ? {} : { notation: anchor }) });
+                onChange={(v) => {
+                  const anchor = notationFlags(v).anchor;
+                  setF({ ...f, classNote: v, ...(anchor === null ? {} : { notation: anchor }) });
                 }}
               />
-            </label>
+            </div>
             {fld('Sistem pelumasan poros', (
               <select className={inp} value={f.shaftSys} onChange={set('shaftSys')}>
                 <option value="">— belum diatur —</option>

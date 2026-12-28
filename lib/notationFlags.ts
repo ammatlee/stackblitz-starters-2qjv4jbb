@@ -14,3 +14,11 @@ export function notationFlags(text: string) {
     warnings: tokens.length ? [...checkNotation(tokens), ...notationWarnings(keys)] : [],
   };
 }
+
+/** Menyisipkan simbol di posisi kursor dengan spasi pemisah; mengembalikan teks baru dan posisi kursor sesudahnya. */
+export function insertSymbol(text: string, sym: string, start: number, end = start) {
+  const before = text.slice(0, start);
+  const after = text.slice(end);
+  const head = before + (before && !/\s$/.test(before) ? ' ' : '') + sym + (/^\s/.test(after) ? '' : ' ');
+  return { text: head + after, cursor: head.length };
+}
