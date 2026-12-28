@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from './fetchAll';
 
-export type VesselRef = { id: string; name: string; vessel_type?: string | null; owner_company?: string | null; shaft_system?: string | null; has_machinery?: boolean | null };
+export type VesselRef = { id: string; name: string; vessel_type?: string | null; owner_company?: string | null; shaft_system?: string | null; has_machinery?: boolean | null; class_notation?: string | null };
 
 /** Daftar unik tanpa membedakan huruf besar/kecil, untuk saran ketik. */
 export function uniqueNames(list: string[]): string[] {
@@ -40,4 +40,10 @@ export async function saveVessel(sb: SupabaseClient, userId: string, existing: V
   if (!Object.keys(patch).length) return null;
   const r = await sb.from('vessels').update(patch).eq('id', existing.id);
   return r.error?.message ?? null;
+}
+
+export async function saveNotation(sb: SupabaseClient, id: string, text: string): Promise<string | null> {
+  // select() supaya pembaruan yang ditolak RLS (0 baris) tidak dianggap berhasil
+  const r = await sb.from('vessels').update({ class_notation: text.trim() || null }).eq('id', id).select('id');
+  return r.error?.message ?? (r.data?.length ? null : 'tidak ada data yang diperbarui (periksa hak akses)');
 }

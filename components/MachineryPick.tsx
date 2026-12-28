@@ -6,7 +6,7 @@ import { inputCls } from './classValidity/ui';
 import { machineryFromNotation } from '../lib/vesselTypes';
 
 /** Permesinan kapal tanpa penggerak: dipilih langsung, atau terbaca dari notasi kelas yang ditempel. */
-export default function MachineryPick({ value, onPick }: { value: boolean; onPick: (v: boolean) => void }) {
+export default function MachineryPick({ value, onPick, noPaste }: { value: boolean; onPick: (v: boolean) => void; noPaste?: boolean }) {
   const [text, setText] = useState('');
   const change = (s: string) => {
     setText(s);
@@ -20,10 +20,10 @@ export default function MachineryPick({ value, onPick }: { value: boolean; onPic
         <Chip selected={value} onClick={() => onPick(true)}>A-SM (ada permesinan)</Chip>
         <Chip selected={!value} onClick={() => onPick(false)}>Tanpa A-SM</Chip>
       </div>
-      <label className="mt-2 block sm:w-1/2">
+      {!noPaste && <label className="mt-2 block sm:w-1/2">
         <span className="mb-1 block text-xs text-slate-500">Atau tempel notasi kelas dari sertifikat (opsional)</span>
         <input className={inputCls} value={text} onChange={(e) => change(e.target.value)} placeholder="✠ A100 (I) P Barge / ✠ A-SM" />
-      </label>
+      </label>}
     </div>
   );
 }

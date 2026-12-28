@@ -51,6 +51,7 @@ export type StatusProps = {
   sel: Sel;
   setSel: Dispatch<SetStateAction<Sel>>;
   notation: boolean;
+  notationSlot?: React.ReactNode; // isian notasi kelas (data kapal)
   setNotation: Dispatch<SetStateAction<boolean>>;
   propelled: boolean;
   propelledFlag: boolean | null;
@@ -117,11 +118,7 @@ export default function StatusModule(p: StatusProps) {
           </div>
           <p className="mt-2 text-[11px] text-slate-500">Indikator ini hanya pengingat pengisian, bukan validasi atau syarat untuk melanjutkan ke modul lain.</p>
         </div>
-        <div className="mb-2 flex items-center gap-2">
-          <span className="h-5 w-1 rounded-full bg-teal-600" aria-hidden="true" />
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">Informasi pekerjaan survei</h3>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <span className="mb-1 block text-xs font-semibold text-slate-600">Nama Kapal</span>
             <VesselNameInput className={inputCls} value={name} onChange={changeName} refreshKey={refreshKey} />
@@ -131,11 +128,7 @@ export default function StatusModule(p: StatusProps) {
           <Field label="Tanggal Mulai Survei">{dateIn(startDate, setStartDate)}</Field>
           <Field label="Tanggal Selesai Survei">{dateIn(compDate, setCompDate)}</Field>
         </div>
-        <div className="mt-5 flex items-center gap-2">
-          <span className="h-5 w-1 rounded-full bg-slate-400" aria-hidden="true" />
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">Referensi dan data induk kapal</h3>
-        </div>
-        <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50">
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50">
           <button
             type="button"
             onClick={() => setMasterOpen(!masterShown)}
@@ -182,14 +175,7 @@ export default function StatusModule(p: StatusProps) {
           )}
         </div>
   
-        <div className="mt-5 rounded-xl border border-slate-200 p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">Agenda dan lingkup survei</h3>
-              <p className="mt-0.5 text-xs text-slate-500">Pilih satu atau beberapa lingkup sesuai pekerjaan yang dilakukan.</p>
-            </div>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{Object.values(sel).filter(Boolean).length} dipilih</span>
-          </div>
+        <div className="mt-5">
           <p className="mb-2 text-xs font-semibold text-slate-600">Lingkup survei yang dikerjakan (boleh lebih dari satu)</p>
           <div className="flex flex-wrap gap-2">
             {SURVEYS.filter((s) => chipVisible(s.key)).map((s) => (
@@ -242,6 +228,7 @@ export default function StatusModule(p: StatusProps) {
             <div className="w-56"><Field label="Perpanjangan Renewal yang Disetujui BKI (opsional)">{dateIn(extension, setExtension)}</Field></div>
           )}
         </div>
+        {p.notationSlot}
       </Card>
   
 
@@ -348,7 +335,7 @@ export default function StatusModule(p: StatusProps) {
       </Fold>
   
       {/* ---------- STATUS PER SURVEI ---------- */}
-      <Card title="Status per Survei" sub={`Periode penilaian: ${fmt(A.st)} – ${fmt(A.co)}`} right={<span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{A.rows.length} agenda</span>}>
+      <Card title="Status per Survei" sub={`${fmt(A.st)} – ${fmt(A.co)}`}>
         {A.implied.length > 0 && (
           <ul className="mb-2 divide-y divide-slate-100 rounded-xl border border-red-200 bg-red-50 px-3">
             {A.implied.map((r) => (
