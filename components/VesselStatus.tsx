@@ -1,5 +1,6 @@
 'use client';
 
+import { notationFlags } from '../lib/notationFlags';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
@@ -17,7 +18,7 @@ import { loadFinishedAgendas } from '../lib/agendaSummary';
 import type { Baseline, Ev } from '../lib/surveyStatus';
 
 import { Button, Notice } from './Controls';
-type VesselRow = Baseline & { id: string; owner: string; version?: number; name: string; vessel_type: string | null; last_shaft: string | null; anchor_notation: boolean | null; propelled: boolean | null; shaft_system: string | null; prop_connection: string | null; open_config: string | null; owner_company?: string | null };
+type VesselRow = Baseline & { id: string; owner: string; version?: number; name: string; vessel_type: string | null; last_shaft: string | null; anchor_notation: boolean | null; propelled: boolean | null; shaft_system: string | null; prop_connection: string | null; open_config: string | null; owner_company?: string | null; class_notation?: string | null };
 type AgRow = { vessel_id: string; agenda_no: string; plan?: string | null; surveys: string[] | null; inspection_start: string | null; inspection_completion: string | null; scenario: string | null; finished_at: string | null };
 type EvRow = { id: string; vessel_id: string; surveys: string[] | null; completion: string; created_at: string; shaft_plan?: string | null };
 
@@ -48,7 +49,7 @@ const STATE_TONE: Record<string, string> = {
 };
 const SURVEY_NAME: Record<string, string> = { PS: 'Propeller Shaft', A1: 'Annual 1', A2: 'Annual 2', A3: 'Annual 3', A4: 'Annual 4', A5: 'Annual 5', INT: 'Intermediate', D1: 'Docking', REN: 'Renewal + Docking 2' };
 const inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/25';
-const EMPTY = { name: '', type: '', yb: '', expiry: '', ad: '', am: '', lastNo: '', lastSpecial: '', lastAnnual: '', lastAnnualNo: '', lastInt: '', lastDock: '', lastShaft: '', lastShaftPlan: '', lastShaftMajor: '', extE25: '', extE1: '', extE3: '', postponed: '', propelled: 'auto', notation: false, shaftSys: '', propConn: '', openCfg: '' };
+const EMPTY = { name: '', type: '', yb: '', expiry: '', ad: '', am: '', lastNo: '', lastSpecial: '', lastAnnual: '', lastAnnualNo: '', lastInt: '', lastDock: '', lastShaft: '', lastShaftPlan: '', lastShaftMajor: '', extE25: '', extE1: '', extE3: '', postponed: '', propelled: 'auto', notation: false, shaftSys: '', propConn: '', openCfg: '', classNote: '' };
 const EMPTY_MU = { annual: '', int: false, dock: false, ren: false, ps: false, plan: '', completion: '' };
 
 const evsOf = (id: string, ags: AgRow[], mev: EvRow[]): Ev[] => [
@@ -169,7 +170,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply, newNotat
     setMsg(null);
     if (isNew || !sel) {
       setSelId('');
-      setF({ ...EMPTY, name: vesselName });
+      setF({ ...EMPTY, name: vesselName, classNote: newNotation ?? '', notation: notationFlags(newNotation ?? '').anchor ?? false });
     } else {
       setF({
         name: sel.name,
@@ -196,6 +197,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply, newNotat
         shaftSys: sel.shaft_system ?? '',
         propConn: sel.prop_connection ?? '',
         openCfg: sel.open_config ?? '',
+        classNote: sel.class_notation ?? '',
       });
     }
     setPanel('baseline');
@@ -262,6 +264,8 @@ export default function VesselStatus({ refreshKey, vesselName, onApply, newNotat
       postponed_until: f.postponed || null,
       ...(statusChanged ? { baseline_at: new Date().toISOString() } : {}),
       ...shaftExtra,
+      // dikirim hanya bila berubah, supaya tetap bisa menyimpan sebelum SQL 09 dijalankan
+      ...(f.classNote.trim() !== ((selId ? sel?.class_notation : '') ?? '').trim() ? { class_notation: f.classNote.trim() || null } : {}),
     };
     let id = selId;
     if (selId) {
@@ -285,7 +289,7 @@ export default function VesselStatus({ refreshKey, vesselName, onApply, newNotat
         return setMsg({ k: 'err', t: errMsg + (/shaft_(exts|plan)|last_shaft_(plan|major)/.test(errMsg) ? ' (jalankan SQL 03_shaft.sql dulu)' : '') });
       }
     } else {
-      const r = await supabase.from('vessels').insert({ owner: user.id, name: f.name.trim(), ...payload, ...(newNotation?.trim() && f.name.trim().toLowerCase() === vesselName.trim().toLowerCase() ? { class_notation: newNotation.trim() } : {}) }).select('id').single();
+      const r = await supabase.from('vessels').insert({ owner: user.id, name: f.name.trim(), ...payload }).select('id').single();
       if (r.error) {
         setBusy(false);
         return setMsg({ k: 'err', t: r.error.message + (/shaft_(exts|plan)|last_shaft_(plan|major)/.test(r.error.message) ? ' (jalankan SQL 03_shaft.sql dulu)' : '') });
@@ -396,6 +400,19 @@ export default function VesselStatus({ refreshKey, vesselName, onApply, newNotat
             <label className="flex items-center gap-2 self-end pb-2 text-xs font-semibold text-slate-600">
               <input type="checkbox" className="h-4 w-4 accent-teal-600" checked={f.notation} onChange={(e) => setF({ ...f, notation: e.target.checked })} />
               Notasi jangkar
+            </label>
+            <label className="col-span-full block">
+              <span className="mb-1 block text-xs font-semibold text-slate-600">Notasi kelas (opsional: baris lambung dan mesin)</span>
+              <textarea
+                className={`${inp} font-mono`}
+                rows={2}
+                value={f.classNote}
+                placeholder={'✠ A100 (II) P Barge\n✠ A-SM'}
+                onChange={(e) => {
+                  const anchor = notationFlags(e.target.value).anchor;
+                  setF({ ...f, classNote: e.target.value, ...(anchor === null ? {} : { notation: anchor }) });
+                }}
+              />
             </label>
             {fld('Sistem pelumasan poros', (
               <select className={inp} value={f.shaftSys} onChange={set('shaftSys')}>
