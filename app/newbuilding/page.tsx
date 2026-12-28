@@ -553,14 +553,18 @@ function Inner() {
         description="Kelola proyek, tahapan survei, gambar, temuan, pengujian, material, dan dokumen sertifikasi dalam satu tempat."
         action={supabase && !d ? <Button variant="primary" onClick={() => setD({ ...EMPTY })}>+ Proyek baru</Button> : undefined}
       />
-      <div className="mt-4 grid grid-cols-2 gap-3 md:max-w-xl">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek aktif</p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#102b46]">{counts.aktif}</p>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex min-h-[112px] items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek aktif</p><p className="mt-1 text-3xl font-extrabold tabular-nums text-[#102b46]">{counts.aktif}</p><p className="mt-1 text-xs text-slate-500">Sedang dikerjakan</p></div>
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3.5 7.7 12 12l8.5-4.3M12 12v9"/></svg>
+          </span>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek diarsipkan</p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-600">{counts.arsip}</p>
+        <div className="flex min-h-[112px] items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek diarsipkan</p><p className="mt-1 text-3xl font-extrabold tabular-nums text-slate-600">{counts.arsip}</p><p className="mt-1 text-xs text-slate-500">Tersimpan di arsip</p></div>
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6"><path d="M3 7h18v13H3zM2 4h20v3H2zM9 11h6"/></svg>
+          </span>
         </div>
       </div>
       <p className="mt-4 text-xs text-slate-500">Penentuan tipe material mengacu pada Circular 22-SV-185.</p>
@@ -653,9 +657,9 @@ function Inner() {
       )}
 
       {supabase && !d && list !== null && list.length > 0 && (
-        <div className="mt-4 space-y-2 md:max-w-xl">
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <input
-            className={INPUT}
+            className={`${INPUT} w-full sm:min-w-0 sm:flex-1`}
             placeholder="Cari nama, galangan, no. lambung, jenis kapal"
             value={q}
             onChange={(e) => {
@@ -664,7 +668,7 @@ function Inner() {
             }}
           />
           {(counts.arsip > 0 || showArchived) && (
-            <div className="flex gap-2">
+            <div className="flex shrink-0 gap-2">
               <Chip
                 selected={!showArchived}
                 onClick={() => {

@@ -282,3 +282,14 @@ body {
 .rdk-rumus-page p,
 .rdk-rumus-page li,
 .rdk-rumus-page label { overflow-wrap: break-word; }
+
+/* Landscape workspace: retain a compact category rail instead of stacking it above the calculator. */
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 600px) {
+  .rdk-tools-workspace { grid-template-columns: 176px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .rdk-tools-nav { position: static; padding: 10px; }
+  .rdk-tools-nav [role="tablist"] { flex-direction: column; align-items: stretch; overflow: visible; }
+  .rdk-tools-nav [role="tab"] { width: 100%; padding: 8px 9px; }
+  .rdk-tools-current { display: block; margin-top: 10px; font-size: 12px; line-height: 1.45; }
+  .rdk-tools-content { padding: 13px; }
+  .rdk-tools-content-head { margin-bottom: 10px; padding-bottom: 9px; }
+}
