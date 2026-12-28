@@ -98,7 +98,7 @@ export default function ReportFollowUpPanel() {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.14em] text-teal-700">Follow-up</p>
           <h2 className="mt-1 text-sm font-bold text-slate-900">Tindak lanjut laporan survei</h2>
-          <p className="mt-1 text-xs text-slate-500">Agenda yang sudah di-Finish dan tanggal laporan belum diisi.</p>
+          <p className="mt-1 text-xs text-slate-500">Agenda yang sudah di-Finish dan tanggal tindak lanjut laporan di RDK-Class belum diisi.</p>
         </div>
         <Link href="/class-validity" className="text-xs font-semibold text-teal-700 hover:underline">Buka Class Validity →</Link>
       </div>

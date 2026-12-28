@@ -40,7 +40,6 @@ function Row({ label, sub, tags, mark, onTap }: { label: string; sub?: string; t
         )}
       >
         {mark === 'ok' ? '✓ Siap' : mark === 'na' ? 'N/A' : 'Belum'}
-        <span className="sr-only"> — {label}. Ubah status kelengkapan.</span>
       </button>
       <div className="min-w-0 flex-1">
         <p className={cx('text-sm leading-snug', mark === 'na' && 'text-slate-400 line-through')}>{label}</p>
@@ -86,20 +85,27 @@ export default function ReportDocsModule({ vType, sel, name, agenda, docs, setDo
   const savePref = useCallback(
     async (cs: Col[], item: string, on: boolean) => {
       if (!supabase || !user || !vType || cs.length === 0) return;
-      const result = on
-        ? await supabase.from('report_na').upsert(cs.map((c) => ({ owner: user.id, vessel_type: vType, col: c, item })), { onConflict: 'owner,vessel_type,col,item' })
-        : await supabase.from('report_na').delete().eq('owner', user.id).eq('vessel_type', vType).eq('item', item).in('col', cs);
-      if (result.error) {
-        setErr((on ? 'Gagal menyimpan N/A: ' : 'Gagal memperbarui N/A: ') + result.error.message);
-        return;
+      // Preferensi N/A lintas agenda baru ditampilkan setelah Supabase mengonfirmasi.
+      // Status agenda saat ini tetap dikelola terpisah melalui docs.done.
+      if (on) {
+        const { error } = await supabase.from('report_na').upsert(cs.map((c) => ({ owner: user.id, vessel_type: vType, col: c, item })), { onConflict: 'owner,vessel_type,col,item' });
+        if (error) {
+          setErr('Gagal menyimpan N/A untuk agenda berikutnya: ' + error.message);
+          return;
+        }
+      } else {
+        const { error } = await supabase.from('report_na').delete().eq('owner', user.id).eq('vessel_type', vType).eq('item', item).in('col', cs);
+        if (error) {
+          setErr('Gagal memperbarui N/A tersimpan: ' + error.message);
+          return;
+        }
       }
-      // Tampilkan sebagai N/A tersimpan hanya setelah Supabase mengonfirmasi perubahan.
+      setErr('');
       setPrefs((p) => {
         const n = new Set(p);
         cs.forEach((c) => (on ? n.add(c + '|' + item) : n.delete(c + '|' + item)));
         return n;
       });
-      setErr('');
     },
     [user, vType]
   );
@@ -215,6 +221,9 @@ export default function ReportDocsModule({ vType, sel, name, agenda, docs, setDo
         <p className="text-xs text-slate-600">
           Jenis survei terdeteksi: <b>{cols.length ? cols.map(labelOf).join(', ') : 'belum ada (pilih lingkup survei di tab Status)'}</b>
         </p>
+        <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
+          <b>Catatan penggunaan:</b> checklist ini membantu persiapan dan mengingat kelengkapan dokumen. Menandai item sebagai “Siap” tidak mengunggah atau mengirim dokumen ke BKI. Pengisian dan pengiriman laporan resmi tetap dilakukan melalui aplikasi BKI.
+        </div>
         {relevant.length > 0 && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Progress kelengkapan form dan lampiran">
             <div className="mb-2 flex items-center justify-between gap-3 text-xs">

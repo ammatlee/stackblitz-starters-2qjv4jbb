@@ -63,30 +63,39 @@ export function duplicateVisit<T extends V & { sent: boolean }>(v: T, id: string
   return { ...v, id, ds: today, de: today, sent: false };
 }
 
-/** Isian kunjungan yang belum lengkap sebelum dicetak; urut sesuai tanggal. Hanya peringatan, tidak menghalangi cetak. */
+const validISODate = (value: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
+const validTime = (value: string): boolean => {
+  if (!/^\d{2}:\d{2}$/.test(value)) return false;
+  const [hour, minute] = value.split(':').map(Number);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+};
+
+/** Isian kunjungan yang belum lengkap/tidak konsisten sebelum dicetak; hanya peringatan, tidak menghalangi cetak. */
 export function visitWarnings(visits: V[]): string[] {
-  const safe = (value: unknown) => (typeof value === 'string' ? value : '');
-  const sorted = [...visits].sort((a, b) => (safe(a?.ds) + safe(a?.ts)).localeCompare(safe(b?.ds) + safe(b?.ts)));
+  const sorted = [...visits].sort((a, b) => (a.ds ?? '').concat(a.ts ?? '').localeCompare((b.ds ?? '').concat(b.ts ?? '')));
   const out: string[] = [];
   sorted.forEach((v, i) => {
-    const ds = safe(v?.ds);
-    const ts = safe(v?.ts);
-    const de = safe(v?.de);
-    const te = safe(v?.te);
-    const place = safe(v?.place);
-    const act = safe(v?.act);
     const miss: string[] = [];
+    const ds = v.ds ?? '';
+    const de = v.de ?? '';
+    const ts = v.ts ?? '';
+    const te = v.te ?? '';
     if (!ds) miss.push('tanggal mulai');
+    else if (!validISODate(ds)) miss.push('tanggal mulai tidak valid');
     if (!de) miss.push('tanggal selesai');
+    else if (!validISODate(de)) miss.push('tanggal selesai tidak valid');
+    if (ds && de && validISODate(ds) && validISODate(de) && de < ds) miss.push('tanggal selesai sebelum tanggal mulai');
     if (!ts || !te) miss.push('jam');
-    if (!place.trim()) miss.push('tempat');
-    if (actLines(act).length === 0) miss.push('item pemeriksaan');
-    if (miss.length) {
-      out.push(`Kunjungan ${i + 1}: ${miss.join(', ')} belum diisi`);
-      return;
-    }
-    if (de < ds) out.push(`Kunjungan ${i + 1}: tanggal selesai lebih awal dari tanggal mulai`);
-    else if (de === ds && te <= ts) out.push(`Kunjungan ${i + 1}: jam selesai tidak setelah jam mulai`);
+    else if (!validTime(ts) || !validTime(te)) miss.push('jam tidak valid');
+    else if (ds === de && te <= ts) miss.push('jam selesai tidak setelah jam mulai');
+    if (!(v.place ?? '').trim()) miss.push('tempat');
+    if (actLines(v.act ?? '').length === 0) miss.push('item pemeriksaan');
+    if (miss.length) out.push(`Kunjungan ${i + 1}: ${miss.join(', ')}`);
   });
   return out;
 }

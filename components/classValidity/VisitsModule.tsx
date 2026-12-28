@@ -246,7 +246,7 @@ export default function VisitsModule({ visits, setVisits, vesselName, agenda, co
             <Button type="button" onClick={() => setReportDone(todayISO())} variant="primary">Selesai hari ini</Button>
           </div>
         )}
-        <p className="mt-2 text-xs text-slate-600">Setelah tanggal diisi, tekan <b>Simpan agenda</b>; pengingat di Riwayat hilang.</p>
+        <p className="mt-2 text-xs text-slate-600">Setelah tanggal diisi, tekan <b>Simpan agenda</b>; pengingat di Riwayat hilang. Tanggal ini mencatat tindak lanjut di RDK-Class, bukan mengirim laporan resmi ke BKI.</p>
       </Fold>
     )}
     <Fold open
