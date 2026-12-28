@@ -23,8 +23,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="antialiased">
         <AuthProvider>
           <DialogProvider>
+            <a className="rdk-skip-link" href="#rdk-main-content">Lewati navigasi</a>
             <SiteHeader />
-            <div className="rdk-app-content">{children}</div>
+            <div id="rdk-main-content" className="rdk-app-content" tabIndex={-1}>
+              {children}
+            </div>
             <OfflineBanner />
           </DialogProvider>
         </AuthProvider>

@@ -112,7 +112,15 @@ body {
   input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']) { min-height: 40px; }
   input[type='checkbox'], input[type='radio'] { width: 1.25rem; height: 1.25rem; }
 }
-button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+:where(button,a,input,select,textarea,summary,[role="button"]):focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+.rdk-skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 100; transform: translateY(-160%);
+  border-radius: 9px; background: #102b46; padding: 10px 14px; color: #fff;
+  font-size: 12px; font-weight: 750; text-decoration: none; box-shadow: 0 5px 18px rgb(15 23 42 / 18%);
+}
+.rdk-skip-link:focus { transform: translateY(0); outline: 2px solid #0d9488; outline-offset: 3px; }
+#rdk-main-content { scroll-margin-top: 72px; }
+#rdk-main-content:focus { outline: none; }
 
 
 /* Phase 4 — Technical tools and knowledge centre */

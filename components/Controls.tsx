@@ -13,6 +13,7 @@ const BTN: Record<BtnVariant, string> = {
 };
 
 export function Button({
+  type = 'button',
   variant = 'secondary',
   size = 'md',
   className,
@@ -21,6 +22,7 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: 'sm' | 'md' }) {
   return (
     <button
+      type={type}
       {...rest}
       className={cx(
         'inline-flex items-center justify-center rounded-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
