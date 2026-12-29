@@ -22,6 +22,8 @@ import { TEST_EN } from '../../../lib/bilingual';
 import { useDialog } from '../../DialogProvider';
 import { DraftScope } from './checklistPersist';
 import { AnchorLoad, ChainLoad } from './LoadCheck';
+import TestDetailView from './TestDetailView';
+import { TEST_DETAILS, testKey } from '../../../lib/testDetails';
 import MachineryChecklist, { MACHINERY_IDS } from './MachineryChecklist';
 import PipeWallThickness from './PipeWallThickness';
 import DieselChecklist from './DieselChecklist';
@@ -358,6 +360,8 @@ function SpecimenTable({ id, bare }: { id: string; bare?: boolean }) {
   );
 }
 
+const testDetailFor = (id: string, group: string | undefined, name: string) => TEST_DETAILS[testKey(id, group, name)];
+
 function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
   const groups = Array.from(new Set(p.tests.map((t) => t.group ?? 'Semua jenis')));
   return (
@@ -370,7 +374,7 @@ function TestTable({ p, refDate }: { p: Procedure; refDate?: string | null }) {
             <tr><th className={`${TD} bg-teal-50 text-left`}>{g}</th></tr>
             {p.tests.filter((t) => (t.group ?? 'Semua jenis') === g).map((t) => (
               <tr key={t.name}>
-                <td className={TD}><Fold title={<span className="font-semibold"><Bi t={t.name} en={TEST_EN} /></span>}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul></Fold></td>
+                <td className={TD}><Fold title={<span className="font-semibold"><Bi t={t.name} en={TEST_EN} /></span>}><ul className="space-y-1">{t.refs.map((r, j) => <Ref key={j} r={r} refDate={refDate} />)}</ul><TestDetailView name={t.name} detail={testDetailFor(p.id, t.group, t.name)} /></Fold></td>
               </tr>
             ))}
           </tbody>

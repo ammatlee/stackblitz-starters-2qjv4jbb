@@ -104,6 +104,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       inp('pb', 'MAWP (bar)'), inp('pr', 'Tekanan desain (bar)'), inp('t', 'Suhu desain (°C)'),
       sel('med', 'Media (kosong = udara tekan)', (Object.keys(PV_MEDIUM_LABEL) as PvMedium[]).map((k) => [k, PV_MEDIUM_LABEL[k]] as [string, string])),
       ...(v.med === 'refrigerant' ? [sel('rg', 'Grup refrigeran', [['1', 'Grup 1'], ['2', 'Grup 2']])] : []),
+      sel('vf', 'Faktor las v (untuk NDT)', [['hi', 'v > 0,85'], ['lo', 'v ≤ 0,85']]),
     ];
     rows = [
       ['Kelas bejana', cls ? `Kelas ${cls}` : 'isi data', 'Sec. 8 Tabel 8.1'],
@@ -111,6 +112,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Material yang disetujui', cls ? PV_MATERIALS.filter((r) => r[cls] !== '—').map((r) => `${r.product}: ${r[cls]}`).join(' | ') : 'isi data', 'Sec. 8 Tabel 8.2'],
       ['Persetujuan pabrik material dan bengkel las', cls === 'III' ? 'Tidak disyaratkan' : cls ? 'Pabrik material disetujui BKI; bengkel las dan uji prosedur las disetujui (Vol.VI)' : 'isi data', 'Sec. 8 Tabel 8.3'],
       ['Uji hidrostatik', `${bar(test?.bar ?? null)}, tanpa deformasi permanen; tegangan ≤ ReH/1,1`, 'Sec. 8 F.1.1–1.2'],
+      ['NDT las bejana', `${v.vf === 'hi' ? 'RT 100 % las memanjang dan 25 % las keliling; uji retak permukaan min. 10 %' : v.vf === 'lo' ? 'Uji acak oleh manufaktur sekitar 2 % las memanjang (10 % bila tebal > 15 mm), dengan RT atau UT' : 'pilih faktor las v'}. Las nozzle dan reinforcing plate: lihat pasalnya. Tingkat penerimaan RT dan UT di Vol.VI Sec. 10 (belum dimasukkan)`, 'Vol.VI Sec. 14 I.4.1.2 atau 4.1.3'],
     ];
   } else if (id === 'C-M15E') {
     const test = valveTestPressure(n('p'), (v.cls || null) as PipeClass | null, v.ship === 'ya');
@@ -181,6 +183,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Casing dengan bearing terpadu, kapal nozzle rudder kelas es', 'Tidak boleh besi kelabu', 'Sec. 14 A.3.1.2'],
       ['Pipa hidrolik', 'Baja seamless atau las memanjang; pipa tarik dingin teranil tidak boleh', 'Sec. 14 A.3.1.3'],
       ['Uji material', 'Komponen penerus gaya dan casing bertekanan diuji di bawah pengawasan BKI (Vol.V); pipa menurut Tabel 11.3; steering manual kecil boleh dibebaskan', 'Sec. 14 A.3.2'],
+      ['NDT tiller dan komponen baja cor (VT, MT, UT)', 'VT dan MT (PT boleh menggantikan MT) serta UT pada tiller; RT tidak disyaratkan; batas terima menurut Vol.V Sec. 7 I dan Vol.AC Sec. 4 R-69 (belum dimasukkan)', 'Vol.V Sec. 7 H Tabel 7.14'],
       ['Uji tekan komponen', tp ? `${bar(tp.bar)} (pc ${pc} bar). ${tp.basis} Semua komponen bertekanan diuji tekan; pipa, valve, dan fitting menurut Sec. 11 B.4 dan T.5; uji kekedapan pada komponen yang sesuai.` : 'isi tekanan desain pc untuk menghitung tekanan uji', 'Sec. 14 A.6.2'],
       ['Uji power unit di bangku uji', 'Pompa power unit: type test min. 100 jam, bergantian idling dan beban maksimum; boleh dibebaskan bila terbukti andal. Hidrolik dengan daya ≥ 50 kW disaksikan surveyor', 'Sec. 14 A.6.1'],
       ['Final inspection, uji tekan, uji operasi', 'Overload protection disetel; bila pabrik tak punya fasilitas, uji di kapal dengan uji fungsi tanpa beban di pabrik', 'Sec. 14 A.6.3'],
@@ -238,6 +241,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Rm di atas batas hitung', 'Dimensi dari rumus (1) dan (2) tidak boleh dikurangi karena Rm yang lebih tinggi', 'Sec. 4 B.1'],
       ['Baja paduan intermediate shaft dengan 800 < Rm < 950', 'Persetujuan khusus BKI: uji kelelahan torsi bertakik dan tak bertakik (Tabel 4.1)', 'Sec. 4 B.3'],
       ['Pengujian material', 'Semua bagian penerus torsi, termasuk shaft liner logam, diuji menurut Vol.V dan Vol.VI', 'Sec. 4 B.2'],
+      ['NDT (MT/PT dan UT)', 'MT atau PT untuk retak permukaan dan UT volumetrik pada komponen dan zona menurut Vol.V Sec. 6 I, J, K; batas terima menurut Vol.V (belum dimasukkan di web)', 'Vol.V Sec. 6 B.5.2, I, J, K'],
       ['Visual dan dimensi', 'Sesuai gambar disetujui, permukaan fillet halus', 'Sec. 4 D.1'],
       ['Mur baut kopling dan mur poros', 'Terkunci', 'Sec. 4 D.4.6'],
     ];
@@ -248,6 +252,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
       ['Uji material disaksikan BKI', pd && di ? `p × Di = ${Math.round(pd * di)}: ${pd * di > 20000 ? 'wajib (> 20.000)' : 'tidak wajib (≤ 20.000)'}` : 'isi data', 'Sec. 14 F.2.2'],
       ['Uji tekan', hydraulicComponentTestPressure(pc) ? `${bar(hydraulicComponentTestPressure(pc)?.bar ?? null)}. ${hydraulicComponentTestPressure(pc)?.basis}` : 'isi data', 'Sec. 14 A.6.2'],
       ['Uji kekedapan', 'Tidak bocor', 'Sec. 14 A.6.2'],
+      ['NDT sambungan las (MT/PT dan UT)', 'Batas imperfeksi las baja menurut ISO 5817 level B, C, atau D; level mengikuti gambar yang disetujui', 'Vol.VI Annex F'],
       ['Material silinder', 'Baja, baja cor, atau besi nodular (matriks dominan ferit); komponen penerus daya utama baja atau baja cor menurut Vol.V', 'Sec. 14 F.2.1.1'],
       ['Pipa hidrolik', 'Baja seamless atau las memanjang; pipa tekan DN > 50 diuji di bawah pengawasan BKI (sertifikat A, Tabel 11.3)', 'Sec. 14 F.2.1.2, F.2.2'],
       ['Dinding valve, fitting, pompa, motor yang bertekanan', 'Mengikuti Sec. 11 B', 'Sec. 14 F.2.1.3'],
@@ -280,6 +285,7 @@ export default function MachineryChecklist({ id, title }: { id: string; title?: 
     rows = [
       ['Material roda gigi', mv(gearMaterialCheck({ material: (v.gm || '') as GearMaterial | '', part: (v.gp || 'wheelBody') as 'shaft' | 'pinion' | 'wheelBody', speed: gs })), 'Sec. 5 B.1.1, B.1.3'],
       ['Uji material komponen penerus torsi', 'Propulsi utama dan drive generator: uji menurut Vol.V. Mesin bantu esensial lain: bukti material, boleh Manufacturer Inspection Certificate pabrik baja', 'Sec. 5 B.2'],
+      ['NDT tempa roda gigi', 'NDT tempa gigi menurut Vol.V Sec. 6 D.7.8 dan I; metode, zona, dan batas terima belum dimasukkan', 'Vol.V Sec. 6 D.7.8, I'],
       ['Balancing: sisa imbalance per bidang', q && g && rpm && z ? `U ≤ ${((9.6 * q * g) / (z * rpm)).toFixed(2)} kg·mm` : 'isi data', 'Sec. 5 F.1'],
       ['Uji operasi dan beban di pabrik (boleh saat dock trial)', 'Cek backlash dan contact pattern', 'Sec. 5 F.2.1'],
       ['Uji kekedapan komponen terkait', 'Tidak bocor', 'Sec. 5 F.2.1'],
