@@ -168,10 +168,16 @@ function shipItems(i: ShipInput): MemoItem[] {
     add('ramp-seal', 'Packing kekedapan ramp door dan drainase di belakang ramp agar diperiksa dan diperbaiki bila rusak.');
     add('deck', 'Geladak muatan agar dibersihkan dari muatan dan kotoran; deformasi serta keausan pelat agar ditandai untuk diperiksa.');
   }
-  if (['Barge', 'Self Propelled Barge', 'Oil Barge', 'Pontoon'].includes(t)) {
+  if (['Barge', 'Self Propelled Barge', 'Oil Barge', 'Pontoon', 'Crane Barge'].includes(t)) {
     add('deck', 'Geladak, side board / cargo rail (bila ada) dan penguatannya agar dibersihkan dari muatan sehingga dapat diperiksa.');
     if (t !== 'Self Propelled Barge') add('towbr', 'Towing bracket, smit bracket, towing bridle dan bollard beserta struktur penumpunya agar disiapkan untuk diperiksa.');
     add('void', 'Manhole seluruh tangki / kompartemen agar dibuka dan diberi ventilasi; disiapkan pengukuran kadar gas sebelum dimasuki.');
+  }
+  if (t === 'Crane Barge') {
+    // Pt.4 Vol.3 Sec.13.D, untuk crane bernotasi LA / Crane
+    add('crane-doc', 'Crane (notasi LA / Crane): register book, sertifikat crane dan loose gear, rigging plan serta catatan perawatan dan rocking test agar tersedia di kapal.');
+    add('crane', 'Crane beserta wire rope, sheave, hook, loose gear, slew ring dan pondasi agar dibersihkan, dilumasi dan siap diperiksa serta diuji fungsi.');
+    if (ren) add('crane-load', 'Load test 5 tahunan crane (bila jatuh tempo) agar disiapkan dengan beban uji terkalibrasi, disaksikan Surveyor; didahului rocking test, analisis grease dan NDT baut slew ring sesuai umur crane.');
   }
   if (t === 'SPOB' || t === 'Oil Barge') {
     add('cargo-tank', 'Tangki muatan agar dikosongkan, dibersihkan dan di-free gas; sertifikat gas free disiapkan sebelum pemeriksaan dan pekerjaan panas.');

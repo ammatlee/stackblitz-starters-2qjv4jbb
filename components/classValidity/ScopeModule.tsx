@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Card, Fold, Progress, CheckRow } from '../../components/classValidity/ui';
-import { gasCarrierItems, roroItems, livestockItems } from '../../lib/classValidity/otherTypesScope';
+import { gasCarrierItems, roroItems, livestockItems, containerItems, craneItems } from '../../lib/classValidity/otherTypesScope';
 import { fuelInstallItems } from '../../lib/classValidity/fuelInstallScope';
 import { espItems } from '../../lib/classValidity/espGeneralScope';
 import { bulkCarrierItems } from '../../lib/classValidity/bulkCarrierScope';
@@ -97,6 +97,10 @@ export default function ScopeModule(p: ScopeProps) {
       gasCarrierItems(id as ScopeList, age, A.rn).forEach((it, j) => all.push({ it, id: `${id}-gs${j}`, ap: it.a }));
     if (vType === 'Ro-Ro Passenger Ship' || vType === 'Ro-Ro Cargo Ship')
       roroItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-rr${j}`, ap: it.a }));
+    if (vType === 'Container Ship')
+      containerItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-ct${j}`, ap: it.a }));
+    if (vType === 'Crane Barge')
+      craneItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-cr${j}`, ap: it.a }));
     if (vType === 'Livestock Carrier')
       livestockItems(id as ScopeList).forEach((it, j) => all.push({ it, id: `${id}-ls${j}`, ap: it.a }));
     if (vType === 'Oil Tanker' || vType === 'Chemical Tanker')

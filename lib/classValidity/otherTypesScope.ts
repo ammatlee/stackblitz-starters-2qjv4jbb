@@ -77,3 +77,40 @@ export function livestockItems(list: L): Item[] {
   }
   return out;
 }
+
+export function containerItems(list: L): Item[] {
+  const out: Item[] = [];
+  const add = mk('CONTAINER SHIP', 'BKI Pt.1 Vol.I Sec.3 (butir 12 & 17); Vol.XVIII Sec.5 B.5.7')(out);
+  if (list === 'AN') {
+    add('Securing Fitting Tetap', 'Pemeriksaan acak fixed securing fitting di geladak terbuka yang dapat diakses, container stanchion dan lashing bridge.');
+    add('Securing: Dokumen', 'Buku catatan perawatan dan inspeksi fixed securing fitting dan loose lashing gear; verifikasi asal/identitas peralatan terhadap Cargo Securing Manual yang disetujui.');
+    add('Lashing Software', 'Operation manual tersedia di kapal (Pt.4 Vol.I Sec.6).');
+    add('Loading Guidance', 'Loading guidance information yang disetujui ada di kapal.');
+  }
+  if (list === 'RN') {
+    add('Securing Fitting & Struktur Penumpu', 'Periksa retak, deformasi dan penipisan: cell guide beserta guide head, stanchion dan rack di geladak dan palka, fitting di inner bottom, hatch cover, lashing bridge.');
+    add('Hatch Cover: Support & Stopper', 'Kondisi dan fungsi support serta stopper; guide rail, rangka penumpu dan sambungannya ke lambung (retak, deformasi).');
+    add('Loose Lashing Gear', 'Pemeriksaan acak kerusakan; sertifikat produk membuktikan peralatan rusak diganti setara; peralatan tidak dipakai disimpan di bin.');
+    add('Lashing Software: Verifikasi', 'Operation manual diverifikasi di hadapan Surveyor (Pt.4 Vol.I Sec.6).');
+    add('Loading Instrument', 'Uji akurasi dengan test loading condition di hadapan Surveyor.');
+  }
+  return out;
+}
+
+/** Loading gear: berlaku untuk crane bernotasi LA / Crane. */
+export function craneItems(list: L): Item[] {
+  const out: Item[] = [];
+  const add = mk('CRANE (notasi LA / Crane)', 'BKI Pt.4 Vol.3 Sec.13.D')(out);
+  if (list === 'AN') {
+    add('Crane: Dokumen', 'Register book (LA1), sertifikat, rigging plan dan catatan perawatan lengkap serta berlaku; marking SWL dan radius sesuai.');
+    add('Crane: Pemeriksaan Tahunan', 'Kelengkapan dan rigging/reeving; kerusakan, keausan, deformasi, korosi, kebocoran oli; pemeriksaan acak loose gear terhadap sertifikat; bagian yang baru dipasang.');
+    add('Crane: Uji Fungsi & Slew Ring', 'Uji fungsi dengan beban yang tersedia; baut slew ring, bearing dan las; catatan rocking test (tiap 6 bulan) di Register book.');
+  }
+  if (list === 'RN') {
+    add('Crane: Pemeriksaan 5 Tahunan', 'Perluasan pemeriksaan tahunan; bongkar komponen atau crack test bila dipandang perlu Surveyor.');
+    add('Crane: Load Test', 'Paling lama 5 tahun sejak load test terakhir, di hadapan Surveyor, pada SWL dan radius maksimum dengan beban terkalibrasi (Tabel 13.2).');
+    add('Crane: Slew Ring', 'Sebelum load test: rocking test disaksikan dan sampel grease dianalisis; baut slew ring dilepas dan di-NDT sesuai umur crane: 5–10 th 10%, 10–15 th 15%, 15–20 th 20%, ≥ 20 th 25%.');
+    add('Crane: Silinder & Winch', 'Silinder hidraulik (kelurusan, kebocoran, clearance, retak, uji pipe burst valve); winch (pengikatan, rem, alur drum, pelumasan, alat pengaman, minimal 3 lilitan aman, ujung tali).');
+  }
+  return out;
+}

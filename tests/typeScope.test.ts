@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dryCargoItems } from '../lib/classValidity/dryCargoScope';
 import { oilTankerItems } from '../lib/classValidity/oilTankerScope';
 import { bulkCarrierItems } from '../lib/classValidity/bulkCarrierScope';
-import { gasCarrierItems, roroItems, livestockItems } from '../lib/classValidity/otherTypesScope';
+import { gasCarrierItems, roroItems, livestockItems, containerItems, craneItems } from '../lib/classValidity/otherTypesScope';
 import { fuelInstallItems } from '../lib/classValidity/fuelInstallScope';
 import { espItems } from '../lib/classValidity/espGeneralScope';
 import { renewalTables } from '../lib/classValidity/surveyRules';
@@ -21,6 +21,8 @@ describe('item scope per jenis kapal', () => {
     ['Gas Carrier', (l) => gasCarrierItems(l, 12, 3)],
     ['Ro-Ro', (l) => roroItems(l)],
     ['Livestock Carrier', (l) => livestockItems(l)],
+    ['Container Ship', (l) => containerItems(l)],
+    ['Crane Barge', (l) => craneItems(l)],
   ];
   it.each(kinds)('%s: Annual dan Renewal punya item, judul tidak kembar', (_n, f) => {
     for (const l of ['AN', 'RN'] as const) {

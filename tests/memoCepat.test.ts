@@ -91,4 +91,10 @@ describe('memo cepat', () => {
     expect(t('IS')).not.toMatch(/penipisan|test loading/);
     expect(all({ ...BASE, scope: 'SS2' }).join(' ')).not.toMatch(/lashing/i);
   });
+  it('crane barge: load test hanya saat SS', () => {
+    const t = (scope: 'IS' | 'SS2') => all({ ...BASE, vType: 'Crane Barge', scope }).join(' ');
+    expect(t('IS')).toMatch(/rigging plan/);
+    expect(t('IS')).not.toMatch(/Load test/);
+    expect(t('SS2')).toMatch(/Load test/);
+  });
 });
