@@ -3,32 +3,40 @@
 import type { Item } from './surveyRules';
 
 // Tabel 4-I.4 (close-up double hull); angka = nomor Renewal I, II, III, IV+.
+const CLOSE_UP_III =
+  'Semua web frame di semua ballast tank; semua web frame (termasuk deck transverse dan cross tie) di 1 COT; 1 web frame (termasuk deck transverse dan cross tie) di tiap COT lain; semua transverse bulkhead di semua COT dan ballast tank';
 const CLOSE_UP = [
   '1 web frame di 1 ballast tank; 1 deck transverse di 1 cargo oil tank; bagian bawah 1 transverse bulkhead di 1 ballast, 1 COT centre dan 1 COT wing',
-  'Semua web frame di 1 ballast tank; knuckle area dan ± 5 m bagian atas 1 web frame di tiap ballast tank lain; 1 deck transverse di 2 COT; 1 transverse bulkhead di 1 ballast; bagian bawah 1 bulkhead di 1 COT centre dan 1 wing',
-  'Semua web frame di semua ballast tank; 1 web frame (dengan deck transverse dan cross tie) di 1 COT dan 1 deck transverse serta cross tie di tiap COT lain; semua transverse bulkhead di semua ballast tank; bagian bawah 1 bulkhead di 2 COT centre dan 1 wing',
-  'Seperti Renewal III, ditambah area transverse yang dianggap perlu oleh BKI',
+  'Semua web frame di 1 ballast tank; knuckle area dan ± 5 m bagian atas 1 web frame di tiap ballast tank lain; 1 deck transverse di 2 COT; 1 transverse bulkhead di tiap ballast tank; bagian bawah 1 transverse bulkhead di 2 COT centre dan 1 COT wing',
+  CLOSE_UP_III,
+  `${CLOSE_UP_III}; ditambah area transverse yang dianggap perlu oleh BKI`,
 ];
 
 // Tabel 4-I.1 (close-up single hull oil tanker); urutan = Renewal I, II, III, IV+.
+const CLOSE_UP_SH_III =
+  'Semua web frame ring di semua ballast tank dan 1 cargo wing tank; min. 30% web frame ring di cargo wing tank lain; semua transverse bulkhead di semua cargo dan ballast tank; min. 30% deck dan bottom transverse di tiap cargo centre tank';
 const CLOSE_UP_SH = [
   '1 web frame ring di ballast wing tank; 1 deck transverse di 1 cargo oil tank; bagian bawah 1 transverse bulkhead di 1 ballast tank, 1 cargo wing tank dan 1 cargo centre tank',
   'Semua web frame ring di 1 ballast wing tank; 1 deck transverse di tiap ballast tank lain, 1 cargo wing tank dan 2 cargo centre tank; kedua transverse bulkhead di 1 ballast wing tank; 1 transverse bulkhead di tiap ballast tank lain; bagian bawah 1 bulkhead di 1 cargo wing tank dan 2 cargo centre tank',
-  'Semua web frame ring di semua ballast tank dan 1 cargo wing tank; min. 30% web frame ring di cargo wing tank lain; semua transverse bulkhead di semua cargo dan ballast tank; min. 30% deck dan bottom transverse di tiap cargo centre tank',
-  'Seperti Renewal III, ditambah transverse yang dianggap perlu oleh BKI',
+  CLOSE_UP_SH_III,
+  `${CLOSE_UP_SH_III}; ditambah area transverse yang dianggap perlu oleh BKI`,
 ];
 // Tabel 4-I.7-1 (single skin) dan 4-I.7-2 (double skin) chemical tanker.
+const CHEM_SS_III =
+  'Semua web frame ring di semua ballast tank dan 1 cargo wing tank; 1 web frame ring di tiap cargo tank lain; semua transverse bulkhead di semua cargo dan ballast tank';
 const CHEM_SS = [
   '1 web frame ring di ballast wing tank; 1 deck transverse di 1 cargo tank; bagian bawah 1 transverse bulkhead di ballast tank, cargo wing tank dan cargo centre tank',
   'Semua web frame ring di 1 ballast wing tank; 1 deck transverse di tiap ballast tank lain, 1 cargo wing tank dan 2 cargo centre tank; kedua transverse bulkhead di ballast wing tank; bagian bawah 1 bulkhead di tiap ballast tank lain, 2 cargo centre tank dan 1 cargo wing tank',
-  'Semua web frame ring di semua ballast tank dan cargo wing tank; 1 web frame ring di tiap cargo tank lain; semua transverse bulkhead di semua cargo dan ballast tank',
-  'Seperti Renewal III, ditambah area transverse yang dianggap perlu oleh BKI',
+  CHEM_SS_III,
+  `${CHEM_SS_III}; ditambah area transverse yang dianggap perlu oleh BKI`,
 ];
+const CHEM_DS_III =
+  'Semua web frame ring di semua ballast tank dan 1 cargo wing tank; 1 web frame ring di tiap cargo tank lain; semua transverse bulkhead di semua cargo dan ballast tank';
 const CHEM_DS = [
   '1 web frame ring di ballast double hull tank; 1 deck transverse di 1 cargo tank; 1 transverse bulkhead di ballast tank; 1 bulkhead di cargo wing tank dan cargo centre tank',
-  'Semua web frame ring di ballast wing tank; knuckle area dan ± 3 m bagian atas 1 web frame di tiap ballast tank lain; 1 deck transverse di 2 cargo tank; 1 transverse bulkhead di tiap ballast tank, 2 cargo centre tank dan 1 cargo wing tank',
-  'Semua web frame ring di semua ballast tank dan cargo wing tank; 1 web frame di tiap cargo tank lain; semua transverse bulkhead di semua cargo dan ballast tank',
-  'Seperti Renewal III, ditambah area transverse yang dianggap perlu oleh BKI',
+  'Semua web frame ring di 1 ballast wing tank atau ballast double hull tank; knuckle area dan ± 3 m bagian atas 1 web frame di tiap ballast tank lain; 1 deck transverse di 2 cargo tank; 1 transverse bulkhead di tiap ballast tank, 2 cargo centre tank dan 1 cargo wing tank',
+  CHEM_DS_III,
+  `${CHEM_DS_III}; ditambah area transverse yang dianggap perlu oleh BKI`,
 ];
 
 export function oilTankerItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null, chem = false): Item[] {

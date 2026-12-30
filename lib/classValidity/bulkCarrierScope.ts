@@ -12,17 +12,17 @@ const CLOSE_UP = [
 
 // Tabel 4-I.14-1 (double skin, bukan ore carrier); Ore carrier: Tabel 4-I.14-2.
 const DS_CLOSE_UP = [
-  '1 transverse web ring di 2 tangki ballast representatif tiap tipe; 2 transverse bulkhead palka terpilih; semua hatch cover dan coaming',
-  '1 transverse web di tiap ballast tank; bulkhead depan dan belakang di 1 ballast tank sisi; 25% web frame atau longitudinal di double side tank depan, tengah, belakang; 1 transverse bulkhead tiap palka; semua hatch cover dan coaming; semua deck dan under-deck di dalam garis hatch',
-  'Semua transverse web dan bulkhead di tiap ballast tank; 25% web frame atau longitudinal di double side tank depan, tengah, belakang dan tangki paling depan; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
-  'Semua transverse web dan bulkhead di tiap ballast tank; semua web frame atau longitudinal di semua double side tank; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
+  '1 transverse web ring di 2 tangki ballast representatif tiap tipe (termasuk tangki topside dan double side paling depan di salah satu sisi); 2 transverse bulkhead palka terpilih; semua hatch cover dan coaming',
+  '1 transverse web di tiap ballast tank; bulkhead depan dan belakang di 1 ballast tank sisi; 25% web frame atau longitudinal di bagian depan, tengah, belakang pada double side tank paling depan; 1 transverse bulkhead tiap palka; semua hatch cover dan coaming; semua deck dan under-deck di dalam garis hatch',
+  'Semua transverse web dan bulkhead di tiap ballast tank; 25% web frame atau longitudinal di bagian depan, tengah, belakang pada double side tank paling depan; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
+  'Semua transverse web dan bulkhead di tiap ballast tank; semua web frame atau longitudinal di bagian depan, tengah, belakang pada semua double side tank; semua transverse bulkhead palka; semua hatch cover dan coaming; semua deck dan under-deck',
 ];
 
 // Tabel 4-I.14-2 (double skin ore carrier), ringkas; urutan = Renewal I, II, III+.
 const ORE_CLOSE_UP = [
-  '1 web frame ring lengkap di 1 ballast wing tank',
-  'Semua web frame ring di ballast wing tank; 1 deck transverse di tiap ballast tank lain; bulkhead depan dan belakang di 1 ballast wing tank; bagian bawah 1 transverse bulkhead di tiap ballast tank lain; bulkhead tiap palka, hatch cover dan deck',
-  'Semua web frame ring di tiap ballast tank; 1 web frame ring di tiap wing void space; semua transverse bulkhead di tiap ballast tank dan palka; hatch cover dan deck',
+  '1 web frame ring lengkap di 1 ballast wing tank; bagian bawah 1 transverse bulkhead di 1 ballast tank; 2 transverse bulkhead palka terpilih; semua hatch cover dan coaming',
+  'Semua web frame ring di 1 ballast wing tank; 1 deck transverse di tiap ballast tank lain; bulkhead depan dan belakang di 1 ballast wing tank; bagian bawah 1 transverse bulkhead di tiap ballast tank lain; 1 transverse bulkhead tiap palka; semua hatch cover dan coaming; semua deck dan under-deck di dalam garis hatch',
+  'Semua web frame ring di tiap ballast tank; 1 web frame ring di tiap wing void space (tambahan bila dianggap perlu Surveyor); semua transverse bulkhead di tiap ballast tank dan palka; semua hatch cover dan coaming; semua deck dan under-deck di dalam garis hatch',
 ];
 
 export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | null, rn: number | null, double = false): Item[] {

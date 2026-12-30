@@ -220,7 +220,9 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
     }
     const duct = live(T.tanks).find((r) => r.id === 'T9');
     if (duct) hull.push({ id: 'h-duct', text: 'Structural downflooding duct dan structural ventilation duct agar diperiksa internal (bila ada).' });
-    hull.push({ id: 'h-press', text: 'Uji tekan (pressure test) tangki ballast sampai ketinggian kepala pipa udara; tangki bahan bakar, minyak pelumas dan air tawar sesuai keputusan Surveyor.' });
+    // Sec. 4 (bulk carrier, gas carrier, general cargo): tangki bahan bakar diuji secara representatif.
+    const foTest = ['Bulk Carrier', 'Gas Carrier', 'General Cargo'].includes(c.vType);
+    hull.push({ id: 'h-press', text: `Uji tekan (pressure test) tangki ballast sampai ketinggian kepala pipa udara; ${foTest ? 'tangki bahan bakar secara representatif; tangki minyak pelumas dan air tawar' : 'tangki bahan bakar, minyak pelumas dan air tawar'} sesuai keputusan Surveyor.` });
     const air = live(T.air);
     if (air.length > 0) {
       hull.push({
@@ -301,7 +303,7 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
   const docs: MemoItem[] = [{ id: 'd-cert', text: 'Sertifikat BKI Lama' }];
   if (bottom) docs.push({ id: 'd-dock', text: 'Laporan Dok' });
   if (c.renewal) docs.push({ id: 'd-utm', text: 'Laporan UTM' });
-  if (shaftOn || (c.renewal && c.propelled)) docs.push({ id: 'd-ndt', text: 'Laporan NDT Poros Baling-Baling (ka/ki)' });
+  if (shaftOn) docs.push({ id: 'd-ndt', text: 'Laporan NDT Poros Baling-Baling (ka/ki)' });
   if (c.renewal) docs.push(...(em ? [{ id: 'd-megger', text: 'Laporan Megger Test' }] : []), ...(em ? [{ id: 'd-crank', text: 'Laporan Crankshaft Deflection' }] : []), { id: 'd-laut', text: 'Surat Laut' }, { id: 'd-ukur', text: 'Surat Ukur' }, { id: 'd-plate', text: 'Sertifikat Pelat Pengganti (jika dilaksanakan replating)' });
   if (shaftOn) {
     const sv = shaftView(c.shaftSys, c.propConn, c.openCfg, c.shaftPlan);

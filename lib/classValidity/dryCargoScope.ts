@@ -6,7 +6,7 @@ const CLOSE_UP: string[][] = [
   ['Selected frame di 1 palka depan dan 1 palka belakang', 'Satu transverse bulkhead palka', 'Semua hatch cover dan coaming'],
   ['Selected frame di semua palka', 'Satu transverse bulkhead tiap palka', 'Bulkhead depan dan belakang di 1 side ballast tank', '1 transverse web di 2 tangki ballast representatif tiap tipe', 'Semua hatch cover dan coaming', 'Selected deck dan under-deck di antara hatch', 'Selected inner bottom'],
   ['Semua frame palka depan bawah dan 25% frame tiap palka lain, termasuk ujung sambungan dan pelat kulit', 'Semua transverse bulkhead palka', 'Semua transverse bulkhead di tangki ballast', 'Semua transverse web di tiap tangki ballast', 'Semua hatch cover dan coaming', 'Semua deck dan under-deck di antara hatch', 'Semua inner bottom'],
-  ['Semua frame di semua palka dan tween deck, termasuk ujung sambungan dan pelat kulit', 'Area lain sama dengan Renewal III'],
+  ['Semua frame di semua palka dan tween deck, termasuk ujung sambungan dan pelat kulit', 'Semua transverse bulkhead palka', 'Semua transverse bulkhead di tangki ballast', 'Semua transverse web di tiap tangki ballast', 'Semua hatch cover dan coaming', 'Semua deck dan under-deck di antara hatch', 'Semua inner bottom'],
 ];
 
 export type ScopeList = 'AN' | 'IN' | 'RN' | 'DK';

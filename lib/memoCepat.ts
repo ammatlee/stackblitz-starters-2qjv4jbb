@@ -175,7 +175,7 @@ function shipItems(i: ShipInput): MemoItem[] {
   if (['Barge', 'Self Propelled Barge', 'Oil Barge', 'Pontoon', 'Crane Barge'].includes(t)) {
     add('deck', 'Geladak, side board / cargo rail (bila ada) dan penguatannya agar dibersihkan dari muatan sehingga dapat diperiksa.');
     if (t !== 'Self Propelled Barge') add('towbr', 'Towing bracket, smit bracket, towing bridle dan bollard beserta struktur penumpunya agar disiapkan untuk diperiksa.');
-    add('void', 'Manhole seluruh tangki / kompartemen agar dibuka dan diberi ventilasi; disiapkan pengukuran kadar gas sebelum dimasuki.');
+    add('void', 'Manhole tangki / kompartemen yang akan diperiksa agar dibuka dan diberi ventilasi; disiapkan pengukuran kadar gas sebelum dimasuki.');
   }
   if (t === 'Crane Barge') {
     // Pt.4 Vol.3 Sec.13.D, untuk crane bernotasi LA / Crane
