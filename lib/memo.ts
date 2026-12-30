@@ -272,6 +272,14 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
         text: `Survey poros baling-baling (${PLANS[sv.plan].title}) agar dilaksanakan dengan lingkup berikut:`,
         sub: sv.scope.map((s) => ({ id: `m-plan-${s.k}`, text: `${s.t};` })),
       });
+      // Sec. 3 B.1.4.2: prasyarat metode tanpa pencabutan poros dan extension, disiapkan owner.
+      if (sv.prereq.length > 0) {
+        mach.push({
+          id: 'm-prereq',
+          text: `Sebagai prasyarat ${PLANS[sv.plan].title}, hal berikut agar disiapkan untuk diverifikasi Surveyor:`,
+          sub: sv.prereq.map((s, n) => ({ id: `m-prereq-${n}-${s.k}`, text: `${s.t};` })),
+        });
+      }
     } else {
       mach.push({ id: 'm-draw', text: 'Poros baling-baling (ki/ka) agar dicabut dan dilaksanakan pengujian tak merusak (NDT) di area tirus dan rumah pasak dan dibuatkan laporan.' });
       mach.push({ id: 'm-prop', text: 'Baling-baling (ki/ka) agar dilaksanakan pengujian tak merusak (NDT) di area pangkal dan ujung daun serta dilaksanakan balancing test dan dibuatkan laporan.' });
