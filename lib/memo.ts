@@ -154,7 +154,7 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
     });
     hull.push({
       id: 'h-ut-co',
-      text: 'Perusahaan pelaksana pengukuran ketebalan harus memiliki sertifikat persetujuan penyedia jasa dari BKI. Jika dalam pelaksanaan terdapat hasil pengukuran dibawah 20% dari ketebalan original, agar pelat diganti baru dengan menggunakan pelat bersertifikat klas dan hasil pengelasan dan pengujian kekedapan agar diperiksakan kepada Surveyor.',
+      text: 'Perusahaan pelaksana pengukuran ketebalan harus memiliki sertifikat persetujuan penyedia jasa dari BKI. Jika hasil pengukuran menunjukkan penipisan melebihi batas Annex A.3 (penipisan permukaan luas pada pelat atau web: 1,5 mm untuk t ≤ 11,5 mm, atau 0,09t + 0,45 mm maksimum 3,0 mm untuk t > 11,5 mm; penipisan setempat: 0,2t; serta batas khusus untuk area tertentu), agar pelat diganti baru dengan menggunakan pelat bersertifikat klas dan hasil pengelasan dan pengujian kekedapan agar diperiksakan kepada Surveyor.',
     });
     if (c.notation) {
       const chainMin = c.chainO !== null ? nf(c.chainO * CHAIN_MIN_RATIO) : DOTS;
@@ -303,7 +303,14 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
   const docs: MemoItem[] = [{ id: 'd-cert', text: 'Sertifikat BKI Lama' }];
   if (bottom) docs.push({ id: 'd-dock', text: 'Laporan Dok' });
   if (c.renewal) docs.push({ id: 'd-utm', text: 'Laporan UTM' });
-  if (shaftOn) docs.push({ id: 'd-ndt', text: 'Laporan NDT Poros Baling-Baling (ka/ki)' });
+  if (shaftOn) {
+    // Laporan NDT hanya diminta bila lingkup survey poros memang memuat NDE (Method 3 dan extension tidak).
+    const sv = shaftView(c.shaftSys, c.propConn, c.openCfg, c.shaftPlan);
+    const plan = sv.plan && sv.scope.length > 0 ? sv.scope : null;
+    const nde = !plan || plan.some((x) => x.k === 'nde');
+    if (nde || plan?.some((x) => x.k === 'flange'))
+      docs.push({ id: 'd-ndt', text: `Laporan NDT Poros Baling-Baling (ka/ki)${nde ? '' : ' (bila NDE dilaksanakan)'}` });
+  }
   if (c.renewal) docs.push(...(em ? [{ id: 'd-megger', text: 'Laporan Megger Test' }] : []), ...(em ? [{ id: 'd-crank', text: 'Laporan Crankshaft Deflection' }] : []), { id: 'd-laut', text: 'Surat Laut' }, { id: 'd-ukur', text: 'Surat Ukur' }, { id: 'd-plate', text: 'Sertifikat Pelat Pengganti (jika dilaksanakan replating)' });
   if (shaftOn) {
     const sv = shaftView(c.shaftSys, c.propConn, c.openCfg, c.shaftPlan);
