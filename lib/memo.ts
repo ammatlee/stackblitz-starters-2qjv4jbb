@@ -200,13 +200,22 @@ export function buildMemo(c: MemoCtx): MemoSection[] {
     const lbl: Record<string, string> = { T2: 'Tangki bahan bakar di engine room', T3: 'Tangki bahan bakar di cargo length area', T4: 'Tangki bahan bakar tambahan di luar engine room', T5: 'Tangki minyak pelumas', T6: 'Tangki air tawar' };
     hull.push({
       id: 'h-tank',
-      text: 'Seluruh tangki ballast, FPT, APT, cofferdam, chain locker, void, dan ruang-ruang lain (kecuali tangki bahan bakar, minyak pelumas dan air tawar) agar dibuka, dibersihkan dan di-free gas untuk pemeriksaan internal. Agar diberikan label pada tangki-tangki yang telah di-free gas.',
+      text: 'Seluruh tangki ballast, FPT, APT, cofferdam, chain locker, void, dan ruang-ruang lain agar dibuka, dibersihkan dan di-free gas untuk pemeriksaan internal. Agar diberikan label pada tangki-tangki yang telah di-free gas. ' +
+        (fo.length > 0
+          ? 'Untuk tangki bahan bakar, minyak pelumas dan air tawar, jumlah yang dibuka mengikuti butir berikut.'
+          : `Tangki bahan bakar, minyak pelumas dan air tawar tidak wajib dibuka pada Renewal No. ${rnLabel}, kecuali dianggap perlu oleh Surveyor.`),
     });
     if (fo.length > 0) {
       hull.push({
         id: 'h-tank-fo',
-        text: `Tangki bahan bakar, minyak pelumas dan air tawar${em ? '' : ' (bila ada)'} agar dibuka untuk pemeriksaan internal sesuai Tabel 3.3 (Renewal No. ${rnLabel}); bila hanya sebagian yang dipilih, tangki yang diperiksa bergantian dari Renewal sebelumnya:`,
-        sub: fo.map((r) => ({ id: `h-tank-${r.id}`, text: `${lbl[r.id]}: ${words(r.scope)}${r.id === 'T3' && rnEff >= 3 ? ' (termasuk satu deep tank bahan bakar bila ada)' : ''};` })),
+        text: `Tangki bahan bakar, minyak pelumas dan air tawar${em ? '' : ' (bila ada)'} agar dibuka untuk pemeriksaan internal sesuai Tabel 3.3 (Renewal No. ${rnLabel}); bila hanya sebagian yang dipilih, tangki yang diperiksa bergantian dari Renewal sebelumnya. Ketentuan ini berlaku untuk tangki integral (bagian dari struktur kapal):`,
+        // Tabel 3.3: tangki FO tambahan di luar engine room hanya diperiksa bila tidak ada tangki FO di cargo length area.
+        sub: fo.filter((r) => !(r.id === 'T4' && fo.some((x) => x.id === 'T3'))).map((r) => {
+          const extra = fo.find((x) => x.id === 'T4');
+          const deep = r.id === 'T3' && rnEff >= 3 ? ' (termasuk satu deep tank bahan bakar bila ada)' : '';
+          const alt = r.id === 'T3' && extra ? `. Bila tidak ada tangki bahan bakar di area tersebut: ${words(extra.scope)} bahan bakar tambahan di luar engine room (bila ada)` : '';
+          return { id: `h-tank-${r.id}`, text: `${lbl[r.id]}: ${words(r.scope)}${deep}${alt}${r.id === 'T4' ? ' (bila ada)' : ''};` };
+        }),
       });
     }
     const duct = live(T.tanks).find((r) => r.id === 'T9');

@@ -130,19 +130,23 @@ const CARGO_TANKERS = ['Oil Tanker', 'Chemical Tanker', 'Gas Carrier'];
 function sec4Is(t: string, age: number | null, double: boolean): string[] {
   const rules: [(a: number) => boolean, string, string][] = [];
   const add = (when: (a: number) => boolean, label: string, text: string) => rules.push([when, label, text]);
-  const mid = (a: number) => a >= 5 && a < 10;
+  const mid = (a: number) => a >= 5 && a <= 10; // Sec. 3 B.1.2.2: semua ketentuan "di atas 10 tahun" mulai umur > 10
   if (t === 'Bulk Carrier') {
     add(mid, '5–10 tahun', double
       ? 'Seluruh palka agar disiapkan untuk overall survey; fore peak dan after peak termasuk tangki ballast yang diperiksa.'
       : 'Seluruh palka agar disiapkan untuk overall survey dan close-up minimum 25% frame di palka depan dan 1 palka lain; fore peak dan after peak termasuk tangki ballast yang diperiksa.');
-    add((a) => a >= 10, '10 tahun ke atas', 'Lingkup Intermediate setara Renewal sebelumnya (close-up dan pengukuran ketebalan), tanpa pemeriksaan internal tangki bahan bakar dan uji tekan kecuali dianggap perlu; akses palka dan tangki agar disiapkan.');
+    add((a) => a > 10, 'di atas 10 tahun', 'Lingkup Intermediate setara Renewal sebelumnya (close-up dan pengukuran ketebalan), tanpa pemeriksaan internal tangki bahan bakar dan uji tekan kecuali dianggap perlu; akses palka dan tangki agar disiapkan.');
   }
   if (t === 'Oil Tanker' || t === 'Chemical Tanker')
-    add((a) => a >= 10, '10 tahun ke atas', 'Lingkup Intermediate setara Renewal sebelumnya (close-up dan pengukuran ketebalan), tanpa uji tekan tangki muatan dan ballast kecuali dianggap perlu; akses dan pembersihan tangki agar disiapkan.');
-  if (t === 'Gas Carrier') add((a) => a >= 10, '10 tahun ke atas', 'Seluruh tangki ballast agar disiapkan untuk overall survey sesuai Sec. 4-II.A.');
+    add((a) => a > 10, 'di atas 10 tahun', 'Lingkup Intermediate setara Renewal sebelumnya (close-up dan pengukuran ketebalan), tanpa uji tekan tangki muatan dan ballast kecuali dianggap perlu; akses dan pembersihan tangki agar disiapkan.');
+  if (t === 'Gas Carrier') {
+    add((a) => a > 10, 'di atas 10 tahun', 'Seluruh tangki ballast agar disiapkan untuk overall survey sesuai Sec. 4-II.A.');
+    add((a) => a > 10 && a <= 15, 'di atas 10 sampai 15 tahun', 'Close-up survey (Tabel 4-II.1) agar disiapkan: semua web frame dan kedua transverse bulkhead di 1 tangki ballast representatif; bagian atas 1 web frame di tangki ballast representatif lain; 1 transverse bulkhead di tangki ballast representatif lain.');
+    add((a) => a > 15, 'di atas 15 tahun', 'Close-up survey (Tabel 4-II.1) agar disiapkan: semua web frame dan kedua transverse bulkhead di 2 tangki ballast representatif.');
+  }
   if (t === 'General Cargo') {
     add(mid, '5–10 tahun', '1 palka depan dan 1 palka belakang beserta tween deck agar disiapkan untuk overall survey.');
-    add((a) => a >= 10 && a <= 15, '10–15 tahun', 'Seluruh palka dan tween deck agar disiapkan untuk overall survey; pengukuran ketebalan bila diperlukan.');
+    add((a) => a > 10 && a <= 15, 'di atas 10 sampai 15 tahun', 'Seluruh palka dan tween deck agar disiapkan untuk overall survey; pengukuran ketebalan bila diperlukan.');
     add((a) => a > 15, 'di atas 15 tahun', 'Lingkup Intermediate setara Renewal sebelumnya, kecuali pengukuran ketebalan setiap pelat alas; akses palka dan tangki agar disiapkan.');
   }
   return rules.filter(([when]) => age === null || when(age)).map(([, label, text]) => (age === null ? `Untuk kapal umur ${label}: ${text}` : text));
@@ -265,13 +269,18 @@ function shipItems(i: ShipInput): MemoItem[] {
 }
 
 /** Butir Intermediate Survey (bersamaan dengan dok antara). */
-function isItems(c: MemoCtx): { hull: MemoItem[]; mach: MemoItem[] } {
+function isItems(c: MemoCtx, doubleHull: boolean): { hull: MemoItem[]; mach: MemoItem[] } {
   const a = c.age;
+  // Sec. 4 I.B.3.2: oil tanker selain double hull, umur 5–10 tahun, semua tangki ballast.
+  const singleHullTanker = c.vType === 'Oil Tanker' && !doubleHull;
+  const allBallast = 'Seluruh tangki ballast agar dibuka, dibersihkan dan di-free gas untuk pemeriksaan internal.';
   const ballast =
-    a === null
+    singleHullTanker && (a === null || a >= 5)
+      ? allBallast
+      : a === null
       ? 'Tangki ballast agar dibuka, dibersihkan dan di-free gas untuk pemeriksaan internal: tangki representatif (umur 5–10 tahun) atau seluruh tangki ballast (umur di atas 10 tahun).'
       : a > 10
-        ? 'Seluruh tangki ballast agar dibuka, dibersihkan dan di-free gas untuk pemeriksaan internal.'
+        ? allBallast
         : 'Tangki ballast representatif agar dibuka, dibersihkan dan di-free gas untuk pemeriksaan internal; diperluas bila coating rusak.';
   const hull = [
     item('is-ballast', ballast),
@@ -303,7 +312,7 @@ function compose(c: MemoCtx, i: ShipInput): MemoSection[] {
   const secs = buildMemo(c).map((s) => ({ ...s, items: [...s.items] }));
   const sec = (id: string) => secs.find((s) => s.id === id);
   if (c.intermediate) {
-    const is = isItems(c);
+    const is = isItems(c, i.doubleHull);
     if (!sec('hull')) secs.unshift({ id: 'hull', title: 'LAMBUNG', items: [] }); // IS tanpa dok: bagian lambung belum dibuat
     const hull = sec('hull');
     hull?.items.splice(hull.items.some((x) => x.id === 'm-rec') ? hull.items.length - 1 : hull.items.length, 0, ...is.hull);

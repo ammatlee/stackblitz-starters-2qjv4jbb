@@ -47,14 +47,14 @@ export function bulkCarrierItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | 
     add('Form Laporan (ITS)', `F21.3.01–04, ${a > 15 ? 'F21.3.21' : a >= 10 ? 'F21.3.20' : 'F21.3.19'}, F21.4.01 dan F21.4.11.`);
   }
   if (list === 'IN') {
-    if (double && a >= 5 && a < 10) {
+    if (double && a >= 5 && a <= 10) {
       add('Ballast Selection', 'Tangki representatif harus mencakup fore peak dan after peak.');
       add('Cargo Holds', 'Overall survey semua palka; close-up area terpilih bila diperlukan.');
-    } else if (!double && a >= 5 && a < 10) {
+    } else if (!double && a >= 5 && a <= 10) {
       add('Ballast Selection', 'Tangki representatif harus mencakup fore peak dan after peak.');
       add('Cargo Holds & Frame', 'Overall survey semua palka; close-up min. 25% frame di palka depan dan 1 palka lain.');
     }
-    if (a >= 10) add('Lingkup Setara Renewal', 'Setara Renewal sebelumnya, tanpa internal fuel tank dan pressure test kecuali dianggap perlu; boleh dimulai sejak Annual 2.');
+    if (a > 10) add('Lingkup Setara Renewal', 'Setara Renewal sebelumnya, tanpa internal fuel tank dan pressure test kecuali dianggap perlu; boleh dimulai sejak Annual 2.');
     if (a > 15) add('Docking pada Intermediate', 'Dry dock menjadi bagian Intermediate: bagian bawah palka dan tangki ballast.');
   }
   if (list === 'RN') {

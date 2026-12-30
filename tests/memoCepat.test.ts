@@ -43,7 +43,7 @@ describe('memo cepat', () => {
   it('Section 4: IS memuat ketentuan menurut umur', () => {
     const t = (vType: string, age: number | null) => all({ ...BASE, vType, age }).join(' ');
     expect(t('General Cargo', 12)).toMatch(/Seluruh palka dan tween deck/);
-    expect(t('Bulk Carrier', null)).toMatch(/Untuk kapal umur 10 tahun ke atas/);
+    expect(t('Bulk Carrier', null)).toMatch(/Untuk kapal umur di atas 10 tahun/);
     expect(t('Oil Tanker', 7)).not.toMatch(/setara Renewal/);
   });
   it('butir stern bush mengikuti sistem pelumasan poros', () => {

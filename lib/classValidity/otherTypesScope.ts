@@ -26,7 +26,10 @@ export function gasCarrierItems(list: L, age: number | null, rn: number | null):
   }
   if (list === 'IN') {
     add('Cargo Installation: Uji (IS)', 'Cakupan Annual ditambah: instrumentasi diuji dengan mengubah tekanan/suhu/level dan alarm; kalibrasi gas detector; ESD diuji tanpa aliran; peralatan listrik di zona berbahaya (earthing, enclosure, kabel, pressurized, insulation resistance saat gas-free).');
-    if ((age ?? 0) >= 10) add('Lingkup Setara Renewal', 'Intermediate umur ≥ 10 tahun mengikuti ketentuan Sec. 4-II.A.3 (semua ballast tank diperiksa overall).');
+    if ((age ?? 0) > 10) add('Lingkup Intermediate > 10 th', 'Semua ballast tank diperiksa overall (Sec. 4-II.A.3.2).');
+    if ((age ?? 0) > 10) add('Close-up (Tabel 4-II.1)', (age ?? 0) > 15
+      ? 'Semua web frame dan kedua transverse bulkhead di 2 ballast tank representatif.'
+      : 'Semua web frame dan kedua transverse bulkhead di 1 ballast tank representatif; bagian atas 1 web frame di ballast tank representatif lain; 1 transverse bulkhead di ballast tank representatif lain.');
     add('Form Laporan (ITS)', `F11.1.05, F21.3.01, 03, 04, F21.3.30${age !== null && age > 15 ? ', F21.3.36' : age !== null && age >= 10 ? ', F21.3.35' : ' (10–15 th: F21.3.35; > 15 th: F21.3.36)'}.`);
   }
   if (list === 'RN') {

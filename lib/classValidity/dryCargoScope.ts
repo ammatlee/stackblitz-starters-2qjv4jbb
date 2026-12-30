@@ -26,8 +26,8 @@ export function dryCargoItems(list: ScopeList, age: number | null, rn: number | 
     add('Water Ingress Detection', 'Kapal single hold: periksa dan uji acak detektor serta alarmnya.');
   }
   if (list === 'IN') {
-    if (a >= 5 && a < 10) add('Cargo Holds Overall', 'Overall survey 1 palka depan dan 1 palka belakang beserta tween deck.');
-    if (a >= 10 && a <= 15) add('Cargo Holds Overall', 'Overall survey semua palka dan tween deck; UT bila perlu.');
+    if (a >= 5 && a <= 10) add('Cargo Holds Overall', 'Overall survey 1 palka depan dan 1 palka belakang beserta tween deck.');
+    if (a > 10 && a <= 15) add('Cargo Holds Overall', 'Overall survey semua palka dan tween deck; UT bila perlu.');
     if (a > 15) add('Lingkup Setara Renewal', 'Setara Renewal sebelumnya, kecuali UT setiap bottom plate. Tank testing, air pipe head otomatis dan internal tangki FO/LO/FW hanya bila surveyor menganggap perlu.');
   }
   if (list === 'RN' && rn !== null && rn >= 1)

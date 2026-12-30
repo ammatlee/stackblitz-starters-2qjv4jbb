@@ -48,8 +48,8 @@ export function oilTankerItems(list: 'AN' | 'IN' | 'RN' | 'DK', age: number | nu
     add('Form Laporan (ITS)', chem ? 'F11.1.05, F21.3.01–04, 05 (> 15 th), F21.3.29, F21.4.06, 11, 13; planning document sesuai nomor SS.' : 'F11.1.05, F21.3.01–05 (05 untuk > 15 th), F21.4.06, 11, 12, 13; planning document sesuai nomor SS.');
     if (chem) add('Temuan Cargo Tank (ITS)', 'Bila substantial corrosion rata-rata meluas: cargo tank diperiksa internal pada Intermediate, thickness measurement pada suspect area.');
     add('Weather Deck Piping', 'Pipa cargo, COW, bunker, ballast, steam dan vent; bila diragukan: pressure test dan/atau UT.');
-    if (!chem && a >= 5 && a < 10) add('Ballast Tanks (selain double hull)', 'Semua tangki ballast diperiksa. Untuk double hull cukup tangki representatif.');
-    if (a >= 10) add('Lingkup Setara Renewal', 'Setara Renewal sebelumnya, tanpa pressure test tangki cargo/ballast dan evaluasi hull girder kecuali dianggap perlu; boleh dimulai sejak Annual 2.');
+    if (!chem && a >= 5 && a <= 10) add('Ballast Tanks (selain double hull)', 'Semua tangki ballast diperiksa. Untuk double hull cukup tangki representatif.');
+    if (a > 10) add('Lingkup Setara Renewal', 'Setara Renewal sebelumnya, tanpa pressure test tangki cargo/ballast dan evaluasi hull girder kecuali dianggap perlu; boleh dimulai sejak Annual 2.');
     if (a > 15) add('Docking pada Intermediate', 'Dry dock menjadi bagian Intermediate: bagian bawah tangki cargo dan ballast (di bawah light ballast waterline).');
   }
   if (list === 'RN') {
