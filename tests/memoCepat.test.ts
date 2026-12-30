@@ -83,4 +83,12 @@ describe('memo cepat', () => {
   it('memo pengedokan tidak menawarkan in-water survey', () => {
     for (const s of MEMO_SCOPES) expect(all({ ...BASE, scope: s.key }).join(' '), s.key).not.toMatch(/in-water/i);
   });
+  it('container: securing fitting lengkap saat SS, pemeriksaan acak saat IS', () => {
+    const t = (scope: 'IS' | 'SS2') => all({ ...BASE, vType: 'Container Ship', scope }).join(' ');
+    expect(t('SS2')).toMatch(/cell guide/);
+    expect(t('SS2')).toMatch(/test loading condition di hadapan Surveyor/);
+    expect(t('IS')).toMatch(/pemeriksaan acak/);
+    expect(t('IS')).not.toMatch(/penipisan|test loading/);
+    expect(all({ ...BASE, scope: 'SS2' }).join(' ')).not.toMatch(/lashing/i);
+  });
 });

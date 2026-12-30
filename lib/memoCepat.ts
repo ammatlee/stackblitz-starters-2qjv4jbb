@@ -224,6 +224,26 @@ function shipItems(i: ShipInput): MemoItem[] {
     add('holds', 'Ruang ternak dan hatch cover agar dikosongkan dan dibersihkan untuk pemeriksaan.');
   }
 
+  if (t === 'Container Ship') {
+    // Pt.1 Vol.I Sec.3: butir 12 (annual, ikut di intermediate) dan butir 17 (renewal); Vol.XVIII Sec.5 B.5.7 (loading guidance)
+    add('hatch', 'Hatch cover beserta support, stopper dan coaming agar dibersihkan, dirawat dan siap diperiksa serta diuji buka-tutup.');
+    add('holds', 'Palka dan bilge well agar dikosongkan dan dibersihkan untuk pemeriksaan internal.');
+    add('lash-fixed', ren
+      ? 'Fixed container securing fitting beserta struktur penumpunya (cell guide dan guide head, stanchion, rack, lashing bridge, fitting di inner bottom dan hatch cover) agar dibersihkan untuk diperiksa terhadap retak, deformasi dan penipisan.'
+      : 'Fixed securing fitting di geladak terbuka, container stanchion dan lashing bridge agar dapat diakses untuk pemeriksaan acak.');
+    if (ren) add('lash-guide', 'Guide rail dan rangka penumpunya beserta sambungan ke lambung agar disiapkan untuk diperiksa terhadap retak dan deformasi.');
+    add('lash-loose', ren
+      ? 'Loose lashing gear agar disiapkan untuk pemeriksaan acak; sertifikat produk (termasuk pengganti peralatan rusak) tersedia, dan peralatan yang tidak dipakai disimpan di bin.'
+      : 'Asal / identitas fixed securing fitting dan loose lashing gear agar dapat diverifikasi terhadap Cargo Securing Manual yang disetujui di kapal.');
+    add('lash-record', 'Buku catatan perawatan dan inspeksi securing fitting dan loose lashing gear serta Cargo Securing Manual agar tersedia di kapal.');
+    add('lash-soft', ren
+      ? 'Lashing software (bila ada): operation manual tersedia di kapal dan diverifikasi di hadapan Surveyor.'
+      : 'Lashing software (bila ada): operation manual agar tersedia di kapal.');
+    add('loading', ren
+      ? 'Loading guidance information yang disetujui agar tersedia; loading instrument diuji dengan test loading condition di hadapan Surveyor.'
+      : 'Loading guidance information yang disetujui agar tersedia di kapal.');
+  }
+
   if (RORO.includes(t)) {
     add('door-doc', 'Operation and Maintenance Manual pintu yang disetujui, prosedur penguncian dan register inspeksi agar tersedia di kapal.');
     add('door', 'Pintu bow / inner / side shell / stern, engsel, bearing, securing dan locking device agar dibersihkan untuk pemeriksaan struktur dan pengukuran clearance.');
