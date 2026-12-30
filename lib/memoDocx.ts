@@ -4,6 +4,8 @@
  * Library "docx" dimuat hanya saat tombol Unduh ditekan (tidak memberatkan halaman).
  */
 import { dateLong, memoIntro, memoSubject } from './memo';
+import { buildKop, loadKopImages } from './memoKop';
+import type { KopImages } from './memoKop';
 import type { MemoCtx, MemoState, ResolvedSection } from './memo';
 
 const DOTS = '……';
@@ -40,8 +42,9 @@ function normalize(sec: ResolvedSection): Item[] {
   return out;
 }
 
-export async function memoDocxBlob(c: MemoCtx, st: MemoState, secs: ResolvedSection[]): Promise<Blob> {
+export async function memoDocxBlob(c: MemoCtx, st: MemoState, secs: ResolvedSection[], images?: KopImages): Promise<Blob> {
   const d = await import('docx');
+  const kop = buildKop(d, images ?? (await loadKopImages()));
   const { Document, Packer, Paragraph, TextRun, AlignmentType, LevelFormat, TabStopType } = d;
   const J = AlignmentType.JUSTIFIED;
   const LS = { line: 360 };
@@ -139,7 +142,10 @@ export async function memoDocxBlob(c: MemoCtx, st: MemoState, secs: ResolvedSect
     styles: { default: { document: { run: { font: 'Arial', size: 22 } } } },
     numbering: { config: numbering },
     sections: [{
-      properties: { page: { size: { width: 11909, height: 16834 }, margin: { top: 1530, right: 1134, bottom: 1134, left: 1134 } } },
+      // ukuran dan margin kiri-kanan mengikuti contoh; margin atas/bawah cukup untuk logo dan footer
+      properties: { page: { size: { width: 11907, height: 16839 }, margin: { top: 1900, right: 1440, bottom: 1600, left: 1440, header: 567, footer: 144 } } },
+      headers: { default: kop.header },
+      footers: { default: kop.footer },
       children: kids,
     }],
   });

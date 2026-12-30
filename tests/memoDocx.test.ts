@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildMemo, dateLong, MEMO0, memoSubject, resolveMemo } from '../lib/memo';
 import type { MemoCtx, MemoState, ResolvedSection } from '../lib/memo';
+import { readFileSync } from 'node:fs';
 import { memoDocxBlob } from '../lib/memoDocx';
+import { KOP_FILES } from '../lib/memoKop';
+import type { KopImages } from '../lib/memoKop';
 import { readZip, textOf, paragraphsOf } from './helpers/unzip';
 
 const CTX: MemoCtx = {
@@ -11,9 +14,11 @@ const CTX: MemoCtx = {
 };
 const ST: MemoState = { ...MEMO0, to: 'PT. Contoh Pelayaran', date: '2026-12-09', surveyor: 'Budi Santoso', email: 'budi@contoh.id' };
 
+const KOP = Object.fromEntries(Object.entries(KOP_FILES).map(([k, file]) => [k, readFileSync(`public/memo/${file}`)])) as KopImages;
+
 async function make(ctx: MemoCtx, st: MemoState, secs?: ResolvedSection[]) {
   const sections = secs ?? resolveMemo(buildMemo(ctx), st);
-  const blob = await memoDocxBlob(ctx, st, sections);
+  const blob = await memoDocxBlob(ctx, st, sections, KOP);
   const files = await readZip(blob);
   const xml = textOf(files, 'word/document.xml');
   return { files, xml, text: paragraphsOf(xml) };
@@ -117,7 +122,14 @@ describe('memoDocxBlob — memo ke Word', () => {
 
   it('ukuran kertas A4 dengan margin yang ditetapkan', async () => {
     const { xml } = await make(CTX, ST);
-    expect(xml).toContain('w:w="11909"');
-    expect(xml).toContain('w:h="16834"');
+    expect(xml).toContain('w:w="11907"');
+    expect(xml).toContain('w:h="16839"');
+  });
+
+  it('memakai kop BKI: latar di belakang teks pada header, alamat pada footer', async () => {
+    const { files } = await make(CTX, ST);
+    const part = (re: RegExp) => Object.keys(files).filter((k) => re.test(k)).map((k) => textOf(files, k)).join('');
+    expect(part(/word\/header\d*\.xml$/)).toContain('behindDoc="1"');
+    expect(part(/word\/footer\d*\.xml$/)).toContain('PT. Biro Klasifikasi Indonesia (Persero)');
   });
 });
