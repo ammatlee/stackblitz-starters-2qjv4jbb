@@ -80,8 +80,10 @@ export default function FeedbackButton() {
           {isAdmin && <Link href="/admin/feedback" onClick={() => setOpen(false)} className="block text-xs text-teal-700 underline">Kelola semua masukan</Link>}
         </div>
       )}
-      <button type="button" aria-expanded={open} onClick={() => { if (!open) load(); setOpen(!open); }} className="ml-auto block rounded-full bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-lg">
-        {open ? 'Tutup' : 'Masukan'}
+      <button type="button" aria-expanded={open} aria-label={open ? 'Tutup masukan' : 'Kirim masukan'} title={open ? 'Tutup' : 'Kirim masukan'} onClick={() => { if (!open) load(); setOpen(!open); }} className="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg hover:bg-teal-800">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM12 7v4M12 14h.01" />}
+        </svg>
       </button>
     </div>
   );
