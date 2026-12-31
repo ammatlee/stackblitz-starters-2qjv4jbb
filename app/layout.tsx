@@ -5,6 +5,7 @@ import { AuthProvider } from '../components/AuthProvider';
 import SiteHeader from '../components/SiteHeader';
 import OfflineBanner from '../components/OfflineBanner';
 import FeedbackButton from '../components/FeedbackButton';
+import ModuleHelp from '../components/ModuleHelp';
 import { DialogProvider } from '../components/DialogProvider';
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
             <OfflineBanner />
             <FeedbackButton />
+            <ModuleHelp />
           </DialogProvider>
         </AuthProvider>
       </body>
