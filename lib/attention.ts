@@ -23,6 +23,8 @@
      reminders: Reminder[];
      /** Temuan Open di proyek yang tidak diarsipkan; null = tidak terbaca. */
      openFindings: { count: number; projects: number } | null;
+  /** Rincian temuan per proyek agar dashboard dapat membuka proyek yang tepat. */
+  findingProjects?: { projectId: string; projectName: string; count: number }[];
      /** Hanya admin: null = bukan admin atau tidak terbaca. */
      pendingAccounts: number | null;
      pendingBulletins: number | null;
@@ -57,7 +59,18 @@
        out.push({ id: 'rem-more', level: 'med', text: `${due.length - MAX_REMINDERS} pengingat lainnya`, href: '/bulletin' });
      }
      if (i.openFindings && i.openFindings.count > 0) {
-       out.push({ id: 'nb-findings', level: 'med', text: `${i.openFindings.count} temuan Open di ${i.openFindings.projects} proyek Bangunan Baru`, href: '/newbuilding' });
+       const projects = (i.findingProjects ?? []).filter((p) => p.count > 0).sort((a, b) => b.count - a.count || a.projectName.localeCompare(b.projectName, 'id'));
+       if (projects.length) {
+         projects.slice(0, 4).forEach((p) => out.push({
+           id: `nb-findings-${p.projectId}`,
+           level: 'med',
+           text: `${p.count} temuan Open · ${p.projectName}`,
+           href: `/newbuilding?p=${encodeURIComponent(p.projectId)}&v=finding`,
+         }));
+         if (projects.length > 4) out.push({ id: 'nb-findings-more', level: 'med', text: `${projects.length - 4} proyek lain memiliki temuan Open`, href: '/newbuilding' });
+       } else {
+         out.push({ id: 'nb-findings', level: 'med', text: `${i.openFindings.count} temuan Open di ${i.openFindings.projects} proyek Bangunan Baru`, href: '/newbuilding' });
+       }
      }
      if (i.pendingBulletins && i.pendingBulletins > 0) {
        out.push({ id: 'pending-bulletins', level: 'med', text: `${i.pendingBulletins} entri Bulletin menunggu persetujuan`, href: '/bulletin?tab=pending' });

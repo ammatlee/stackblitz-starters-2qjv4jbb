@@ -13,9 +13,9 @@ const URG_TEXT: Record<Urgency, string> = {
   'AKAN DATANG': 'text-slate-600',
 };
 
-function StatLink({ value, label, tone }: { value: number; label: string; tone: string }) {
+function StatLink({ value, label, tone, filter }: { value: number; label: string; tone: string; filter: string }) {
   return (
-    <Link href="/fleet" className="rounded-xl border border-slate-200 bg-white p-3 hover:border-slate-400">
+    <Link href={`/fleet?filter=${filter}`} className="rounded-xl border border-slate-200 bg-white p-3 transition hover:border-teal-400 hover:bg-white">
       <p className={`text-2xl font-extrabold ${tone}`}>{value}</p>
       <p className="text-xs font-medium text-slate-600">{label}</p>
     </Link>
@@ -24,15 +24,21 @@ function StatLink({ value, label, tone }: { value: number; label: string; tone: 
 
 /** Ringkasan armada untuk beranda: jumlah kapal mendesak dan tiga survei terdekat. */
 export default function FleetSummary() {
-  const { items, err, busy, load } = useFleetItems();
+  const { items, err, busy, at, load } = useFleetItems();
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5" aria-label="Ringkasan armada">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold text-slate-900">Ringkasan armada</h2>
-        <Link href="/fleet" className="text-xs font-semibold text-teal-700 hover:underline">
-          Buka dashboard →
-        </Link>
+        <div className="flex items-center gap-2">
+          {at && <span className="text-[10px] text-slate-500">Diperbarui {at}</span>}
+          <Button size="sm" variant="secondary" onClick={load} disabled={busy}>
+            {busy ? 'Memuat…' : 'Muat ulang'}
+          </Button>
+          <Link href="/fleet" className="text-xs font-semibold text-teal-700 hover:underline">
+            Buka dashboard →
+          </Link>
+        </div>
       </div>
 
       {err ? (
@@ -62,10 +68,10 @@ export default function FleetSummary() {
           return (
             <>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <StatLink value={c.total} label="Total kapal" tone="text-slate-900" />
-                <StatLink value={c.overdue} label="Overdue" tone="text-red-700" />
-                <StatLink value={c.d30} label="≤ 30 hari" tone="text-amber-700" />
-                <StatLink value={c.noData} label="Data perlu dilengkapi" tone="text-slate-700" />
+                <StatLink value={c.total} label="Total kapal" tone="text-slate-900" filter="all" />
+                <StatLink value={c.overdue} label="Overdue" tone="text-red-700" filter="overdue" />
+                <StatLink value={c.d30} label="≤ 30 hari" tone="text-amber-700" filter="d30" />
+                <StatLink value={c.noData} label="Data perlu dilengkapi" tone="text-slate-700" filter="incomplete" />
               </div>
               {urgent.length > 0 ? (
                 <>
@@ -79,7 +85,7 @@ export default function FleetSummary() {
                       const priorityLabel = n.urgency === 'OVERDUE' ? 'OVERDUE' : n.urgency === 'DALAM WINDOW' ? 'DALAM WINDOW' : 'AKAN DATANG';
                       return (
                         <li key={it.id}>
-                          <Link href="/fleet" className="flex items-start justify-between gap-3 rounded-lg px-2 py-2 hover:bg-white">
+                          <Link href={`/fleet?vessel=${encodeURIComponent(it.id)}`} className="flex items-start justify-between gap-3 rounded-lg px-2 py-2 hover:bg-white">
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-semibold text-slate-900">{it.name}</span>
                               <span className="block text-xs text-slate-600">{it.type || 'Jenis kapal belum diisi'} · {n.kind}</span>

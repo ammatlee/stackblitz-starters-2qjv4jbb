@@ -48,6 +48,14 @@ import { Button } from '../../components/Controls';
 import MachineryPick from '../../components/MachineryPick';
 export default function Page() {
   const [tab, setTab] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [targetAgendaId, setTargetAgendaId] = useState('');
+  useEffect(() => {
+    const agendaId = new URLSearchParams(window.location.search).get('agenda') || '';
+    if (agendaId) {
+      setTargetAgendaId(agendaId);
+      setTab(1);
+    }
+  }, []);
   // StatusModule memakai tipe tab lama (1 | 2 | 3)
   const goTab = (v: SetStateAction<1 | 2 | 3>) => setTab(typeof v === 'function' ? v(tab as 1 | 2 | 3) : v);
 
@@ -529,7 +537,7 @@ export default function Page() {
         {shownTab === 1 && (
           <div id="class-validity-panel-1" role="tabpanel" aria-labelledby="class-validity-tab-1">
           <StatusModule
-            A={A} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab} nearby={nearby}
+            A={A} initialAgendaId={targetAgendaId} agenda={agenda} setAgenda={setAgenda} agendaSummary={agendaSummary} snapshot={snapshot} restoreAgenda={restoreAgenda} applyVessel={applyVessel} changeName={changeName} clearAll={clearAll} chipVisible={chipVisible} refreshKey={refreshKey} setRefreshKey={setRefreshKey} name={name} vType={vType} setVType={setVType} yearBuilt={yearBuilt} setYearBuilt={setYearBuilt} expiry={expiry} setExpiry={setExpiry} setAnnivD={setAnnivD} setAnnivM={setAnnivM} extension={extension} setExtension={setExtension} startDate={startDate} setStartDate={setStartDate} compDate={compDate} setCompDate={setCompDate} sel={sel} setSel={setSel} notation={notation} setNotation={setNotation} propelled={propelled} propelledFlag={propelledFlag} setPropelledFlag={setPropelledFlag} lastNo={lastNo} setLastNo={setLastNo} recDue={recDue} setRecDue={setRecDue} recDone={recDone} setRecDone={setRecDone} recAssess={recAssess} setRecAssess={setRecAssess} shaftMaster={shaftDirty ? { shaft_system: shaftSys, prop_connection: propConn || null, open_config: shaftSys === 'open' ? openCfg || null : null } : null} statusInfo={statusInfo} setTab={goTab} nearby={nearby}
             notationSlot={<NotationField value={classNote} onChange={changeNotation} onSave={storeNotation} message={noteMsg} saved={!!savedVessel?.class_notation} />}
             classNotation={classNote}
           />

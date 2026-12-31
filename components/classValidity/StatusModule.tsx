@@ -22,6 +22,7 @@ import type { Sel, Status, SurveyKey, VType, ShaftSys } from '../../lib/classVal
 import { Notice, Chip } from '../Controls';
 export type StatusProps = {
   A: StatusCalc;
+  initialAgendaId?: string;
   agenda: string;
   setAgenda: Dispatch<SetStateAction<string>>;
   agendaSummary: { status: string; scenario: string | null; surveys: string[] };
@@ -74,7 +75,7 @@ export type StatusProps = {
 
 /** MODUL 1 — Class Status: data kapal, survei yang dikerjakan, hasil validitas, window survei, dan agenda. */
 export default function StatusModule(p: StatusProps) {
-  const { A, agenda, setAgenda, agendaSummary, snapshot, restoreAgenda, applyVessel, changeName, clearAll, chipVisible, refreshKey, setRefreshKey, name, vType, setVType, yearBuilt, setYearBuilt, expiry, setExpiry, setAnnivD, setAnnivM, extension, setExtension, startDate, setStartDate, compDate, setCompDate, sel, setSel, notation, setNotation, propelled, propelledFlag, setPropelledFlag, lastNo, setLastNo, recDue, setRecDue, recDone, setRecDone, recAssess, setRecAssess, shaftMaster, statusInfo, setTab, nearby } = p;
+  const { A, initialAgendaId, agenda, setAgenda, agendaSummary, snapshot, restoreAgenda, applyVessel, changeName, clearAll, chipVisible, refreshKey, setRefreshKey, name, vType, setVType, yearBuilt, setYearBuilt, expiry, setExpiry, setAnnivD, setAnnivM, extension, setExtension, startDate, setStartDate, compDate, setCompDate, sel, setSel, notation, setNotation, propelled, propelledFlag, setPropelledFlag, lastNo, setLastNo, recDue, setRecDue, recDone, setRecDone, recAssess, setRecAssess, shaftMaster, statusInfo, setTab, nearby } = p;
   // data induk kapal (jenis, tahun, expiry, anniversary, renewal ke-) terisi otomatis dari database: lipat bila kapal sudah dimuat
   const loaded = statusInfo !== null;
   const [masterOpen, setMasterOpen] = useState(!loaded);
@@ -315,8 +316,9 @@ export default function StatusModule(p: StatusProps) {
         <VesselStatus refreshKey={refreshKey} vesselName={name} onApply={applyVessel} newNotation={p.classNotation} />
       </Fold>
   
-      <Fold title="Agenda & Riwayat" sub={agenda ? `Agenda ${agenda} · simpan atau buka agenda` : 'Simpan atau buka hasil asesmen per nomor agenda'} noPrint>
+      <Fold title="Agenda & Riwayat" sub={agenda ? `Agenda ${agenda} · simpan atau buka agenda` : 'Simpan atau buka hasil asesmen per nomor agenda'} open={!!initialAgendaId} noPrint>
         <AgendaPanel
+          initialAgendaId={initialAgendaId}
           vesselName={name}
           vesselType={vType}
           yearBuilt={yearBuilt}

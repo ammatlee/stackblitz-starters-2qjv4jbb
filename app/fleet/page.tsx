@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../components/AuthProvider';
 import FleetView from '../../components/fleet/FleetView';
@@ -8,10 +8,21 @@ import { useFleetItems } from '../../components/fleet/useFleetItems';
 import { Button, Skeleton } from '../../components/Controls';
 import PageHeader from '../../components/PageHeader';
 import ReportFollowUpPanel from '../../components/ReportFollowUpPanel';
+import type { FleetFilter } from '../../lib/fleet';
 
 export default function FleetPage() {
   const { user, configured, isAdmin } = useAuth();
   const { items, err, busy, at, load } = useFleetItems();
+  const [initialFilter, setInitialFilter] = useState<FleetFilter | 'incomplete'>('all');
+  const [initialVesselId, setInitialVesselId] = useState('');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const filter = params.get('filter');
+    if (filter === 'all' || filter === 'overdue' || filter === 'd30' || filter === 'd90' || filter === 'incomplete') {
+      setInitialFilter(filter);
+    }
+    setInitialVesselId(params.get('vessel') || '');
+  }, []);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -41,7 +52,7 @@ export default function FleetPage() {
           </div>
         ) : (
           <>
-            <FleetView items={items} currentUserId={isAdmin ? user?.id : undefined} />
+            <FleetView items={items} currentUserId={isAdmin ? user?.id : undefined} initialFilter={initialFilter} initialVesselId={initialVesselId} />
             <ReportFollowUpPanel />
           </>
         )}

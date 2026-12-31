@@ -9,12 +9,13 @@ import { reportDue } from './classValidity/VisitsModule';
 
 type AgendaSnapshot = { reportDone?: unknown; visits?: unknown } | null;
 type AgendaRow = {
+  id: string;
   agenda_no: string | null;
   inspection_completion: string | null;
   data: AgendaSnapshot;
   vessels: { name?: string | null } | { name?: string | null }[] | null;
 };
-type FollowUp = { vessel: string; agenda: string; completion: string; due: string; days: number };
+type FollowUp = { id: string; vessel: string; agenda: string; completion: string; due: string; days: number };
 
 const formatDate = (value: string) => value.split('-').reverse().join('.');
 function vesselNameOf(row: AgendaRow) {
@@ -30,6 +31,7 @@ export default function ReportFollowUpPanel() {
   const [items, setItems] = useState<FollowUp[] | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [updatedAt, setUpdatedAt] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +47,7 @@ export default function ReportFollowUpPanel() {
       const result = await fetchAllRows((from, to) =>
         supabase!
           .from('agendas')
-          .select('agenda_no,inspection_completion,data,vessels(name)')
+          .select('id,agenda_no,inspection_completion,data,vessels(name)')
           .eq('finished', true)
           .order('inspection_completion', { ascending: true })
           .order('id')
@@ -70,6 +72,7 @@ export default function ReportFollowUpPanel() {
         if (visitCount(row.data) === 0 && dueInfo.days < -30) return [];
 
         return [{
+          id: row.id,
           vessel: vesselNameOf(row),
           agenda: row.agenda_no || '—',
           completion: row.inspection_completion as string,
@@ -78,7 +81,10 @@ export default function ReportFollowUpPanel() {
         }];
       });
       followUps.sort((a, b) => a.days - b.days || a.vessel.localeCompare(b.vessel));
-      if (!cancelled) setItems(followUps);
+      if (!cancelled) {
+        setItems(followUps);
+        setUpdatedAt(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+      }
     }
 
     void load();
@@ -100,7 +106,13 @@ export default function ReportFollowUpPanel() {
           <h2 className="mt-1 text-sm font-bold text-slate-900">Tindak lanjut laporan survei</h2>
           <p className="mt-1 text-xs text-slate-500">Agenda yang sudah di-Finish dan tanggal tindak lanjut laporan di RDK-Class belum diisi.</p>
         </div>
-        <Link href="/class-validity" className="text-xs font-semibold text-teal-700 hover:underline">Buka Class Validity →</Link>
+        <div className="flex items-center gap-2">
+          {updatedAt && <span className="text-[10px] text-slate-400">Diperbarui {updatedAt}</span>}
+          <button type="button" onClick={() => { setItems(null); setRetry((v) => v + 1); }} disabled={items === null} className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            {items === null ? 'Memuat…' : 'Muat ulang'}
+          </button>
+          <Link href="/class-validity" className="text-xs font-semibold text-teal-700 hover:underline">Buka Class Validity →</Link>
+        </div>
       </div>
 
       {error ? (
@@ -129,9 +141,9 @@ export default function ReportFollowUpPanel() {
           {visible.length ? (
             <ul className="mt-3 divide-y divide-slate-100">
               {visible.map((item, index) => (
-                <li key={`${item.agenda}-${item.vessel}-${index}`} className="flex items-start justify-between gap-3 py-2">
+                <li key={item.id || `${item.agenda}-${item.vessel}-${index}`} className="flex items-start justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">{item.vessel}</p>
+                    <Link href={`/class-validity?agenda=${encodeURIComponent(item.id)}`} className="block truncate text-sm font-semibold text-slate-900 hover:text-teal-700 hover:underline">{item.vessel} · Buka agenda ↗</Link>
                     <p className="text-xs text-slate-500">Agenda {item.agenda} · selesai {formatDate(item.completion)}</p>
                     <p className="text-xs text-slate-500">Batas laporan {formatDate(item.due)}</p>
                   </div>

@@ -39,6 +39,21 @@ describe('attentionItems', () => {
     expect(r.filter((x) => x.id.startsWith('rem-r')).length).toBe(3);
     expect(r.find((x) => x.id === 'rem-more')?.text).toBe('2 pengingat lainnya');
   });
+
+  it('temuan Open mengarah langsung ke proyek terkait bila rincian proyek tersedia', () => {
+    const r = attentionItems({
+      ...base,
+      openFindings: { count: 5, projects: 2 },
+      findingProjects: [
+        { projectId: 'project-b', projectName: 'Proyek B', count: 2 },
+        { projectId: 'project-a', projectName: 'Proyek A', count: 3 },
+      ],
+    });
+    expect(r.map((x) => x.id)).toEqual(['nb-findings-project-a', 'nb-findings-project-b']);
+    expect(r[0].href).toBe('/newbuilding?p=project-a&v=finding');
+    expect(r[0].text).toBe('3 temuan Open · Proyek A');
+  });
+
   it('temuan Open dan antrean admin', () => {
     const r = attentionItems({ ...base, openFindings: { count: 4, projects: 2 }, pendingBulletins: 3, pendingAccounts: 1 });
     expect(r.map((x) => x.id)).toEqual(['nb-findings', 'pending-bulletins', 'pending-accounts']);

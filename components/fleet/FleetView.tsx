@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { bundleHint, countFleet, daysLabel, dmy, groupFleet, isFleetItemIncomplete, matchesFilter } from '../../lib/fleet';
 import type { FleetFilter, FleetItem, FleetSectionKey, Pending, Urgency } from '../../lib/fleet';
 import { downloadText, exportStamp, fleetToCSV, fleetToICS } from '../../lib/fleetExport';
@@ -35,14 +35,14 @@ function PendingLine({ p }: { p: Pending }) {
 }
 
 /** Satu kapal = satu baris ringkas; rincian (semua survei, peringatan, saran gabung kunjungan) muncul saat dibuka. */
-function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
+function Row({ it, foreign, selected = false }: { it: FleetItem; foreign: boolean; selected?: boolean }) {
   const n = it.next;
   const u = n ? URG[n.urgency] : null;
   const hint = bundleHint(it);
   const warned = it.pending.some((p) => p.warn);
   return (
-    <li>
-      <details className="group">
+    <li id={`fleet-vessel-${it.id}`}>
+      <details className="group" open={selected || undefined}>
         <summary className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-50 ${SUMMARY_RESET}`}>
           <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${u ? u.dot : 'border border-slate-300 bg-white'}`} />
           <span className="min-w-0 flex-1">
@@ -121,9 +121,17 @@ function Row({ it, foreign }: { it: FleetItem; foreign: boolean }) {
   );
 }
 
-export default function FleetView({ items, currentUserId }: { items: FleetItem[]; currentUserId?: string }) {
+export default function FleetView({ items, currentUserId, initialFilter = 'all', initialVesselId }: { items: FleetItem[]; currentUserId?: string; initialFilter?: FleetFilter | 'incomplete'; initialVesselId?: string }) {
   const [filter, setFilter] = useState<FleetFilter | 'incomplete'>('all');
   const [q, setQ] = useState('');
+  useEffect(() => { setFilter(initialFilter); }, [initialFilter]);
+  useEffect(() => {
+    if (!initialVesselId) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(`fleet-vessel-${initialVesselId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [initialVesselId, items]);
   const [sort, setSort] = useState<'urgency' | 'name' | 'nearest' | 'farthest'>('urgency');
   const counts = useMemo(() => countFleet(items), [items]);
   // Kriteria kelengkapan yang dapat dipastikan dari data Dashboard Armada:
@@ -268,7 +276,7 @@ export default function FleetView({ items, currentUserId }: { items: FleetItem[]
           </h2>
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {sec.items.map((it) => (
-              <Row key={it.id} it={it} foreign={!!currentUserId && !!it.owner && it.owner !== currentUserId} />
+              <Row key={it.id} it={it} foreign={!!currentUserId && !!it.owner && it.owner !== currentUserId} selected={it.id === initialVesselId} />
             ))}
           </ul>
         </section>

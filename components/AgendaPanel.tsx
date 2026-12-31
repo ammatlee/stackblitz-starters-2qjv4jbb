@@ -34,6 +34,7 @@ type Row = {
 };
 
 type Props = {
+  initialAgendaId?: string;
   vesselName: string;
   vesselType: string;
   yearBuilt: string;
@@ -73,7 +74,7 @@ const daysSince = (iso: string) => {
   return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 86400000);
 };
 
-export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaNo, start, completion, snapshot, summary, onRestore, onSaved, anchorNotation, propelled, shaftMaster, onClear, nearbyText, classNotation }: Props) {
+export default function AgendaPanel({ initialAgendaId, vesselName, vesselType, yearBuilt, agendaNo, start, completion, snapshot, summary, onRestore, onSaved, anchorNotation, propelled, shaftMaster, onClear, nearbyText, classNotation }: Props) {
   const { user, configured, loading, isAdmin } = useAuth();
   const { confirm } = useDialog();
   const [rows, setRows] = useState<Row[]>([]);
@@ -116,6 +117,16 @@ export default function AgendaPanel({ vesselName, vesselType, yearBuilt, agendaN
   useEffect(() => {
     load();
   }, [load]);
+
+  // Tautan dari pengingat dashboard dapat membuka agenda tersimpan secara langsung.
+  const autoOpenedId = useRef('');
+  useEffect(() => {
+    if (!initialAgendaId || autoOpenedId.current === initialAgendaId) return;
+    const row = [...rows, ...finRows, ...openRows].find((item) => item.id === initialAgendaId);
+    if (!row?.data) return;
+    autoOpenedId.current = initialAgendaId;
+    openRow(row, !!row.finished);
+  }, [initialAgendaId, rows, finRows, openRows]);
 
   const save = async (finish: boolean) => {
     if (!supabase || !user) return;
